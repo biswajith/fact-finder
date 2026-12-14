@@ -1096,6 +1096,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bids/{bid}/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Policy Status
+         * @description Whether the company rules on now differ from the ones the bid was last checked against (false when none is on and nothing was
+         *     stored). The Conflicts page says so and offers to check again.
+         */
+        get: operations["policy_status_api_bids__bid__policy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/policy/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Again
+         * @description Ask the company-rules check again over the bid's facts, store its answer, build the bid again and return its conflicts. 400
+         *     when no model key is set, before anything is asked or written.
+         */
+        post: operations["check_again_api_bids__bid__policy_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bids/{bid}/process": {
         parameters: {
             query?: never;
@@ -1356,6 +1398,11 @@ export interface components {
          *     `dismissed`: it is not a real conflict (no options; the words, if any, are the reason).
          */
         AnswerIn: {
+            /**
+             * Acting As
+             * @default
+             */
+            acting_as: string;
             /**
              * Dismissed
              * @default false
@@ -2188,6 +2235,8 @@ export interface components {
          * @description An answer to a conflict: the option picked (none for the customer's own words), its label, the words and when.
          */
         ConflictAnswerView: {
+            /** Acting As */
+            acting_as?: string;
             /** At */
             at: string;
             /** Dismissed */
@@ -2231,6 +2280,38 @@ export interface components {
             text?: string | null;
         };
         /**
+         * ConflictPlaceView
+         * @description One place of the document that states a side of a contradiction: where it is and its words.
+         */
+        ConflictPlaceView: {
+            /** Doc Label */
+            doc_label: string;
+            /** Page */
+            page: string;
+            /** Section */
+            section: string;
+            /** Text */
+            text: string;
+            /** Unit Id */
+            unit_id: string;
+        };
+        /**
+         * ConflictRuleView
+         * @description The company rule a conflict of origin `policy` is about, as it was when the build made the conflict.
+         */
+        ConflictRuleView: {
+            /** Approver */
+            approver: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** No Exceptions */
+            no_exceptions: boolean;
+            /** Words */
+            words: string;
+        };
+        /**
          * ConflictRunEntryView
          * @description One entry a conflict-decision run wrote, in words.
          */
@@ -2272,6 +2353,16 @@ export interface components {
             status: "queued" | "running" | "applied" | "not_applied" | "failed" | "cancelled";
             /** Steps */
             steps: string[];
+        };
+        /**
+         * ConflictSideView
+         * @description One position a document takes against itself: its words and the places that state it.
+         */
+        ConflictSideView: {
+            /** Places */
+            places: components["schemas"]["ConflictPlaceView"][];
+            /** Text */
+            text: string;
         };
         /**
          * ConflictSourceView
@@ -2342,7 +2433,13 @@ export interface components {
              */
             question: string;
             resolution?: components["schemas"]["ConflictAnswerView"] | null;
+            rule?: components["schemas"]["ConflictRuleView"] | null;
             run?: components["schemas"]["ConflictRunView"] | null;
+            /**
+             * Sides
+             * @default []
+             */
+            sides: components["schemas"]["ConflictSideView"][];
             /**
              * Sources
              * @default []
@@ -3791,6 +3888,11 @@ export interface components {
             visibility: string;
             /** Votes */
             votes: number;
+        };
+        /** PolicyStatusView */
+        PolicyStatusView: {
+            /** Stale */
+            stale: boolean;
         };
         /** ProcessIn */
         ProcessIn: {
@@ -6790,6 +6892,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanView"];
+                };
+            };
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    policy_status_api_bids__bid__policy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyStatusView"];
+                };
+            };
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    check_again_api_bids__bid__policy_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictView"][];
                 };
             };
             /** @description Refused: the reason is in `detail` */

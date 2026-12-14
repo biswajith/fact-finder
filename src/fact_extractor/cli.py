@@ -5,7 +5,7 @@
     fact-extractor bid create|add|speakers|show|run
     fact-extractor cards run --bid ID      write the Overview cards that have no answer or a stale one (spends API tokens)
     fact-extractor web [--port] [--reload] the chat workspace
-    fact-extractor eval score|bid|chat|conflicts|cards|home|search|matrix|outline|stability
+    fact-extractor eval score|bid|chat|conflicts|cards|home|search|matrix|outline|stability|check
     fact-extractor eval label-sample|label-annotate|labels|label-review|label-merge   the unit label set (docs/unit-labels.md)
 """
 
@@ -532,6 +532,27 @@ def run_eval_chat(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+def run_eval_check(args: argparse.Namespace, settings: Settings) -> int:
+    """The CHECK call on a stored reading, once; or with --list, its prompt's size and the reading's own Q facts."""
+    from .eval import check_eval
+
+    model = args.model or settings.model
+    try:
+        reading = check_eval.load(Path(str(args.reading)))
+        if args.list:
+            print(check_eval.listing(reading, model=model))
+            return 0
+        if not settings.has_api_key:
+            return _fail(f"{settings.api_key_name} is not set (put it in .env or the environment)")
+        out = asyncio.run(check_eval.run(reading, providers.reader(settings, args.model), model=model))
+    except (check_eval.ReadingError, ValueError) as e:
+        return _fail(str(e))
+    print(out)
+    if args.out:
+        Path(str(args.out)).write_text(out + "\n", encoding="utf-8")
+    return 0
+
+
 def run_eval_conflicts(args: argparse.Namespace, settings: Settings) -> int:
     """Answer each case's conflict on a copy of the bid through the conflict-decision run, and check what it did (evals/conflicts)."""
     from .eval import conflict_eval
@@ -796,6 +817,14 @@ def _eval_chat_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--list", action="store_true", help="show the cases and the facts they name; no model call")
 
 
+def _eval_check_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("reading", help="a stored reading's folder (runs/_docs/<doc>/res_*: units.json, facts.json, meta.json)")
+    p.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or the provider's model")
+    _provider_arg(p)
+    p.add_argument("--list", action="store_true", help="show the prompt's size and the reading's Q facts; no model call")
+    p.add_argument("--out", default=None, help="also write the report here")
+
+
 def _eval_conflicts_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("cases", help="the cases file, YAML (evals/conflicts/<bid>.yaml)")
     _store_arg(p)
@@ -926,6 +955,8 @@ EVAL_COMMANDS = (
     Command("matrix", "score a bid's stored matrix against a reference set (no model call)", _eval_matrix_args, run_eval_matrix),
     Command("outline", "score a stored response outline against an answer key (no model call)", _eval_outline_args, run_eval_outline),
     Command("stability", "how far two runs on the same document agree", _eval_stability_args, run_eval_stability),
+    Command("check", "ask the CHECK call once on a stored reading and show its sides beside the reading's (spends API tokens unless --list)",
+            _eval_check_args, run_eval_check),
     Command("label-sample", "draw the units to label, at random over all units, and fill `reference` (no model call)",
             _eval_label_sample_args, run_eval_label_sample),
     Command("label-annotate", "a second model labels the sampled units (spends API tokens)", _eval_label_annotate_args, run_eval_label_annotate),

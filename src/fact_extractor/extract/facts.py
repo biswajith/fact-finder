@@ -20,7 +20,7 @@ from ..domain.units import Tagged, Unit, kind_of_id
 from ..playbooks import Playbook
 from ..text import modal_flags
 from . import xref
-from .check import CheckLine
+from .check import CheckLine, Side
 from .label import CONTINUES, Voted
 from .state import Parsed, fact_text
 
@@ -110,6 +110,9 @@ class FactRecord:
     # `citations`: those are the fact's own units, which levels, relations and conflicts rely on.
     uses: list[dict[str, Json]] = field(default_factory=list)
     refused: str = ""  # why its statement was not shown; not stored, only the report reads it
+    # A contradiction's sides: the words of each position and the IDs of the units that state it (stored only when there are some;
+    # `citations` hold every unit of every side). A reading made before sides has none.
+    sides: list[dict[str, Json]] = field(default_factory=list)
 
     def to_json(self) -> dict[str, Json]:
         out: dict[str, Json] = {
@@ -125,6 +128,8 @@ class FactRecord:
             out["mentions"] = _strs(self.mentions)
         if self.uses:
             out["uses"] = [*self.uses]
+        if self.sides:
+            out["sides"] = [*self.sides]
         out.update({"origin": self.origin})
         if self.keyed is not None:
             out["playbook"] = self.playbook
@@ -188,6 +193,7 @@ class _Contradiction:
     ids: list[str]
     problems: list[str]
     origin: str
+    sides: list[Side] = field(default_factory=list)
 
 
 def _merge_xref(checks: list[_Contradiction], problems: Sequence[xref.Problem], order: Mapping[str, int]) -> list[_Contradiction]:
@@ -197,12 +203,12 @@ def _merge_xref(checks: list[_Contradiction], problems: Sequence[xref.Problem], 
     alone = []
     for pi, p in enumerate(problems):
         if pi in matched:
-            c = checks[matched[pi]]
+            c = checks[matched[pi]]  # its sides stay: they are the model's reading of the places
             c.ids = sorted(set(c.ids) | set(p.ids), key=order.__getitem__)
             if "XREF" not in c.origin.split(","):
                 c.origin += ",XREF"
         else:
-            alone.append(_Contradiction(p.text, list(p.ids), [], "XREF"))
+            alone.append(_Contradiction(p.text, list(p.ids), [], "XREF", [Side(t, tuple(i)) for t, i in p.sides]))
     return [*checks, *alone]
 
 
@@ -222,7 +228,7 @@ def q_records(check_lines: Sequence[CheckLine], xres: xref.Result, doc: Tagged, 
     """Contradictions: the model's CHECK lines and the cross-reference problems verified in code. One Q fact
     per set of units."""
     order = {str(i): n for n, i in enumerate(doc.anchors)}
-    checks = [_Contradiction(c.text, list(c.ids), list(c.problems), "CHECK") for c in check_lines]
+    checks = [_Contradiction(c.text, list(c.ids), list(c.problems), "CHECK", list(c.sides)) for c in check_lines]
     out = []
     for q in _one_per_unit_set(_merge_xref(checks, xres.problems, order)):
         units = [doc.anchors[UnitId(i)] for i in q.ids]
@@ -231,6 +237,7 @@ def q_records(check_lines: Sequence[CheckLine], xres: xref.Result, doc: Tagged, 
             category="Q", text=q.text, text_from="model", source_text=" / ".join(u.text for u in units),
             citations=[citation(doc.doc_id, u) for u in units], origin=q.origin,
             status="needs_review" if q.problems else "valid", problems=q.problems,
+            sides=[{"text": sd.text, "ids": [*sd.ids]} for sd in q.sides],
         ))
     return out
 

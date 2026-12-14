@@ -5,7 +5,7 @@ from conftest import ScriptedClient, task_name
 from kit import RFP, run, scripted, tag_pages
 
 from fact_extractor.extract import Config, facts, xref
-from fact_extractor.extract.check import CheckLine
+from fact_extractor.extract.check import CheckLine, Side
 from fact_extractor.llm import CallFailed
 from fact_extractor.read import Heading, Page, Paragraph
 
@@ -537,3 +537,46 @@ def test_q_records_one_check_absorbs_several_problems():
     out = [r.to_json() for r in facts.q_records([_q(["p11.1", "p11.2"])], res, d, deal_id="deal", run_id="run")]
     assert len(out) == 1 and out[0]["origin"] == "CHECK,XREF"
     assert [c["id"] for c in out[0]["citations"]] == ["p11.1", "p11.2", "p17.1"]
+
+
+def test_q_records_store_the_sides_of_a_check_line_and_keep_them_when_a_problem_merges_in():
+    d = _paged()
+    line = CheckLine("check words", ("p11.1", "p11.2"), (), "", (Side("the form", ("p11.1",)), Side("the sheet", ("p11.2",))))
+    res = xref.Result(status="ok", problems=[xref.Problem("naming", "xref words", ("p8.h1", "p11.2"), ("Attachment A",),
+                                                          sides=(("other", ("p8.h1",)), ("sheet", ("p11.2",))))])
+    (rec,) = [r.to_json() for r in facts.q_records([line], res, d, deal_id="deal", run_id="run")]
+    assert rec["origin"] == "CHECK,XREF" and [c["id"] for c in rec["citations"]] == ["p8.h1", "p11.1", "p11.2"]  # the union
+    assert rec["sides"] == [{"text": "the form", "ids": ["p11.1"]}, {"text": "the sheet", "ids": ["p11.2"]}]  # the CHECK's own
+
+
+def test_a_line_without_sides_stores_none():
+    (rec,) = [r.to_json() for r in facts.q_records([_q(["p11.1", "p11.2"])], xref.Result(), _paged(), deal_id="d", run_id="r")]
+    assert "sides" not in rec
+
+
+def test_a_naming_problem_has_one_side_for_each_use_and_the_units_that_make_it():
+    d = _paged()
+    res = xref.verify(d, [
+        xref.Ref("p11.1", "Attachment A is the Pricing Sheet", None, "attachment", "completed Pricing Sheet (fillable)"),
+        xref.Ref("p11.3", "Attachment A is the Insurance Form", None, "attachment", "Insurance Form"),
+    ])
+    (p,) = res.problems
+    assert p.sides == (("Attachment A is the Pricing Sheet", ("p11.1",)), ("Attachment A is the Insurance Form", ("p11.3",)))
+    (rec,) = [r.to_json() for r in facts.q_records([], res, d, deal_id="deal", run_id="run")]
+    assert [s["ids"] for s in rec["sides"]] == [["p11.1"], ["p11.3"]]
+
+
+def test_a_name_with_two_identifiers_has_one_side_for_each_identifier():
+    d = tag_pages("c", [Page(1, "1", [
+        Paragraph.of("Return Attachment A - Pricing Sheet."),
+        Paragraph.of("Return Attachment B - Pricing Sheet."),
+    ])])
+    res = xref.verify(d, [xref.Ref("p1.1", "Attachment A - Pricing Sheet", None, "attachment"),
+                          xref.Ref("p1.2", "Attachment B - Pricing Sheet", None, "attachment")])
+    (p,) = res.problems
+    assert p.sides == (("The Pricing Sheet is Attachment A", ("p1.1",)), ("The Pricing Sheet is Attachment B", ("p1.2",)))
+
+
+def test_a_problem_of_another_rule_has_no_sides():
+    (p,) = _problems([_ref("p1.1", "Section 3 below", "p7.7")])
+    assert p.sides == ()

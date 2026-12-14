@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from ..domain.categories import CATEGORIES, FLAGS
@@ -259,3 +260,11 @@ def clean_option(raw: Json) -> tuple[Rec, list[str]]:
         changes.append({"op": ch["op"], "fact_id": ch.get("fact_id"), "fields": fields})
     opt: Rec = {"label": text(raw, "label").strip(), "text": text(raw, "text"), "citation": raw.get("citation"), "changes": changes}
     return opt, named
+
+
+@dataclass(frozen=True)
+class Remark:
+    """What goes with an answer to a conflict besides the choice: the `reason` and the role the person said they held (`acting_as`)."""
+
+    reason: str = ""
+    acting_as: str = ""

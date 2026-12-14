@@ -35,3 +35,26 @@ describe('buyerQuestion', () => {
     expect(buyerQuestion(conflict('  ', []))).toBe('Please confirm which is correct.');
   });
 });
+
+const place = (doc_label: string, section: string, page: string, unit_id = 'p1.1') => ({ doc_label, section, page, unit_id, text: 'x' });
+const sided = (...sides: [string, ReturnType<typeof place>[]][]) =>
+  ({ title: 'Two due dates', sources: [], sides: sides.map(([text, places]) => ({ text, places })) }) as unknown as Parameters<typeof buyerQuestion>[0];
+
+describe('buyerQuestion with sides', () => {
+  it('says what each side states and where, then asks which is correct', () => {
+    const c = sided(['proposals are due 1 June', [place('RFP', '2.1 Schedule', '3'), place('RFP', '5.4 Term', '9')]], ['proposals are due 15 June.', [place('RFP', '7.2 Dates', '12')]]);
+    expect(buyerQuestion(c)).toBe('2.1 Schedule (page 3) and 5.4 Term (page 9) say proposals are due 1 June; 7.2 Dates (page 12) says proposals are due 15 June. Please confirm which is correct.');
+  });
+  it('names the document of each place only when the sides span more than one document', () => {
+    const c = sided(['the fee is 5%', [place('RFP', '4 Fees', '6')]], ['the fee is 7%', [place('Addendum 1', '', '1')]]);
+    expect(buyerQuestion(c)).toBe('RFP, 4 Fees (page 6) says the fee is 5%; Addendum 1 (page 1) says the fee is 7%. Please confirm which is correct.');
+  });
+  it('lists three places, names a place once, and leaves out a page that is not known', () => {
+    const c = sided(['a', [place('RFP', 'A', '1'), place('RFP', 'A', '1', 'p1.2'), place('RFP', 'B', '0'), place('RFP', 'C', '2')]], ['b', [place('RFP', '', '')]]);
+    expect(buyerQuestion(c)).toBe('A (page 1), B and C (page 2) say a; A part of the document says b. Please confirm which is correct.');
+  });
+  it('is the old draft for a conflict without sides, or with fewer than two', () => {
+    expect(buyerQuestion({ ...sided(), sources: [src(1, 'RFP', '1 A', '2')] } as never)).toBe('Two due dates. See 1 A, page 2. Please confirm which is correct.');
+    expect(buyerQuestion(sided(['only', [place('RFP', 'A', '1')]]))).toBe('Two due dates. Please confirm which is correct.');
+  });
+});

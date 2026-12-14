@@ -48,6 +48,7 @@ def test_load_env(tmp_path, monkeypatch):
     (["eval", "cards", "cases.yaml", "--list", "--only", "a", "--out", "o"], cli.run_eval_cards),
     (["eval", "home", "cases.yaml", "--list", "--only", "a", "--out", "o"], cli.run_eval_home),
     (["eval", "stability", "a.json", "b.json"], cli.run_eval_stability),
+    (["eval", "check", "res_1", "--list", "--out", "o"], cli.run_eval_check),
 ])
 def test_each_subcommand_parses_to_its_function(argv, command):
     assert cli.build_parser().parse_args(argv).run is command

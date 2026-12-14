@@ -5,6 +5,12 @@
         "additionalProperties": false,
         "description": "An answer to a conflict: the options picked (several that do not clash; \"Ask the buyer\" alone), and/or own words. Or\n`dismissed`: it is not a real conflict (no options; the words, if any, are the reason).",
         "properties": {
+          "acting_as": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Acting As",
+            "type": "string"
+          },
           "dismissed": {
             "default": false,
             "title": "Dismissed",
@@ -1877,6 +1883,10 @@
         "additionalProperties": true,
         "description": "An answer to a conflict: the option picked (none for the customer's own words), its label, the words and when.",
         "properties": {
+          "acting_as": {
+            "title": "Acting As",
+            "type": "string"
+          },
           "at": {
             "title": "At",
             "type": "string"
@@ -1986,6 +1996,76 @@
         "title": "ConflictChoiceIn",
         "type": "object"
       },
+      "ConflictPlaceView": {
+        "additionalProperties": false,
+        "description": "One place of the document that states a side of a contradiction: where it is and its words.",
+        "properties": {
+          "doc_label": {
+            "title": "Doc Label",
+            "type": "string"
+          },
+          "page": {
+            "title": "Page",
+            "type": "string"
+          },
+          "section": {
+            "title": "Section",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "unit_id": {
+            "title": "Unit Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "doc_label",
+          "section",
+          "page",
+          "text",
+          "unit_id"
+        ],
+        "title": "ConflictPlaceView",
+        "type": "object"
+      },
+      "ConflictRuleView": {
+        "additionalProperties": false,
+        "description": "The company rule a conflict of origin `policy` is about, as it was when the build made the conflict.",
+        "properties": {
+          "approver": {
+            "title": "Approver",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "no_exceptions": {
+            "title": "No Exceptions",
+            "type": "boolean"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "words",
+          "approver",
+          "no_exceptions"
+        ],
+        "title": "ConflictRuleView",
+        "type": "object"
+      },
       "ConflictRunEntryView": {
         "additionalProperties": false,
         "description": "One entry a conflict-decision run wrote, in words.",
@@ -2088,6 +2168,29 @@
           "finished_at"
         ],
         "title": "ConflictRunView",
+        "type": "object"
+      },
+      "ConflictSideView": {
+        "additionalProperties": false,
+        "description": "One position a document takes against itself: its words and the places that state it.",
+        "properties": {
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/ConflictPlaceView"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "places"
+        ],
+        "title": "ConflictSideView",
         "type": "object"
       },
       "ConflictSourceView": {
@@ -2231,6 +2334,16 @@
               }
             ]
           },
+          "rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConflictRuleView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "run": {
             "anyOf": [
               {
@@ -2240,6 +2353,14 @@
                 "type": "null"
               }
             ]
+          },
+          "sides": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ConflictSideView"
+            },
+            "title": "Sides",
+            "type": "array"
           },
           "sources": {
             "default": [],
@@ -5870,6 +5991,20 @@
           "votes"
         ],
         "title": "PlaybookView",
+        "type": "object"
+      },
+      "PolicyStatusView": {
+        "additionalProperties": false,
+        "properties": {
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "stale"
+        ],
+        "title": "PolicyStatusView",
         "type": "object"
       },
       "ProcessIn": {
@@ -11245,6 +11380,90 @@
           }
         },
         "summary": "Plan Route"
+      }
+    },
+    "/api/bids/{bid}/policy": {
+      "get": {
+        "description": "Whether the company rules on now differ from the ones the bid was last checked against (false when none is on and nothing was\nstored). The Conflicts page says so and offers to check again.",
+        "operationId": "policy_status_api_bids__bid__policy_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyStatusView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Refused: the reason is in `detail`"
+          }
+        },
+        "summary": "Policy Status"
+      }
+    },
+    "/api/bids/{bid}/policy/check": {
+      "post": {
+        "description": "Ask the company-rules check again over the bid's facts, store its answer, build the bid again and return its conflicts. 400\nwhen no model key is set, before anything is asked or written.",
+        "operationId": "check_again_api_bids__bid__policy_check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConflictView"
+                  },
+                  "title": "Response Check Again Api Bids  Bid  Policy Check Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Refused: the reason is in `detail`"
+          }
+        },
+        "summary": "Check Again"
       }
     },
     "/api/bids/{bid}/process": {

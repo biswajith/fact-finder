@@ -227,7 +227,7 @@ class Ledger:
     def _keep_team_value(self, v: Rec, *, reason: str, source: str) -> Rec:
         """The team's value under review set again: "Keep ours" on its team conflict, which settles the review."""
         cid = text(v, "review")
-        self.resolve(cid, team.KEEP, source=source, reason=reason)
+        self.resolve(cid, team.KEEP, source=source, remark=entries.Remark(reason))
         return {**(self.state().value(text(v, "key")) or v), "kept": cid}
 
     # --- documents read after a team correction (DECISIONS 7.5) --------------------------------
@@ -447,11 +447,12 @@ class Ledger:
         return fields
 
     def resolve(self, conflict_id: str, option: int | None = None, answer: str | None = None, *, source: str = "ui",
-                reason: str = "", options: Sequence[int] | None = None, run: str | None = None) -> Rec:
+                options: Sequence[int] | None = None, run: str | None = None, remark: entries.Remark = entries.Remark()) -> Rec:
         """Choose one option of a conflict (`option`), several that do not clash (`options`), or give an answer of your own,
         alone or with the options. Each chosen option's changes are written, in the order of `options`, each tagged with the
         resolve entry's ID (`choice`), so the answer owns them (`bid.team.choice_owners`). Two options that clash are refused
-        (`ledger.clash`). "Ask the buyer" leaves the conflict open, as asked."""
+        (`ledger.clash`). "Ask the buyer" leaves the conflict open, as asked.
+        `remark` holds the reason and the role the person said they held (kept on the entry, shown with the answer)."""
         with self.lock:
             c = self.state().conflict(conflict_id)
             if c is None:
@@ -460,6 +461,9 @@ class Ledger:
                 raise Conflict("that conflict is already resolved; reopen it first")
             picked = self._picks(c, option, options)
             fields = self._choice_fields(c, picked, answer)
+            if remark.acting_as:
+                fields["acting_as"] = remark.acting_as  # the role the person said they held; any origin
+            reason = remark.reason
             head = entries.tagged(entries.make("resolve", source, conflict_id=conflict_id, fields=fields, reason=reason), run=run or "")
             new = [head]
             if c["kind"] in ("raised", "document"):
@@ -469,7 +473,7 @@ class Ledger:
             self._append(new)
             return self.state().conflict(conflict_id) or {}
 
-    def dismiss(self, conflict_id: str, answer: str | None = None, *, source: str = "ui", reason: str = "") -> Rec:
+    def dismiss(self, conflict_id: str, answer: str | None = None, *, source: str = "ui", remark: entries.Remark = entries.Remark()) -> Rec:
         """Close a conflict as "not a real conflict" (`words.DISMISS_LABEL`): no option, no changes, `answer` (the user's words)
         the reason if given. Taken back by `reopen` like any answer."""
         with self.lock:
@@ -479,11 +483,13 @@ class Ledger:
             if c["status"] == "resolved":
                 raise Conflict("that conflict is already resolved; reopen it first")
             fields: Rec = {"option": None, "dismissed": True}
+            if remark.acting_as:
+                fields["acting_as"] = remark.acting_as
             if isinstance(answer, str) and answer.strip():
                 fields["text"] = answer.strip()
             if c["kind"] == "document" and c.get("note"):  # as `_choice_fields`: stays resolved with the later document in view
                 fields["acknowledged"] = c["closed_by"]
-            self._append([entries.make("resolve", source, conflict_id=conflict_id, fields=fields, reason=reason)])
+            self._append([entries.make("resolve", source, conflict_id=conflict_id, fields=fields, reason=remark.reason)])
             return self.state().conflict(conflict_id) or {}
 
     def reopen(self, conflict_id: str, source: str = "ui") -> Rec:

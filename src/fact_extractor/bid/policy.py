@@ -9,22 +9,27 @@ The answer is stored (`answers/policy.json`) with the rules it was given for (id
 `prompt` wording, and asked for again when any of them changes. A batch that failed keeps what the stored answer said about
 its statements and leaves the stored rules, statements and wording as they were, so the next run asks again. With no client
 nothing is asked and the stored answer stays; with no rule on or no statement there is nothing to ask. This module does
-not make conflicts of the answer.
+not make conflicts of the answer (`conflicts` does, for the build).
 """
 
 from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 
 from ..company.rules import Rule
 from ..domain.ids import prompt_hash
-from ..domain.records import Rec, is_example, is_q, is_replaced, number, rec_list, text
+from ..domain import words
+from ..domain.facts import Conflict, ConflictOption
+from ..domain.records import Rec, is_example, is_q, is_replaced, number, rec_list, strs, text
 from ..domain.types import Json
 from ..extract import CallSpec, Config, Executor
 from ..llm import LLMClient
+from ..text.clip import clip
 from ..text.templates import load
 from .breaches import _source
+from .conflicts import ASK_LABEL, document_conflict, option
 
 BATCH = 150  # statements in one call
 POLICY_MAX_OUTPUT_TOKENS = 3000
@@ -149,4 +154,40 @@ def _batch_breaks(batch: Sequence[Rec], answer: str, on: Sequence[Rule]) -> list
     return [{"fact": text(batch[s - 1], "fact_id"), "rules": [on[c - 1].id for c in cs]} for s, cs in parse_breaks(answer, len(batch), len(on))]
 
 
-__all__ = ["POLICY_SYSTEM", "check_policy", "is_stale", "parse_breaks", "policy_prompt", "policy_task", "statements"]
+def _rule_view(r: Rule) -> Rec:
+    return {"id": r.id, "name": r.name, "words": r.words, "approver": r.approver, "no_exceptions": r.no_exceptions}
+
+
+def _options(r: Rule) -> list[ConflictOption]:
+    if r.no_exceptions or not r.approver:
+        return [option("Follow our rule", effect=words.POLICY_EFFECT), option(ASK_LABEL, question=True)]  # the rule's words are on the card, from `rule`
+    return [option(f"Approved by {r.approver}", effect=words.POLICY_EFFECT), option(f"Declined by {r.approver}: follow our rule", effect=words.POLICY_EFFECT),
+            option(ASK_LABEL, question=True)]
+
+
+def conflicts(facts: Sequence[Rec], stored: Mapping[str, Json], rules: Sequence[Rule], *, names: Mapping[str, str]) -> list[Conflict]:
+    """The company-rule conflicts of a stored answer: one for each (statement, rule) pair, while the statement is current and the
+    rule still exists and is on (its name, words and approver are the rule's now). The ID is fixed by the statement and the
+    rule, so a choice stays attached when anything else changes. `names`: doc ID -> the name the page shows."""
+    by_id = {text(f, "fact_id"): f for f in facts}
+    live = {r.id: r for r in rules_on(rules)}
+    out: list[Conflict] = []
+    for b in rec_list(stored.get("breaks")):
+        fact = by_id.get(text(b, "fact"))
+        if fact is None or not _current(fact):
+            continue
+        for rid in strs(b, "rules"):
+            rule = live.get(rid)
+            if rule is None:
+                continue
+            doc = names.get(text(fact, "doc_id"), "Our notes" if _side(fact) == "ours" else "the buyer")
+            title = (f"{rule.name}: {doc} goes beyond our rule" if _side(fact) == "buyer"
+                     else f"{rule.name}: our {doc} plan goes beyond our rule")
+            says = f"{doc} says \"{clip(text(fact, 'text'), 120)}\"; our company rule says \"{clip(rule.words, 120)}\"."
+            made = document_conflict("policy", f"company rule {rid}", text(fact, "doc_id"), fact_ids=[text(fact, "fact_id")],
+                                     title=title, description=says, options=_options(rule))
+            out.append(replace(made, rule=_rule_view(rule)))
+    return out
+
+
+__all__ = ["POLICY_SYSTEM", "check_policy", "conflicts", "is_stale", "parse_breaks", "policy_prompt", "policy_task", "statements"]

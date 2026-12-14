@@ -118,6 +118,18 @@ def test_resolve_source_conflict_effects(ws):
     assert s.conflicts[0]["status"] == "resolved"
 
 
+def test_choosing_a_side_replaces_the_facts_of_the_other_side_only(tmp_path):
+    q = {**fact("f_q1", "Q", "Due date is given twice", [cite("p1.2", 1, "Bids are due March 3."), cite("p5.1", 5, "Bids are due March 5.")]),
+         "sides": [{"text": "Due March 3", "ids": ["p1.2"]}, {"text": "Due March 5", "ids": ["p5.1"]}]}
+    ws = make_ledger(tmp_path, [fact("f_d1", "D", "Bids due March 3", [cite("p1.2", 1, "Bids are due March 3.")], status="conflict", conflicts=["f_q1"]),
+                                fact("f_d2", "D", "Bids due March 5", [cite("p5.1", 5, "Bids are due March 5.")], status="conflict", conflicts=["f_q1"]), q])
+    assert [o["label"] for o in ws.state().conflicts[0]["options"]] == ["Due March 3", "Due March 5", "Ask the buyer"]
+    ws.resolve("q:f_q1", option=1)
+    s = ws.state()
+    assert "replaced" in s.get("f_d1")["flags"] and "replaced" not in s.get("f_d2")["flags"]
+    assert s.get("f_d1")["status"] == s.get("f_d2")["status"] == "valid"
+
+
 def test_resolve_source_choosing_the_cited_unit_does_not_replace(ws):
     ws.resolve("q:f_q1", option=0)
     f = ws.state().get("f_d1")

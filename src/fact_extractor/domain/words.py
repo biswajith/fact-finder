@@ -20,6 +20,7 @@ ORIGIN_MEANING: dict[str, str] = {
     "consistency": "A change you made disagrees with another fact.",
     "raised": "Someone raised this in the chat.",
     "team": "A document read after a change of the bid team says otherwise.",
+    "policy": "A term or plan goes beyond one of our company rules.",
 }
 ORIGIN_QUESTION: dict[str, str] = {
     "check": "Which of these is right?",
@@ -31,17 +32,20 @@ ORIGIN_QUESTION: dict[str, str] = {
     "consistency": "Your change disagrees with another fact: which stands?",
     "raised": "How should this be settled?",
     "team": "Which should stand: the document, or your team's change?",
+    "policy": "Do we accept this, beyond our company rule?",
 }
 CLASH_REASON: dict[str, str] = {
     "ask": "Ask the buyer stands alone: it changes nothing and leaves the conflict open.",
     "source": "Only one of these facts can be right.",
     "keep": "One keeps everything as it is, the other changes something.",
     "same": "Both change the same fact or value, in different ways.",
+    "decide": "A company rule is either approved or declined, not both.",
 }
 ASK_LABEL = "Ask the buyer"  # the option every conflict offers; it stands alone
 DISMISS_LABEL = "Not a real conflict"  # the answer that closes a conflict as no conflict at all: no option, no changes, no run
 ASK_EFFECT = "Changes nothing. The conflict stays open as a question for the buyer."
 KEEP_EFFECT = "Closes the conflict. Both facts stay as they are."
+POLICY_EFFECT = "Records the answer. No fact changes."  # a company-rule answer: the conflict has one fact
 
 
 def origin_meaning(origin: str) -> str:
@@ -81,6 +85,8 @@ def option_effect(option: Mapping[str, Json]) -> str:
     """What choosing an option of a conflict changes, in a sentence."""
     if option.get("question"):
         return ASK_EFFECT
+    if isinstance(option.get("effect"), str) and option["effect"]:
+        return str(option["effect"])
     changes = option.get("changes")
     if not isinstance(changes, list) or not changes:
         return KEEP_EFFECT

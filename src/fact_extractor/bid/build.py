@@ -14,12 +14,13 @@ import copy
 from collections import Counter
 from dataclasses import dataclass, field
 
+from .. import company
 from ..domain.facts import Conflict
 from ..domain.records import Rec, add_flag, as_list, items, number, rec_list, recs, sub, text
 from ..domain.types import Json
 from ..playbooks import load as load_playbook
 from ..store import read_json_or, read_jsonl, write_json
-from . import breaches, group, keys, ladder, pairs, team
+from . import breaches, group, keys, ladder, pairs, policy, team
 from .conflicts import conflict_json
 from .labels import name_of
 from .levels import apply_levels, citation_level, show_speaker
@@ -143,6 +144,10 @@ def _apply_answers(bid: Bid, built: _Built, manifest: Manifest) -> None:
         built.conflicts += [c for c in breaches.conflicts(built.facts, found, {d.doc_id: name_of(d) for d in manifest.documents},
                                                 rejected=built.rejected)
                             if c.id not in have]
+    asked = read_json_or(bid.paths.policy, None)  # the company rules a buyer term or a plan of ours breaks (the rules as they are now)
+    if isinstance(asked, dict) and asked:
+        built.conflicts += policy.conflicts(built.facts, asked, company.RuleBook(bid.layout).view().rules,
+                                            names={d.doc_id: name_of(d) for d in manifest.documents})
 
 
 def _apply_keys(built: _Built, manifest: Manifest) -> None:

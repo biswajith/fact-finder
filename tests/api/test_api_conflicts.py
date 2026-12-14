@@ -1,7 +1,8 @@
 """The conflicts routes of a bid: list, answer (by an option or in the customer's own words) and reopen (the answer route's errors: test_api_conflict_answer.py)."""
 
 import pytest
-from apikit import client
+from apikit import bid_with_pdf, client, create_app, make_services, settings_for
+from ledger_kit import FACTS, cite, fact
 
 BID = "/api/bids/b1"
 Q = f"{BID}/conflicts/q:f_q1"
@@ -155,3 +156,27 @@ async def test_answer_errors(c):
     assert (await c.get(f"{BID}/changes")).json() == []
     await c.post(f"{Q}/answer", json={"options": [1]})
     assert (await c.post(f"{Q}/answer", json={"options": [0]})).status_code == 409  # already answered: reopen first
+
+
+# --- the sides of a contradiction -----------------------------------------------------------------------------------
+
+SIDED = {**fact("f_q2", "Q", "The due date is given twice",
+                [cite("p1.2", 1, "Bids are due March 3.", "Schedule"), cite("p2.1", 2, "Due by March 3 at noon.", "Schedule"),
+                 cite("p5.1", 5, "Bids are due March 5.", "Term")]),
+         "sides": [{"text": "Due March 3", "ids": ["p1.2", "p2.1"]}, {"text": "Due March 5", "ids": ["p5.1"]}]}
+
+
+async def test_a_contradiction_with_sides_has_each_side_with_its_places_and_one_option_for_each(tmp_path, renderer):
+    bid_with_pdf(tmp_path, [*[f for f in FACTS if f["category"] != "Q"], SIDED])
+    async with client(create_app(settings_for(tmp_path / "runs"), make_services(tmp_path / "runs", renderer=renderer))) as c:
+        [q] = (await c.get(f"{BID}/conflicts")).json()
+    assert [(o["label"], o["text"], o["citation"], o["question"]) for o in q["options"]] == [
+        ("Due March 3", "Due March 3", None, False), ("Due March 5", "Due March 5", None, False), ("Ask the buyer", "", None, True)]
+    assert [(s["text"], [(p["unit_id"], p["doc_label"], p["section"], p["page"], p["text"]) for p in s["places"]]) for s in q["sides"]] == [
+        ("Due March 3", [("p1.2", "doc", "Schedule", "1", "Bids are due March 3."), ("p2.1", "doc", "Schedule", "2", "Due by March 3 at noon.")]),
+        ("Due March 5", [("p5.1", "doc", "Term", "5", "Bids are due March 5.")])]
+
+
+async def test_a_contradiction_without_sides_has_none(c):
+    [q] = (await c.get(f"{BID}/conflicts")).json()
+    assert q["sides"] == []

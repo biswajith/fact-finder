@@ -8,7 +8,7 @@ from typing import Literal
 
 from .types import ConflictId, FactId, Json
 
-ConflictOrigin = Literal["check", "xref", "relate", "ladder", "pair", "consistency", "key", "raised", "team"]
+ConflictOrigin = Literal["check", "xref", "relate", "ladder", "pair", "consistency", "key", "raised", "team", "policy"]
 ConflictStatus = Literal["open", "resolved"]
 
 
@@ -22,6 +22,7 @@ class ConflictOption:
     text: str = ""
     citation: Mapping[str, Json] | None = None
     question: bool = False  # the option is to ask the buyer; it changes nothing
+    effect: str = ""  # what choosing it does, in words, when the general wording for its changes would be wrong (company rules)
 
 
 @dataclass(frozen=True)
@@ -37,4 +38,5 @@ class Conflict:
     reason: str = ""  # the word the ID is made from (document conflicts only)
     doc_id: str = ""  # the document whose statement raised it
     closed_by: str = ""  # a later buyer document that settled it
+    rule: Mapping[str, Json] | None = None  # the company rule a `policy` conflict is about ({id, name, words, approver, no_exceptions}); none for any other
 

@@ -11,6 +11,7 @@ their changes (25f8f7c:docs/rewrite/steps/04-bid-ledger.md).
 | pair        | the bid pair check                                           | `d:` + sha1(facts, reason) |
 | key         | two buyer values for one key                                 | `d:` + sha1(facts, reason) |
 | team        | a document read after a team correction says otherwise       | `d:` + sha1(facts, reason) |
+| policy      | a buyer term or a plan of ours that breaks a company rule    | `d:` + sha1(fact, rule)    |
 | consistency | the add/edit check (chat or UI)                              | `k_` + 8 hex digits        |
 | raised      | the chat agent                                               | `k_` + 8 hex digits        |
 
@@ -25,16 +26,16 @@ from collections.abc import Iterable, Mapping, Sequence
 from ..domain import ids as _ids
 from ..domain import words
 from ..domain.facts import Conflict, ConflictOption, ConflictOrigin
-from ..domain.records import Rec, flag, items, rec_list, text
+from ..domain.records import Rec, flag, items, rec_list, sub, text
 from ..domain.types import ConflictId, FactId, Json
 
-DOCUMENT_ORIGINS: tuple[ConflictOrigin, ...] = ("ladder", "pair", "key", "team")  # derived by the build, with `d:` IDs
+DOCUMENT_ORIGINS: tuple[ConflictOrigin, ...] = ("ladder", "pair", "key", "team", "policy")  # derived by the build, with `d:` IDs
 CUSTOM_LABEL = "Custom answer"
 ASK_LABEL = words.ASK_LABEL
 
 
-def option(label: str, text: str = "", changes: Sequence[Mapping[str, Json]] = (), *, question: bool = False) -> ConflictOption:
-    return ConflictOption(label, tuple(changes), text, None, question)
+def option(label: str, text: str = "", changes: Sequence[Mapping[str, Json]] = (), *, question: bool = False, effect: str = "") -> ConflictOption:
+    return ConflictOption(label, tuple(changes), text, None, question, effect)
 
 
 def flag_change(fact: Mapping[str, Json], added: str) -> Rec:
@@ -80,11 +81,13 @@ def source_origin(fact: Mapping[str, Json]) -> ConflictOrigin:
 
 
 def source_conflict(fact: Mapping[str, Json], linked: Iterable[str]) -> Conflict:
-    """The contradiction a Q fact states: one option for each place it cites, none of which changes anything, and Ask the buyer."""
-    opts = []
-    for c in rec_list(fact.get("citations")):
-        cite: Rec = {k: c.get(k) for k in ("id", "page", "page_label", "section")}
-        opts.append(ConflictOption(f"Page {text(c, 'page_label')}: {text(c, 'section')}", (), text(c, "text"), cite))
+    """The contradiction a Q fact states: one option for each side it gives (the words of the side; not named by a place),
+    or, for a reading made before sides, one for each place it cites; none changes anything. Then Ask the buyer."""
+    opts = [option(text(s, "text"), text(s, "text")) for s in rec_list(fact.get("sides"))]
+    if not opts:
+        for c in rec_list(fact.get("citations")):
+            cite: Rec = {k: c.get(k) for k in ("id", "page", "page_label", "section")}
+            opts.append(ConflictOption(f"Page {text(c, 'page_label')}: {text(c, 'section')}", (), text(c, "text"), cite))
     opts.append(option(ASK_LABEL, question=True))
     fid = text(fact, "fact_id")
     return Conflict(source_id(fid), source_origin(fact), "source", text(fact, "text"),
@@ -108,13 +111,15 @@ def option_json(o: ConflictOption) -> Rec:
                 "changes": [dict(c) for c in o.changes]}
     if o.question:
         out["question"] = True
+    if o.effect:
+        out["effect"] = o.effect
     return out
 
 
 def option_from_json(raw: Mapping[str, Json]) -> ConflictOption:
     cite = raw.get("citation")
     return ConflictOption(text(raw, "label"), tuple(rec_list(raw.get("changes"))), text(raw, "text"),
-                          cite if isinstance(cite, dict) else None, flag(raw, "question"))
+                          cite if isinstance(cite, dict) else None, flag(raw, "question"), text(raw, "effect"))
 
 
 def conflict_json(c: Conflict) -> Rec:
@@ -126,6 +131,8 @@ def conflict_json(c: Conflict) -> Rec:
     }
     if c.kind == "document":
         out.update(reason=c.reason, doc_id=c.doc_id, closed_by=c.closed_by)
+        if c.rule is not None:
+            out["rule"] = dict(c.rule)
     return out
 
 
@@ -134,4 +141,5 @@ def document_from_json(raw: Mapping[str, Json]) -> Conflict:
     return Conflict(ConflictId(text(raw, "id")), origin, "document", text(raw, "title"),
                     tuple(FactId(i) for i in items(raw, "fact_ids") if isinstance(i, str)),
                     tuple(option_from_json(o) for o in rec_list(raw.get("options"))), description=text(raw, "description"),
-                    reason=text(raw, "reason"), doc_id=text(raw, "doc_id"), closed_by=text(raw, "closed_by"))
+                    reason=text(raw, "reason"), doc_id=text(raw, "doc_id"), closed_by=text(raw, "closed_by"),
+                    rule=sub(raw, "rule") or None)

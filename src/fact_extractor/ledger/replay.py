@@ -165,6 +165,8 @@ def _answer(c: Rec, fields: Rec, picked: Sequence[int], *, at: str) -> Rec:
         answer["options"] = as_list(picked)
     if fields.get("dismissed") is True:
         answer["label"], answer["dismissed"] = DISMISS_LABEL, True
+    if text(fields, "acting_as"):
+        answer["acting_as"] = text(fields, "acting_as")
     return answer
 
 
@@ -298,10 +300,18 @@ class _Replay:
         ids = strs(c, "fact_ids")
         if ids[0] in self.facts:
             self.facts[ids[0]]["resolution"] = {"conflict_id": c["id"], "label": label, "text": said, "at": e["at"]}
-        winners = {text(sub(opts[chosen], "citation"), "id")} if chosen is not None else set()
-        losers = {text(sub(o, "citation"), "id") for i, o in enumerate(opts) if i != chosen} - winners
+        units = self._option_units(ids[0], opts)
+        winners = units[chosen] if chosen is not None else set()
+        losers = {u for i, us in enumerate(units) if i != chosen for u in us} - winners
         for fid in ids[1:]:
             self._after_source_choice(fid, chosen, winners=winners, losers=losers)
+
+    def _option_units(self, q_id: str, opts: Sequence[Rec]) -> list[set[str]]:
+        """The units each option of a contradiction stands for: a side's units, or, for a Q fact made before sides, the unit its option names."""
+        sides = recs(self.facts.get(q_id, {}), "sides")
+        if sides:
+            return [set(strs(s, "ids")) for s in sides] + [set() for _ in opts[len(sides):]]
+        return [{text(sub(o, "citation"), "id")} for o in opts]
 
     def _after_source_choice(self, fid: str, chosen: int | None, *, winners: set[str], losers: set[str]) -> None:
         fact = self.facts.get(fid)

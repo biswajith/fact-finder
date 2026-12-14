@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, FastAPI
 
 from ..settings import Settings
-from . import (arrangement, bids, briefing, cards, changes, chat, company, conflicts, dev, documents, errors, exhibits, facts, home_chat, jobs, matrix, outlines, overview, pages,
+from . import (arrangement, bids, briefing, cards, changes, chat, company, conflicts, dev, documents, errors, exhibits, facts, home_chat, jobs, matrix, outlines, overview, pages, policy,
                 relations, static, values)
 from .local_only import LocalOnly
 from .services import Services
@@ -13,7 +13,7 @@ from .wire import Refusal
 
 ROUTERS: tuple[APIRouter, ...] = (
     bids.router, briefing.router, documents.router, jobs.router, facts.router, matrix.router, conflicts.router, values.router, changes.router,
-    relations.router, overview.router, cards.router, pages.router, exhibits.router, chat.router, home_chat.router, arrangement.router, outlines.router, company.router, dev.router,
+    relations.router, overview.router, cards.router, pages.router, exhibits.router, chat.router, home_chat.router, arrangement.router, outlines.router, company.router, policy.router, dev.router,
     static.router,  # last: its catch-all must not win over an API route
 )
 

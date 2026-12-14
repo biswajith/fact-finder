@@ -27,6 +27,29 @@ function seeLine(sources: Pick<Source, 'doc_no' | 'doc_label' | 'section' | 'pag
   return once.length ? `See ${once.join('; ')}.` : '';
 }
 
-/** The question to send the buyer about a conflict, as a first draft the person edits: the title as a sentence, the places, and a request to confirm. */
-export const buyerQuestion = (c: Pick<Conflict, 'title' | 'sources'>): string =>
-  present([sentence(c.title), seeLine(c.sources), 'Please confirm which is correct.']).join(' ');
+type Side = Conflict['sides'][number];
+type Place = Side['places'][number];
+
+const listed = (items: string[]): string => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
+
+/** A place as a sentence names it: "2.1 Schedule (page 3)"; the document first ("RFP, 2.1 Schedule (page 3)") when the sides span more than one. */
+const placeName = (p: Pick<Place, 'doc_label' | 'section' | 'page'>, withDoc: boolean): string =>
+  present([present([withDoc && p.doc_label, p.section]).join(', '), pageOf(p) && `(page ${pageOf(p)})`]).join(' ');
+
+/** "2.1 Schedule (page 3) and 5.4 Term (page 9) say proposals are due 1 June": the places of one side, each named once, and its words. */
+function sideSentence(side: Side, withDoc: boolean): string {
+  const names = [...new Set(side.places.map((p) => placeName(p, withDoc)).filter(Boolean))];
+  const words = side.text.replace(/\s+/g, ' ').trim().replace(/[.?!…]+$/, '');
+  return `${names.length ? listed(names) : 'A part of the document'} ${names.length > 1 ? 'say' : 'says'} ${words}`;
+}
+
+/** The question to send the buyer about a conflict, as a first draft the person edits. A contradiction with sides says what each side states and
+ *  where; any other: the title as a sentence and the places. Then a request to confirm. */
+export function buyerQuestion(c: Pick<Conflict, 'title' | 'sources'> & { sides?: Conflict['sides'] }): string {
+  const sides = (c.sides ?? []).filter((s) => s.text.trim() !== '');
+  if (sides.length >= 2) {
+    const withDoc = new Set(sides.flatMap((s) => s.places.map((p) => p.doc_label))).size > 1;
+    return `${sides.map((s) => sideSentence(s, withDoc)).join('; ')}. Please confirm which is correct.`;
+  }
+  return present([sentence(c.title), seeLine(c.sources), 'Please confirm which is correct.']).join(' ');
+}

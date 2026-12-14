@@ -25,6 +25,18 @@ def test_a_contradiction_fact_makes_a_source_conflict_with_its_own_id(origin, fa
     assert c == C.source_conflict(q, ["f_a"])
 
 
+def test_a_contradiction_with_sides_has_an_option_for_each_side_named_by_no_place_and_an_older_one_keeps_one_for_each_place():
+    cites = [{"id": "p1.1", "page": 1, "page_label": "1", "section": "S", "text": "x"},
+             {"id": "p2.1", "page": 2, "page_label": "2", "section": "T", "text": "y"}]
+    older = {**OLD, "fact_id": "f_q", "category": "Q", "origin": "CHECK", "citations": cites}
+    assert [(o.label, o.citation["id"] if o.citation else None) for o in C.source_conflict(older, []).options] == [
+        ("Page 1: S", "p1.1"), ("Page 2: T", "p2.1"), ("Ask the buyer", None)]
+    sided = {**older, "sides": [{"text": "Due 1 June", "ids": ["p1.1"]}, {"text": "Due 15 June", "ids": ["p2.1"]}]}
+    opts = C.source_conflict(sided, []).options
+    assert [(o.label, o.text, o.citation, o.changes, o.question) for o in opts] == [
+        ("Due 1 June", "Due 1 June", None, (), False), ("Due 15 June", "Due 15 June", None, (), False), ("Ask the buyer", "", None, (), True)]
+
+
 def test_the_ladder_makes_stable_conflicts_whose_options_carry_changes():
     docs = [BidDocument(1, "RFP", "f", "f", "a", playbook="rfp", issue_date="2026-05-01"),
             BidDocument(2, "CALL", "f", "f", "b", playbook="call-transcript", issue_date="2026-05-02")]

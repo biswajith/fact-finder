@@ -20,6 +20,7 @@ export const keys = {
   factList: (id: string, query: string) => ['bid', id, 'facts', 'list', query] as const,
   fact: (id: string, factId: string) => ['bid', id, 'facts', 'one', factId] as const,
   conflicts: (id: string) => ['bid', id, 'conflicts'] as const,
+  policy: (id: string) => ['bid', id, 'policy'] as const, // whether the company rules changed since the bid was checked
   values: (id: string) => ['bid', id, 'values'] as const,
   changes: (id: string) => ['bid', id, 'changes'] as const,
   overview: (id: string, view: string) => ['bid', id, 'overview', view] as const,

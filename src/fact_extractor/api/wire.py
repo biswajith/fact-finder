@@ -11,9 +11,9 @@ makes it optional, so declaring a field the pages read never adds a key.
 from __future__ import annotations
 
 import builtins
-from typing import ClassVar, Literal
+from typing import Annotated, ClassVar, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, StrictBool, model_serializer, model_validator  # noqa: F401 (the handler is named in a type comment)
+from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, StrictBool, StringConstraints, model_serializer, model_validator  # noqa: F401 (the handler is named in a type comment)
 from pydantic.json_schema import JsonSchemaValue
 
 from ..domain import words
@@ -153,6 +153,7 @@ class AnswerIn(Wire):
     options: list[int] = []
     text: str | None = None
     dismissed: bool = False
+    acting_as: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80, strict=True)] = ""  # the header's role, kept on the answer
 
 
 class ValueIn(Wire):
@@ -970,6 +971,23 @@ class ConflictSourceView(Wire):
     said: str  # "" for a buyer document (DECISIONS 14.8)
 
 
+class ConflictPlaceView(Wire):
+    """One place of the document that states a side of a contradiction: where it is and its words."""
+
+    doc_label: str
+    section: str
+    page: str  # as the document numbers it
+    text: str
+    unit_id: str
+
+
+class ConflictSideView(Wire):
+    """One position a document takes against itself: its words and the places that state it."""
+
+    text: str
+    places: list[ConflictPlaceView]
+
+
 class ConflictRunEntryView(Wire):
     """One entry a conflict-decision run wrote, in words."""
 
@@ -1011,12 +1029,27 @@ class ConflictAnswerView(Open):
     text: str
     at: str
     dismissed: bool = False  # the answer "Not a real conflict": no option, no changes
-    sparse = frozenset({"options", "dismissed"})
+    acting_as: str = ""  # the role the person said they were acting as when they answered
+    sparse = frozenset({"options", "dismissed", "acting_as"})
+
+
+class PolicyStatusView(Wire):
+    stale: bool  # the company rules on now differ from the ones the bid was last checked against
+
+
+class ConflictRuleView(Wire):
+    """The company rule a conflict of origin `policy` is about, as it was when the build made the conflict."""
+
+    id: str
+    name: str
+    words: str
+    approver: str
+    no_exceptions: bool
 
 
 class ConflictView(Open):
     id: str
-    origin: str  # check, xref, relate, ladder, pair, key, consistency, raised, team (a document against a team correction)
+    origin: str  # check, xref, relate, ladder, pair, key, consistency, raised, team (a document against a team correction), policy (a company rule)
     kind: str
     title: str
     description: str = ""
@@ -1028,8 +1061,10 @@ class ConflictView(Open):
     voices: list[VoiceView] = []  # one for each fact, filled by the route (the ledger's `voices`)
     question: str = ""  # what a card asks, worded from the origin
     sources: list[ConflictSourceView] = []  # one for each fact still in the bid, in the conflict's order
+    sides: list[ConflictSideView] = []  # a contradiction inside a document: each position and the places that state it; empty otherwise
     clashes: list[ClashView] = []  # every pair of options that cannot be picked together, so the card knows before sending
     exclusive: list[int] = []  # the options that stand alone ("Ask the buyer")
+    rule: ConflictRuleView | None = None  # the company rule of a `policy` conflict; left out for every other origin
     asked: ConflictAnswerView | None = None  # the answer "Ask the buyer": label, text, at. The conflict stays open
     picks: list[int] = []  # the options the latest answer picked (the resolution's, or the asked one's)
     run: ConflictRunView | None = None  # the run of the answer in force; none for an answer that needed none, or one taken back
@@ -1042,6 +1077,8 @@ class ConflictView(Open):
             return data
         origin = str(data.get("origin", ""))
         return {**data, "meaning": words.origin_meaning(origin), "question": words.origin_question(origin)}
+
+    sparse = frozenset({"rule"})
 
 
 class SourceView(Wire):

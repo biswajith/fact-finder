@@ -1,6 +1,6 @@
 """The CHECK line format (extract/check.py): lenient parsing, then the checks against the units a line cites."""
 
-from fact_extractor.extract.check import CHECK_TASK, parse_check, parse_ids_and_note, split_fields
+from fact_extractor.extract.check import CHECK_TASK, Side, parse_check, parse_ids_and_note, split_fields
 
 
 def lines(doc, *raw):
@@ -36,9 +36,9 @@ def test_missing_end_still_gives_the_lines(doc):
     assert len(lines(doc, "Q|Due 2027-03-03 vs 2027-03-05|p1.3,p3.2|")) == 1
 
 
-def test_an_end_line_with_a_stray_code_and_a_pipe_inside_the_wording_are_put_right(doc):
-    got = lines(doc, "Q|Proposals due|2027-03-03 17:00 ET|p1.3,p3.2|", "S|END|1")
-    assert len(got) == 1 and got[0].text == "Proposals due: 2027-03-03 17:00 ET" and got[0].problems == ()
+def test_an_end_line_with_a_stray_code_is_put_right(doc):
+    got = lines(doc, "Q|Proposals due|p1.3,p3.2|", "S|END|1")
+    assert len(got) == 1 and got[0].problems == ()
     assert split_fields("S|END|1") == ["END", "1"]
     assert parse_ids_and_note(["R", "a", "p1.2,p1.3", "unclear"]) == (["p1.2", "p1.3"], "unclear")
 
@@ -55,5 +55,50 @@ def test_the_post_award_flag_is_kept_in_the_note(doc):
 
 
 def test_the_task_asks_for_the_line_format_and_an_end_line():
-    assert "Q|side 1 vs side 2, in under 30 words|ID of side 1,ID of side 2|" in CHECK_TASK
+    assert "Q|what disagrees, in under 30 words|side 1 in under 15 words|IDs of side 1|side 2 in under 15 words|IDs of side 2|" in CHECK_TASK
     assert CHECK_TASK.endswith("If there is none, write only: END|0")
+
+
+# --- sides ---------------------------------------------------------------------------------
+
+
+def test_a_line_with_sides_gives_each_side_its_words_and_units(doc):
+    (g,) = lines(doc, "Q|The due date is given twice|Due March 3, 2027|p1.3|Due March 5, 2027|p3.2,p3.1|", "END|1")
+    assert g.text == "The due date is given twice" and g.problems == () and g.note == ""
+    assert g.sides == (Side("Due March 3, 2027", ("p1.3",)), Side("Due March 5, 2027", ("p3.2", "p3.1")))
+    assert g.ids == ("p1.3", "p3.2", "p3.1")  # every unit of every side, in the order given
+
+
+def test_a_line_with_three_sides_and_the_slips_the_model_makes(doc):
+    got = lines(doc, "Q|Three ways|a|[p1.3]|b|p3.2, Mandatory|c|p3.1", "END|1")  # no closing |, brackets, a stray flag
+    (g,) = got
+    assert [s.ids for s in g.sides] == [("p1.3",), ("p3.2",), ("p3.1",)] and g.problems == ()
+
+
+def test_an_older_line_has_no_sides_and_keeps_its_ids(doc):
+    (g,) = lines(doc, "Q|Due date differs|p1.3,p3.2|", "END|1")
+    assert g.sides == () and g.ids == ("p1.3", "p3.2") and g.problems == ()
+
+
+def test_a_line_with_sides_is_marked_for_review_for_each_fault(doc):
+    one, none, unknown, empty, odd, figure, wording = lines(
+        doc,
+        "Q|Due twice|Due March 3|p1.3|",  # one side
+        "Q|Due twice|Due March 3|p1.3|Due March 5||",  # a side with no IDs (and its IDs field missing)
+        "Q|Due twice|Due March 3|p1.3|Due March 5|p3.2,p9.9|",  # an ID not in the document
+        "Q|Due twice||p1.3|Due March 5|p3.2|",  # a side with no words
+        "Q|Due twice|Due March 3|p1.3|Due March 5|p3.2|extra",  # a dangling field
+        "Q|Due twice|Due March 3|p1.3|Due March 9|p3.2|",  # a figure that is not in the units it cites
+        "Q|Due 2027-03-03 or 2027-03-05|Due March 3|p1.3|Due March 5|p3.2|",
+    )
+    assert "fewer than 2 sides" in one.problems
+    assert "side 2: no IDs" in none.problems
+    assert "side 2: unknown IDs p9.9" in unknown.problems and unknown.sides[1].ids == ("p3.2",)
+    assert "side 1: no words" in empty.problems
+    assert any("pairs" in p for p in odd.problems)
+    assert any(p.startswith("side 2: numbers not in the cited text") and "9" in p for p in figure.problems)
+    assert wording.problems == ()  # the summary's figures are in the units of both sides
+
+
+def test_a_line_whose_sides_cite_nothing_in_the_document_is_dropped(doc):
+    assert lines(doc, "Q|Due twice|Due March 3|p9.1|Due March 5|p9.2|", "END|1") == []

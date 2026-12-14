@@ -13,6 +13,7 @@ def test_every_origin_has_a_meaning():
 def test_an_option_says_what_it_changes():
     assert words.option_effect({"question": True, "changes": []}) == words.ASK_EFFECT
     assert words.option_effect({"changes": []}) == words.KEEP_EFFECT
+    assert words.option_effect({"changes": [], "effect": words.POLICY_EFFECT}) == words.POLICY_EFFECT == "Records the answer. No fact changes."
     assert words.option_effect({"changes": [{"op": "set_value", "key": "a.b", "value": "5"}]}) == 'Sets "a.b" to "5".'
     mark = words.option_effect({"changes": [{"op": "edit", "add_flag": "replaced"}]})
     assert mark.startswith("Marks the other fact as replaced.")

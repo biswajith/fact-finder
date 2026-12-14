@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Conflict } from '../api/types';
-import { answerIndexes, answerOf, askIndex, askedOpen, namedByPlace, rowMeta, answerState, askedTag, cardsActive, cardsText, clashBetween, continueMessage, filterConflicts, isOpen, keepPolling, leadOf, needsAnswer, openCount, originCounts, originLabel, pickShown, readPlaces, runActive, runProblem, runText, sameWords, talkChoice, talkMessage, togglePick, wouldClash } from './conflictsView';
+import { answerIndexes, answerOf, askIndex, askedOpen, namedByPlace, rowMeta, answerState, askedTag, cardsActive, cardsText, clashBetween, continueMessage, filterConflicts, isOpen, keepPolling, leadOf, needsAnswer, openCount, originCounts, originLabel, pickShown, readGroups, readPlaces, runActive, runProblem, runText, sameWords, talkChoice, talkMessage, togglePick, wouldClash } from './conflictsView';
+import { answeredBy, approverLine, chipLabel } from './conflictsView';
 
 const c = (origin: string, status: string): Conflict => ({ id: `${origin}${status}`, origin, status, kind: '', title: '', fact_ids: [], options: [] }) as unknown as Conflict;
 const list = [c('check', 'open'), c('check', 'resolved'), c('key', 'open'), c('ladder', 'resolved')];
@@ -206,5 +207,42 @@ describe('readPlaces', () => {
   it('leaves out the source that restates the title, and a fact named twice', () => {
     const c = { title: 'One page says X, another says Y', sources: [src('q', 'One page says X, another says Y.'), src('a', 'X'), src('b', 'Y'), src('a', 'X')] };
     expect(readPlaces(c).map((s) => s.fact_id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('readGroups', () => {
+  const place = (unit_id: string, section = 'S', page = '1') => ({ doc_label: 'RFP', section, page, text: `words of ${unit_id}`, unit_id });
+  it('gives one group for each side with the line of each place, a place stated twice once, and no group for a side with no place', () => {
+    const c = { sides: [{ text: 'Due 1 June', places: [place('p1.4', '2.1 Schedule', '3'), place('p1.4', '2.1 Schedule', '3'), place('p2.3', '', '9')] },
+      { text: 'Due 15 June', places: [place('p5.2', '7.2 Dates', '12')] }, { text: 'Nowhere', places: [] }] } as unknown as Conflict;
+    expect(readGroups(c)).toEqual([
+      { text: 'Due 1 June', places: [{ line: 'RFP · 2.1 Schedule · page 3', text: 'words of p1.4', unit_id: 'p1.4' }, { line: 'RFP · page 9', text: 'words of p2.3', unit_id: 'p2.3' }] },
+      { text: 'Due 15 June', places: [{ line: 'RFP · 7.2 Dates · page 12', text: 'words of p5.2', unit_id: 'p5.2' }] },
+    ]);
+  });
+  it('is empty for a conflict without sides', () => {
+    expect(readGroups({ sides: [] } as unknown as Conflict)).toEqual([]);
+  });
+});
+
+describe('a company-rule conflict', () => {
+  const rule = { id: 'r1', name: 'Price validity', words: 'Prices are valid for 90 days.', approver: 'VP of Sales', no_exceptions: false };
+  const policy = { ...c('policy', 'open'), rule } as unknown as Conflict;
+  it('is a filter origin named "Company rule", and its chip adds the rule\'s name', () => {
+    expect(originLabel('policy')).toBe('Company rule');
+    expect(chipLabel(policy)).toBe('Company rule · Price validity');
+    expect(chipLabel(c('key', 'open'))).toBe('Value');
+    expect(rowMeta(policy)).toBe('Company rule · open');
+  });
+  it('says who approves, or that the rule has no exceptions', () => {
+    expect(approverLine(rule)).toBe('VP of Sales approves an exception to this rule');
+    expect(approverLine({ ...rule, approver: '', no_exceptions: true })).toBe('This rule has no exceptions');
+  });
+  it('adds the role and the day to the record of an answer, only for a rule or a role', () => {
+    const done = (extra: object, r: object = rule) => ({ resolution: { at: '2026-12-13T09:00:00Z', ...extra }, rule: r }) as unknown as Conflict;
+    expect(answeredBy(done({ acting_as: 'VP of Sales' }))).toBe('acting as VP of Sales · 13 Dec 2026');
+    expect(answeredBy(done({}))).toBe('13 Dec 2026');
+    expect(answeredBy(done({}, null as unknown as object))).toBe('');
+    expect(answeredBy({ resolution: null } as unknown as Conflict)).toBe('');
   });
 });

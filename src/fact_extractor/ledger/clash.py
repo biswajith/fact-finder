@@ -5,6 +5,7 @@ An answer is an option of the conflict. Several may be picked at once; two of th
 - `ask`: one is "Ask the buyer" (it stands alone: it changes nothing and leaves the conflict open);
 - `source`: the conflict is a contradiction inside one document, where only one citation can win;
 - `keep`: one changes nothing ("Keep...") and the other changes something;
+- `decide`: a company-rule conflict (origin `policy`): any two picks (approved and declined cannot both hold);
 - `same`: both make a change to the same fact or the same key, with different results.
 
 The first rule that applies names the pair. A pair is `Clash(a, b, why)` with `a < b`, the options' indexes.
@@ -25,6 +26,7 @@ ASK = "ask"
 SOURCE = "source"
 KEEP = "keep"
 SAME = "same"
+DECIDE = "decide"
 
 
 @dataclass(frozen=True)
@@ -66,6 +68,8 @@ def _why(conflict: Mapping[str, Json], first: Rec, second: Rec) -> str:
         return ASK
     if conflict.get("kind") == "source":
         return SOURCE
+    if conflict.get("origin") == "policy":
+        return DECIDE
     one, other = _claims(first), _claims(second)
     if bool(one) != bool(other):
         return KEEP

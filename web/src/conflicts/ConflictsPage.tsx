@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Item, Picker } from '@adobe/react-spectrum';
+import { Button, Item, Picker } from '@adobe/react-spectrum';
 import { useSearchParams } from 'react-router';
 import type { Conflict } from '../api/types';
-import { useConflicts } from '../api/conflictQueries';
+import { useCheckPolicy, useConflicts, usePolicyStale } from '../api/conflictQueries';
 import { docLabels } from '../lib/factsView';
 import { ORIGINS, askedOpen, filterConflicts, openCount, originCounts, pickShown, rowMeta, type StatusFilter } from '../lib/conflictsView';
 import { useCurrentBid } from '../shell/useCurrentBid';
@@ -71,6 +71,20 @@ function BuyerQuestions({ bid, n }: { bid: string; n: number }) {
   );
 }
 
+/** Shown when the company rules changed after the bid was checked against them: one button asks the check again (one model call). */
+function RulesChanged({ bid }: { bid: string }) {
+  const stale = usePolicyStale(bid);
+  const check = useCheckPolicy(bid);
+  if (!stale.data?.stale && !check.isPending && !check.error) return null;
+  return (
+    <div className={styles.banner} role="status">
+      <span>The company rules changed after this bid was checked. The cards below may be out of date.</span>
+      <Button variant="secondary" isDisabled={check.isPending} onPress={() => check.mutate()}>{check.isPending ? 'Checking…' : 'Check again'}</Button>
+      {check.error && <InlineError title="The company rules were not checked" error={check.error} />}
+    </div>
+  );
+}
+
 function Rows({ rows, shown, choose, loaded }: Pick<View, 'rows' | 'shown' | 'choose'> & { loaded: boolean }) {
   return (
     <nav className={styles.scroll} aria-label="Conflicts">
@@ -97,6 +111,7 @@ export function ConflictsPage() {
   return (
     <div className={styles.page}>
       <div className={styles.nav}>
+        <RulesChanged bid={bid.bid_id} />
         <div className={styles.head}>
           <h1>Conflicts</h1>
           <p>{`${openCount(all.data ?? [])} open. Every place the documents disagree, in one list.`}</p>

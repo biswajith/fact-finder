@@ -192,6 +192,7 @@ class Problem:
     ids: tuple[str, ...]
     terms: tuple[str, ...] = ()  # what the problem is about (identifiers, short names, the reference); used to match a CHECK line
     kind: str = ""  # the kind of reference (section, attachment) for rules absent and missing; "" for the others
+    sides: tuple[tuple[str, tuple[str, ...]], ...] = ()  # rule naming: each separate use (its words, its units); () for the others
 
 
 @dataclass
@@ -496,11 +497,15 @@ class _Naming:
         self.problems: list[Problem] = []
         self._seen: set[frozenset[str]] = set()
 
-    def add(self, members: Sequence[Ref], text: str, terms: tuple[str, ...]) -> None:
-        ids = tuple(sorted({m.unit for m in members}, key=self.order.__getitem__))
+    def units(self, members: Iterable[Ref]) -> tuple[str, ...]:
+        return tuple(sorted({m.unit for m in members}, key=self.order.__getitem__))
+
+    def add(self, members: Sequence[Ref], text: str, *, terms: tuple[str, ...], uses: Sequence[tuple[str, Sequence[Ref]]]) -> None:
+        """`uses`: the words of each separate use and the references that make it, which become the problem's sides."""
+        ids = self.units(members)
         if len(ids) > 1 and frozenset(ids) not in self._seen:
             self._seen.add(frozenset(ids))
-            self.problems.append(Problem("naming", text, ids, terms))
+            self.problems.append(Problem("naming", text, ids, terms, sides=tuple((w, self.units(refs)) for w, refs in uses)))
 
     def pages(self, ids: set[str]) -> str:
         return pages_of(self.doc, ids)
@@ -518,7 +523,8 @@ def _one_identifier_many_things(found: _Naming, entries: Sequence[_Named]) -> No
         parts = [f"the {lb} ({found.pages({m.unit for m in c})})" for lb, c in zip(labels, cs)]
         count = {2: "two", 3: "three"}.get(len(cs), str(len(cs)))
         ident_label = f"{word.title()} {ident}"
-        found.add([e.ref for e in group], f"{ident_label} is used for {count} different things: {_listing(parts)}.", (ident_label, *labels))
+        found.add([e.ref for e in group], f"{ident_label} is used for {count} different things: {_listing(parts)}.", terms=(ident_label, *labels),
+                  uses=[(f"{ident_label} is the {lb}", c) for lb, c in zip(labels, cs)])
 
 
 def _one_name_many_identifiers(found: _Naming, entries: Sequence[_Named]) -> None:
@@ -535,7 +541,8 @@ def _one_name_many_identifiers(found: _Naming, entries: Sequence[_Named]) -> Non
         labels = [f"{w.title()} {x}" for w, x in idents]
         parts = [f"{lb} ({found.pages({entries[j].ref.unit for j in cluster if entries[j].ident == k})})" for lb, k in zip(labels, idents)]
         nm = _cluster_label(members)
-        found.add(members, f"The {nm} is called {parts[0]} but {_listing(parts[1:])}.", (*labels, nm))
+        found.add(members, f"The {nm} is called {parts[0]} but {_listing(parts[1:])}.", terms=(*labels, nm),
+                  uses=[(f"The {nm} is {lb}", [entries[j].ref for j in cluster if entries[j].ident == k]) for lb, k in zip(labels, idents)])
 
 
 def _naming(doc: Tagged, refs: Sequence[Ref], order: Mapping[str, int]) -> list[Problem]:

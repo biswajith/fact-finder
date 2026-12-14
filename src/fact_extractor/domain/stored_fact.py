@@ -21,6 +21,13 @@ class Citation(TypedDict):
     side: NotRequired[str]  # only when the unit has a side
 
 
+class Side(TypedDict):
+    """One position of a contradiction: its words and the IDs of the units (of the fact's citations) that state it."""
+
+    text: str
+    ids: list[str]
+
+
 class ExtractedFact(TypedDict):
     """One fact as an extraction stores it."""
 
@@ -52,6 +59,7 @@ class ExtractedFact(TypedDict):
     playbook: NotRequired[str]
     mentions: NotRequired[list[str]]  # only when there are some
     uses: NotRequired[list[Citation]]  # only when there are some
+    sides: NotRequired[list["Side"]]  # a contradiction's positions; only when there are some (a reading made before sides has none)
 
 
 class OlderExtractedFact(ExtractedFact, total=False):

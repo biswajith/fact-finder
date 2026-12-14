@@ -16,8 +16,8 @@ from ..domain.records import Rec, sub, text
 from ..summaries import card_results as card_store
 from ..ledger import BadRequest, Ledger, NotFound, buyer_questions
 from ..ledger.clash import all_clashes, exclusive
-from ..ledger.entries import picks
-from ..ledger.voices import sources
+from ..ledger.entries import Remark, picks
+from ..ledger.voices import sides, sources
 from .deps import BidDep, LedgerDep, Svc
 from .views import clash_view
 from .wire import AnswerIn, ClashRefusal, ConflictCardView, ConflictRunView, ConflictView
@@ -59,6 +59,7 @@ def conflict_view(svc: Svc, ledger: Ledger, c: Rec, *, latest_run: dict[str, run
     latest = sub(c, "resolution") or sub(c, "asked")
     found = (latest_run if latest_run is not None else latest_runs(ledger)).get(text(c, "id"))
     return ConflictView.model_validate({**c, "voices": voices, "sources": sources(voices, ledger.state()),
+                                        "sides": sides(c, voices, ledger.state()),
                                         "clashes": [clash_view(x).model_dump() for x in all_clashes(c)], "exclusive": exclusive(c),
                                         "picks": picks(latest), "run": run_view(found).model_dump() if found else None,
                                         "cards": [x.model_dump() for x in rewritten_cards(svc, ledger, c)]})
@@ -98,12 +99,13 @@ async def answer(bid: BidDep, ledger: LedgerDep, svc: Svc, *, conflict_id: str, 
     if body.dismissed:  # closes with no run and no changes
         if body.options:
             raise BadRequest(f'"{words.DISMISS_LABEL}" takes no options: leave them out')
-        done = ledger.dismiss(conflict_id, body.text, source="ui")
+        done = ledger.dismiss(conflict_id, body.text, source="ui", remark=Remark(acting_as=body.acting_as))
         svc.changed(ledger)
         return conflict_view(svc, ledger, done)
     c = ledger.state().conflict(conflict_id)
     run_id = runs.new_run_id() if c is not None and wants_run(c, body.options, body.text) else None
-    done = ledger.resolve(conflict_id, None, body.text, options=body.options, source="ui", run=run_id)
+    done = ledger.resolve(conflict_id, None, body.text, options=body.options, source="ui", run=run_id,
+                          remark=Remark(acting_as=body.acting_as))
     svc.changed(ledger)
     svc.cards.queue_after_conflict(bid, conflict_id)  # the cards its own changes made stale, at once
     if run_id is not None:

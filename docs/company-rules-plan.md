@@ -35,6 +35,19 @@ broken: prices valid 90 days (RFP asks 120). Needs approval: VP of Sales.*
 - **Out of scope for now:** writing rules ("British English", "case studies under 2 years"), per-bid exceptions beyond
   the approval choice, an Overview "approvals needed" card.
 
+## Lined up with the conflict card (2026-12-13)
+
+Other sessions settled how every conflict is answered (DECISIONS 7.38, 14.19, 9.54). The company rule reuses that
+instead of a card of its own:
+
+- **One card, `ConflictAsk`,** as on the Conflicts page, in the chat and in the Overview's "Needs your answer" strip.
+  The company rule adds only a row "Our company rule" (its words, an edit link) and the approver line.
+- **The question** is written by code from the origin, like the others.
+- **"It does not break the rule" is the existing "Not a real conflict"** answer, not a new option.
+- **"Ask the buyer"** keeps the card open and goes into the buyer-questions export, as for every document conflict.
+- **Approved and Declined clash**; a company-rule answer never starts an agent run (it changes no fact).
+- **Approving from the chat (step 4)** shows the same `ConflictAsk` cards, picked by the "Acting as" role.
+
 ## Build steps (one builder at a time, each committed before the next)
 
 1. **Rules store, API and page.** `runs/_company/rules.json`; a "Company rules" page beside Bids: list, add, edit,

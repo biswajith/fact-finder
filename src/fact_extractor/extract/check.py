@@ -1,8 +1,10 @@
 """CHECK: the places where the document disagrees with itself. The task text and a small parser for its line
-format, `Q|side 1 vs side 2|ID,ID|`, which is read leniently and then checked against the units it cites.
+format, `Q|what disagrees|side 1|IDs of side 1|side 2|IDs of side 2|`, which is read leniently and then checked against the
+units it cites. The older shape, `Q|what disagrees|IDs|`, is still read (no sides).
 
 A line is kept when it is a Q line that cites units of this document. It is marked for review (its `problems`)
-when its format is off, its wording is empty, or a figure in it is not in the cited units.
+when its format is off, its wording is empty, fewer than two sides are given, a side has no wording or no units, or a
+figure in the wording is not in the units it cites.
 """
 
 from __future__ import annotations
@@ -21,13 +23,22 @@ CHECK_TASK = load("fact_extractor.extract", "prompts/check-task.md")
 
 
 @dataclass(frozen=True)
+class Side:
+    """One position the document takes: its words and the units that state it."""
+
+    text: str
+    ids: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class CheckLine:
     """One contradiction the model reported."""
 
     text: str
-    ids: tuple[str, ...]
+    ids: tuple[str, ...]  # every unit of every side, in the order given
     problems: tuple[str, ...]  # empty when the line passed every check
     note: str = ""
+    sides: tuple[Side, ...] = ()  # empty for a line in the older shape (no sides)
 
 
 def _looks_like_ids(field: str) -> bool:
@@ -36,22 +47,21 @@ def _looks_like_ids(field: str) -> bool:
 
 
 def split_fields(raw: str) -> list[str]:
-    """The fields of a line, with the two slips the model makes put right: a stray code before END
-    ("S|END|39"), and a `|` inside the wording ("D|Proposal due|2026-08-28|p3.3|": when the IDs field is not
-    IDs but a later one is, the fields between are the wording)."""
+    """The fields of a line, with one slip the model makes put right: a stray code before END ("S|END|39")."""
     fields = raw.split("|")
     if len(fields) >= 3 and fields[1].strip().upper() == "END" and fields[2].strip().isdigit():
         fields = fields[1:]
-    if len(fields) >= 4 and not _looks_like_ids(fields[2]):
-        for k in range(3, len(fields)):
-            if _looks_like_ids(fields[k]):
-                fact = ": ".join(f.strip() for f in fields[1:k] if f.strip())
-                return [fields[0], fact, fields[k], "|".join(fields[k + 1:])]
     return fields
 
 
+def _ids_of(field: str) -> list[str]:
+    """The IDs a field lists, without brackets and without a flag written among them ("p9.13,mandatory")."""
+    ids = [i.strip().strip("[]") for i in field.split(",")]
+    return [i for i in ids if i and i.lower() not in FLAGS]
+
+
 def parse_ids_and_note(fields: Sequence[str]) -> tuple[list[str], str]:
-    """The IDs of a line and its note. A flag written into the IDs field ("p9.13,mandatory") belongs in the note."""
+    """The IDs of an older-shape line and its note. A flag written into the IDs field ("p9.13,mandatory") belongs in the note."""
     ids = [i.strip().strip("[]") for i in fields[2].split(",")] if len(fields) > 2 else []
     ids = [i for i in ids if i]
     note = fields[3].strip() if len(fields) > 3 else ""
@@ -62,18 +72,68 @@ def parse_ids_and_note(fields: Sequence[str]) -> tuple[list[str], str]:
     return ids, note
 
 
-def _problems(fields: Sequence[str], fact: str, ids: Sequence[str], *, anchors: Mapping[UnitId, Unit]) -> tuple[str, ...]:
-    out: list[str] = []
-    if len(fields) not in (3, 4):  # a missing empty note at the end ("Q|x|p1.2") is accepted
-        out.append(f"expected 4 fields separated by |, got {len(fields)}")
-    if not fact:
-        out.append("empty fact")
-    known = [anchors[UnitId(i)] for i in ids]
+def _missing(fact: str, ids: Sequence[str], anchors: Mapping[UnitId, Unit]) -> str:
+    """The figures of `fact` that none of the cited units holds, as a sentence part ("" when all are there)."""
+    known = [anchors[UnitId(i)] for i in ids if UnitId(i) in anchors]
     missing = missing_values(fact, [u.text for u in known] + [u.section for u in known]) if fact else set()
-    if missing:
-        shown = ", ".join(sorted(m.removeprefix("date:").removeprefix("time:") for m in missing))
-        out.append(f"numbers not in the cited text: {shown}")
-    return tuple(out)
+    return ", ".join(sorted(m.removeprefix("date:").removeprefix("time:") for m in missing))
+
+
+def _is_sided(fields: Sequence[str]) -> bool:
+    """A line with sides: after the wording comes a side's words, then its IDs. An older line has the IDs right away."""
+    return len(fields) >= 4 and not _looks_like_ids(fields[2]) and (len(fields) >= 5 or _looks_like_ids(fields[3]))
+
+
+def _older_line(fields: Sequence[str], anchors: Mapping[UnitId, Unit]) -> CheckLine | None:
+    ids, note = parse_ids_and_note(fields)
+    if not (ids and all(i in anchors for i in ids)):
+        return None
+    fact = fields[1].strip() if len(fields) > 1 else ""
+    problems: list[str] = []
+    if len(fields) not in (3, 4):  # a missing empty note at the end ("Q|x|p1.2") is accepted
+        problems.append(f"expected 4 fields separated by |, got {len(fields)}")
+    if not fact:
+        problems.append("empty fact")
+    if shown := _missing(fact, ids, anchors):
+        problems.append(f"numbers not in the cited text: {shown}")
+    return CheckLine(fact, tuple(ids), tuple(problems), note)
+
+
+def _side(n: int, words: str, field: str, *, anchors: Mapping[UnitId, Unit], problems: list[str]) -> Side:
+    """Side `n` of a line: its words and the units it cites that are in the document. What is wrong is added to `problems`."""
+    listed = list(dict.fromkeys(_ids_of(field)))
+    known = [i for i in listed if UnitId(i) in anchors]
+    if unknown := [i for i in listed if i not in known]:
+        problems.append(f"side {n}: unknown IDs {', '.join(unknown)}")
+    if not known:
+        problems.append(f"side {n}: no IDs")
+    if not words.strip():
+        problems.append(f"side {n}: no words")
+    elif shown := _missing(words.strip(), known, anchors):
+        problems.append(f"side {n}: numbers not in the cited text: {shown}")
+    return Side(words.strip(), tuple(known))
+
+
+def _sided_line(fields: Sequence[str], anchors: Mapping[UnitId, Unit]) -> CheckLine | None:
+    fact = fields[1].strip()
+    rest = list(fields[2:])
+    if rest and not rest[-1].strip():  # the closing | leaves an empty last field
+        rest.pop()
+    problems: list[str] = []
+    if len(rest) % 2:
+        problems.append("a side needs its words and its IDs, in pairs")
+        rest.pop()
+    if not fact:
+        problems.append("empty fact")
+    sides = [_side(n, w, f, anchors=anchors, problems=problems) for n, (w, f) in enumerate(zip(rest[::2], rest[1::2]), start=1)]
+    if len(sides) < 2:
+        problems.append("fewer than 2 sides")
+    ids = tuple(dict.fromkeys(i for sd in sides for i in sd.ids))
+    if not ids:
+        return None
+    if shown := _missing(fact, ids, anchors):
+        problems.append(f"numbers not in the cited text: {shown}")
+    return CheckLine(fact, ids, tuple(problems), "", tuple(sides))
 
 
 def parse_check(text: str, anchors: Mapping[UnitId, Unit]) -> list[CheckLine]:
@@ -87,8 +147,7 @@ def parse_check(text: str, anchors: Mapping[UnitId, Unit]) -> list[CheckLine]:
             break
         if fields[0].strip().upper() != "Q":
             continue
-        ids, note = parse_ids_and_note(fields)
-        if ids and all(i in anchors for i in ids):
-            fact = fields[1].strip() if len(fields) > 1 else ""
-            out.append(CheckLine(fact, tuple(ids), _problems(fields, fact, ids, anchors=anchors), note))
+        line = _sided_line(fields, anchors) if _is_sided(fields) else _older_line(fields, anchors)
+        if line is not None:
+            out.append(line)
     return out

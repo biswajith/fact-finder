@@ -33,7 +33,7 @@ def _client() -> ScriptedClient:
     def handler(req: Request) -> str:
         kind = task_name(req)
         if kind == "CHECK":
-            return "Q|Due 2027-03-03 vs 2027-03-05|p1.3,p3.2|\nEND|1\n"
+            return "Q|The due date differs|Due 2027-03-03|p1.3|Due 2027-03-05|p3.2|\nEND|1\n"
         if kind == "XREF":
             return "END|0\n"
         ids = [i.strip() for i in req.task.splitlines()[2].split(",")]
@@ -62,7 +62,7 @@ async def test_every_fact_an_extraction_writes_has_exactly_the_written_fields(do
     result = await extract(doc, playbooks.load("rfp"), _client(), job=Job("d", Config(backoff_base=0, warmup_timeout=1)))
     facts = result.facts
     assert {"LABEL", "CHECK"} <= {str(f["origin"]) for f in facts}
-    assert all(any(n in f for f in facts) for n in ("key", "value", "key_votes", "playbook", "mentions", "uses"))
+    assert all(any(n in f for f in facts) for n in ("key", "value", "key_votes", "playbook", "mentions", "uses", "sides"))
     assert [(f["fact_id"], _problems(f, ExtractedFact)) for f in facts if _problems(f, ExtractedFact)] == []
 
 

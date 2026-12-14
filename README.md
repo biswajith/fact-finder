@@ -96,6 +96,7 @@ Every step of `start.sh` is skipped when it is already done. By hand: `uv sync`,
 | `eval labels TSV --result labels.json... [--json FILE]` | Precision and recall of the unit labels against the label file; PROVISIONAL figures beside the reviewed ones | no |
 | `eval label-review TSV --out SHEET [--result ...] [--show-extractor]` and `eval label-merge TSV SHEET` | Writes the rows a person must decide, and puts the filled sheet back | no |
 | `eval stability A.json B.json [--show N] [--json FILE]` | How far two runs of one document agree | no |
+| `eval check READING_DIR [--model] [--list] [--out FILE]` | Asks the CHECK call once on a stored reading (`runs/_docs/<doc>/res_*`) and shows each contradiction's sides with their units beside the reading's own; `--list` shows the prompt's size and the old Q facts | yes, unless `--list` |
 
 Not in the table: the `eval label-*` commands take `--playbook` and `--doc-id`. `--help` on each command is
 complete. The compliance matrix is drafted from the web app; `eval matrix` only scores a stored one.

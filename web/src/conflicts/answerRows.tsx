@@ -87,8 +87,8 @@ export function useAnswerRows(bid: string, c: Conflict, deck?: DeckApi): AnswerR
   const pending = answer.isPending;
   const options: QuestionOption[] = [
     ...own.map((i) => ({ id: String(i), label: c.options[i].label, detail: c.options[i].effect || undefined })),
-    ...(own.length >= 2 ? [{ id: 'combine', label: 'Give several answers together', detail: 'Pick more than one of the answers above' }] : []),
-    { id: 'own', label: 'Settle it in your words', detail: 'The assistant applies it to the facts' },
+    ...(own.length >= 2 && c.origin !== 'policy' ? [{ id: 'combine', label: 'Give several answers together', detail: 'Pick more than one of the answers above' }] : []),
+    { id: 'own', label: 'Settle it in your words', detail: c.origin === 'policy' ? 'Recorded as your answer. No fact changes.' : 'The assistant applies it to the facts' },
     { id: 'dismiss', label: 'Not a real conflict', detail: 'Close it. Nothing changes.' },
     ...(ask >= 0 && !c.asked ? [{ id: 'ask', label: 'Ask the buyer', detail: 'Add a question to the list for the buyer. It stays open until they answer.' }] : []),
   ];

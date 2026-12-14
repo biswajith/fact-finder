@@ -181,13 +181,13 @@ class Executor:
 
     # --- one send: wait for a slot, stream, retry rate limits and errors --------------------
 
-    def _request(self, spec: CallSpec) -> Request:
+    def request(self, spec: CallSpec) -> Request:
         if spec.system is not None:  # a call about the facts, not the document: nothing to cache, nothing to attach
             return Request(spec.system, "", spec.task, spec.effort, spec.max_tokens)
         return Request(self.system, self.document, spec.task, spec.effort, spec.max_tokens, self.cache_key)
 
     async def _send(self, spec: CallSpec, rec: CallRecord, started: asyncio.Event | None) -> _Sent:
-        request = self._request(spec)
+        request = self.request(spec)
         streamed: list[float] = []
         began: list[float] = []
         attempts = 0

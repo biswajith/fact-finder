@@ -183,6 +183,15 @@ async def test_a_fact_that_shares_a_unit_with_a_q_fact_is_in_conflict_unless_it_
     assert q2["status"] == "needs_review" and "2031-01-01" in q2["problems"][0]
 
 
+async def test_a_contradiction_with_sides_stores_them_and_cites_every_unit_of_every_side(doc):
+    res = await run(doc, scripted(check="Q|The due date differs|Due March 3, 2027|p1.3|Due March 5, 2027|p3.2,p3.1|\nEND|1\n"))
+    (q,) = [f for f in res.facts if f["category"] == "Q"]
+    assert q["sides"] == [{"text": "Due March 3, 2027", "ids": ["p1.3"]}, {"text": "Due March 5, 2027", "ids": ["p3.2", "p3.1"]}]
+    assert [c["id"] for c in q["citations"]] == ["p1.3", "p3.2", "p3.1"] and q["status"] == "valid"
+    (older,) = [f for f in (await run(doc, scripted())).facts if f["category"] == "Q"]
+    assert "sides" not in older  # an answer in the older shape has none
+
+
 def test_an_example_is_its_own_fact_with_no_key_value_or_modal_flags():
     from fact_extractor.extract.state import Parsed
     from fact_extractor.read import Page, Paragraph

@@ -11,6 +11,8 @@ Find every place where the RFP disagrees with itself. Look most carefully at:
 - two different cut-off or as-of dates for the same data
 
 For each disagreement write one line:
-Q|side 1 vs side 2, in under 30 words|ID of side 1,ID of side 2|
+Q|what disagrees, in under 30 words|side 1 in under 15 words|IDs of side 1|side 2 in under 15 words|IDs of side 2|
+A side is one position the RFP takes. Give two or more sides. Under each side list, comma-separated, every unit that states it, and at least one. Cite only units that state a side; leave out a unit that states none.
+Example: Q|The proposal due date is given twice|Due 1 June|p1.4,p2.3|Due 15 June|p5.2|
 Do not report differences in wording that mean the same thing.
 After the last line write: END|number of lines. If there is none, write only: END|0

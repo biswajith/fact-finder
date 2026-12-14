@@ -43,6 +43,7 @@ from fact_extractor.bid import relate  # noqa: E402
 from fact_extractor.bid.build import build  # noqa: E402
 from fact_extractor.bid.manifest import Bid  # noqa: E402
 from fact_extractor.ledger import Ledger, entries  # noqa: E402
+from fact_extractor.ledger.entries import Remark  # noqa: E402
 from fact_extractor.llm import OpenAIDecisionsClient  # noqa: E402
 from fact_extractor.read import read_bytes  # noqa: E402
 from fact_extractor.store import Layout  # noqa: E402
@@ -436,7 +437,7 @@ def produce_replay() -> dict:
             "Two dates for questions", "Two facts give different dates.", [other_id, added["fact_id"]],
             options=[{"label": "The added date applies", "changes": [{"op": "delete", "fact_id": other_id}]},
              {"label": "Both are true", "changes": []}])
-        ws.resolve(raised["id"], option=0, reason="the added one applies")
+        ws.resolve(raised["id"], option=0, remark=Remark("the added one applies"))
         ws.reopen(raised["id"])
         ws.resolve(raised["id"], option=1)
         value = ws.state().values[0]
@@ -620,6 +621,20 @@ def with_example_flag(dumped: str) -> str:
                             "comma-separated list of: post-award, risk, unclear, example. Decide")
     return dumped.replace("out of date on the point.\\n\\nJudge every unit by",
                           f"out of date on the point.\\n- {_EXAMPLE_FLAG}\\n\\nJudge every unit by")
+
+
+# The intended difference of the sides of a contradiction (2026-12-13): a CHECK line gives each side's words and its units.
+_CHECK_LINE = "Q|side 1 vs side 2, in under 30 words|ID of side 1,ID of side 2|\\n"
+_CHECK_SIDES = (
+    "Q|what disagrees, in under 30 words|side 1 in under 15 words|IDs of side 1|side 2 in under 15 words|IDs of side 2|\\n"
+    "A side is one position the RFP takes. Give two or more sides. Under each side list, comma-separated, every unit that "
+    "states it, and at least one. Cite only units that state a side; leave out a unit that states none.\\n"
+    "Example: Q|The proposal due date is given twice|Due 1 June|p1.4,p2.3|Due 15 June|p5.2|\\n")
+
+
+def with_check_sides(dumped: str) -> str:
+    """A JSON text of recorded requests with the CHECK task asking for sides."""
+    return dumped.replace(_CHECK_LINE, _CHECK_SIDES)
 
 
 def with_role_words(dumped: str) -> str:
@@ -873,8 +888,8 @@ def as_prompted_now(stored: dict) -> dict:
     """The stored `prompts` fixture without the per-document GROUP and BRIEF requests, with LABEL asking for names (and with
     the key rules and the flag `example` of 2026-12-07) and RELATE showing the rules, and the matrix tools in the plan prompts
     and the judge's setting."""
-    return with_cache_keys(_with_matrix(_with_rules(json.loads(with_example_flag(with_key_words(with_role_words(with_statement_ids(with_names(
-        json.dumps({k: v for k, v in stored.items() if k not in ("GROUP", "BRIEF")}))))))))))
+    return with_cache_keys(_with_matrix(_with_rules(json.loads(with_check_sides(with_example_flag(with_key_words(with_role_words(with_statement_ids(with_names(
+        json.dumps({k: v for k, v in stored.items() if k not in ("GROUP", "BRIEF")})))))))))))
 
 
 def test_fixtures_exist_and_are_small():

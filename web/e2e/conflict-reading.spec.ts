@@ -6,7 +6,9 @@ import { type APIRequestContext, type Page, expect, test } from '@playwright/tes
 
 interface Source { doc_label: string; section: string; page: string; fact_id: string; text: string }
 interface Option { label: string; question: boolean }
-interface Conflict { id: string; title: string; status: string; options: Option[]; sources: Source[]; asked?: { text: string } | null }
+interface Conflict {
+  id: string; kind: string; title: string; status: string; fact_ids: string[]; options: Option[]; sources: Source[]; asked?: { text: string } | null
+}
 
 /** The places a card shows: each fact once, without the one that only restates the title (the rule of lib/conflictsView readPlaces). */
 const plainWords = (t: string): string => t.toLowerCase().replace(/\s+/g, '').replace(/[.,;:!?]+$/, '');
@@ -127,4 +129,65 @@ test('"Ask the buyer" drafts a question naming the pages; sending the edited one
   await expect(cardOf(page, c).getByRole('region', { name: 'What to do' }).getByRole('button', { name: 'Ask the buyer' })).toBeVisible();
   await expect(page.getByText(count(before))).toBeVisible();
   expect(await (await request.get(href)).text()).not.toContain(question);
+});
+
+// A contradiction inside one document can carry its sides: each side's words and the places that state it. The stored Durham contradictions were
+// read before sides existed, so the list is answered with sides added to one of them (its places are that contradiction's own).
+
+const escaped = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+interface Cite { id: string; doc_no: number; page: number; page_label: string; section: string; text: string }
+
+/** The first open contradiction whose own fact cites three places that have a page (what the stubbed sides are made of). */
+async function citingThreePages(request: APIRequestContext): Promise<{ real: Conflict; cites: Cite[] }> {
+  for (const real of (await openConflicts(request)).filter((x) => x.kind === 'source' && x.options.some((o) => o.question))) {
+    const fact = (await (await request.get(`/api/bids/durham/facts/${real.fact_ids[0]}`)).json()) as { citations: Cite[] };
+    const cites = fact.citations.filter((x) => x.page);
+    if (cites.length >= 3) return { real, cites };
+  }
+  throw new Error('no open contradiction cites three places with a page');
+}
+
+test('a contradiction with sides shows its places under the words of each side, offers the sides as answers and drafts the question from them', async ({ page, request }) => {
+  const { real, cites } = await citingThreePages(request);
+  const place = (x: Cite) => ({ doc_label: real.sources[0].doc_label, section: x.section, page: x.page_label, text: x.text, unit_id: x.id });
+  const one = { text: 'The first position stated', places: [place(cites[0]), place(cites[1])] };
+  const two = { text: 'The second position stated', places: [place(cites[2])] };
+  const side = (text: string) => ({ label: text, text, changes: [], citation: null, question: false, effect: 'Closes the conflict. Both facts stay as they are.' });
+  const asking = real.options.find((o) => o.question)!;
+  const stubbed = { ...real, sides: [one, two], options: [side(one.text), side(two.text), asking], exclusive: [2], clashes: [
+    { a: 0, b: 1, why: 'source', reason: 'Only one of these facts can be right.' }, { a: 0, b: 2, why: 'ask', reason: 'Asking the buyer stands alone.' },
+    { a: 1, b: 2, why: 'ask', reason: 'Asking the buyer stands alone.' }] };
+  await page.route(/\/api\/bids\/durham\/conflicts$/, async (route) => {
+    const list = (await (await route.fetch()).json()) as Conflict[];
+    await route.fulfill({ json: list.map((x) => (x.id === real.id ? stubbed : x)) });
+  });
+  await page.route(/\/api\/bids\/durham\/facts\?limit=1$/, async (route) => {
+    const list = (await (await route.fetch()).json()) as { documents: { has_pdf: boolean }[] };
+    await route.fulfill({ json: { ...list, documents: list.documents.map((d) => ({ ...d, has_pdf: true })) } });
+  });
+  await page.route('**/api/bids/durham/documents/*/pages/*.png*', (route) => route.fulfill({ contentType: 'image/png', body: PNG }));
+
+  const card = await openCard(page, real);
+  const first = places(page, real).getByRole('group', { name: one.text });
+  const second = places(page, real).getByRole('group', { name: two.text });
+  await expect(first.getByRole('listitem')).toHaveCount(2);
+  await expect(second.getByRole('listitem')).toHaveCount(1);
+  await expect(places(page, real).getByRole('listitem'), 'no place is listed outside a side').toHaveCount(3);
+  for (const [group, s] of [[first, cites[0]], [first, cites[1]], [second, cites[2]]] as const) {
+    await expect(group.getByRole('listitem').filter({ hasText: `${real.sources[0].doc_label} · ${s.section} · page ${s.page_label}` })).toContainText(s.text);
+  }
+  const row = second.getByRole('listitem');
+  await row.getByRole('button', { name: 'Show page' }).click();
+  await expect(row.getByRole('img', { name: /with the cited text marked/ })).toBeVisible();
+
+  const todo = card.getByRole('region', { name: 'What to do' });
+  await expect(todo.getByRole('button', { name: one.text })).toBeVisible();
+  await expect(todo.getByRole('button', { name: two.text })).toBeVisible();
+  await expect(todo.getByRole('button', { name: 'Ask the buyer' })).toBeVisible();
+
+  await todo.getByRole('button', { name: 'Ask the buyer' }).click();
+  const draft = todo.getByRole('textbox', { name: 'Question for the buyer' });
+  await expect(draft).toHaveValue(new RegExp(` say ${one.text}; .* says ${two.text}\\. Please confirm which is correct\\.$`));
+  await expect(draft).toHaveValue(new RegExp(`${escaped(cites[2].section)} \\(page ${cites[2].page_label}\\) says`));
 });

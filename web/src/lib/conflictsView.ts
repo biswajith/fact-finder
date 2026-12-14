@@ -1,5 +1,7 @@
 // The Conflicts page's lists: the origins (where a conflict came from), the filters, and a settled conflict's answer in words.
 import type { Conflict } from '../api/types';
+import { placeLine } from './buyerQuestion';
+import { dayText } from './dates';
 import type { ConflictChoice } from './chatEvents';
 
 export const ORIGINS: { key: string; label: string }[] = [
@@ -12,6 +14,7 @@ export const ORIGINS: { key: string; label: string }[] = [
   { key: 'consistency', label: 'Consistency' },
   { key: 'raised', label: 'Raised' },
   { key: 'team', label: 'Team correction' },
+  { key: 'policy', label: 'Company rule' },
 ];
 
 export const originLabel = (origin: string): string => ORIGINS.find((o) => o.key === origin)?.label ?? origin;
@@ -87,6 +90,20 @@ const pickedWords = (r: { label: string; text: string }, picked: Conflict['optio
   const label = r.label || r.text || 'your choice';
   return picked && namedByPlace(picked) ? `we go with ${label}` : label;
 };
+
+/** The chip of a card: the origin, and for a company-rule conflict the rule's name ("Company rule · Price validity"). */
+export const chipLabel = (c: Pick<Conflict, 'origin' | 'rule'>): string => (c.rule ? `${originLabel(c.origin)} · ${c.rule.name}` : originLabel(c.origin));
+
+/** Who a rule lets approve an exception, in a sentence: the approver, or that it has no exceptions. */
+export const approverLine = (rule: NonNullable<Conflict['rule']>): string =>
+  rule.no_exceptions || !rule.approver ? 'This rule has no exceptions' : `${rule.approver} approves an exception to this rule`;
+
+/** What the record of an answer adds to its words (for a company rule, or an answer given as a role): the role and the day ("acting as VP of Sales · 13 Dec 2026"); '' when neither is known. */
+export function answeredBy(c: Pick<Conflict, 'resolution' | 'rule'>): string {
+  const r = c.resolution;
+  if (!r || !(r.acting_as || c.rule)) return '';  // a card with no role and no rule says what it always said
+  return [r.acting_as ? `acting as ${r.acting_as}` : '', r.at ? dayText(r.at) : ''].filter(Boolean).join(' · ');
+}
 
 /** The words that open a conflict card: what the checker found, or (with nothing found) what this kind of conflict is. */
 export const leadOf = (c: Pick<Conflict, 'description' | 'meaning'>): string => c.description || c.meaning || '';
@@ -222,3 +239,20 @@ export const sameWords = (a: string, b: string): boolean => plain(a) === plain(b
  *  (a contradiction the document check wrote down is itself a fact of the conflict). */
 export const readPlaces = (c: Pick<Conflict, 'title' | 'sources'>): Conflict['sources'] =>
   c.sources.filter((s, i) => !sameWords(s.text, c.title) && c.sources.findIndex((x) => x.fact_id === s.fact_id) === i);
+
+export interface ReadGroup {
+  /** The side's words. */
+  text: string;
+  /** Each place that states it, once: where ("RFP · 3.17 Proposal Format · page 14"), the words, and the unit that says them. */
+  places: { line: string; text: string; unit_id: string }[];
+}
+
+/** What "Read it in the documents" shows for a contradiction with sides: one group for each side, in the side's order, with the places that state
+ *  it. A side with no place is left out; a place stated twice in a side is shown once. Empty for a conflict without sides. */
+export const readGroups = (c: Pick<Conflict, 'sides'>): ReadGroup[] =>
+  c.sides
+    .map((s) => ({
+      text: s.text,
+      places: s.places.filter((p, i) => s.places.findIndex((x) => x.unit_id === p.unit_id) === i).map((p) => ({ line: placeLine(p), text: p.text, unit_id: p.unit_id })),
+    }))
+    .filter((g) => g.places.length > 0);

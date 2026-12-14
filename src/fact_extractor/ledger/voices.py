@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from ..bid.labels import name_of
 from ..bid.manifest import BidDocument, Manifest
 from ..domain.records import Rec, number, recs, strs, text
+from ..domain.types import Json
 from .replay import State
 
 SIDE_WORDS = {"buyer": "The buyer said this on", "ours": "Our side said this on"}
@@ -69,10 +70,31 @@ def sources(found: Sequence[Rec], state: State) -> list[Rec]:
     return out
 
 
+def sides(conflict: Rec, found: Sequence[Rec], state: State) -> list[Rec]:
+    """The sides of a contradiction inside a document (a conflict of kind `source`): each side's words and its places, one for each
+    unit that states it (document, section, page as the document numbers it, the quoted words, the unit's ID). Empty for any other
+    conflict, and for a Q fact stored before sides."""
+    ids = strs(conflict, "fact_ids")
+    fact = state.get(ids[0]) if text(conflict, "kind") == "source" and ids else None
+    if fact is None:
+        return []
+    label = next((text(v, "doc_label") for v in found if text(v, "fact_id") == text(fact, "fact_id")), "")
+    cites = {text(c, "id"): c for c in recs(fact, "citations")}
+    out: list[Rec] = []
+    for side in recs(fact, "sides"):
+        places: list[Json] = [
+            {"doc_label": label, "section": text(c, "section"), "page": text(c, "page_label") or str(c.get("page") or ""),
+             "text": text(c, "text"), "unit_id": uid}
+            for uid in strs(side, "ids") if (c := cites.get(uid)) is not None
+        ]
+        out.append({"text": text(side, "text"), "places": places})
+    return out
+
+
 def voices(conflict: Rec, state: State, manifest: Manifest) -> list[Rec]:
     """One voice for each fact of the conflict that is still in the bid, in the conflict's order."""
     found = [f for i in strs(conflict, "fact_ids") if (f := state.get(i)) is not None]
     return [voice(f, manifest.documents) for f in found]
 
 
-__all__ = ["sources", "voice", "voices"]
+__all__ = ["sides", "sources", "voice", "voices"]

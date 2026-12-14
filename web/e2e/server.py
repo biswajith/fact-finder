@@ -32,7 +32,7 @@ from fastapi.responses import StreamingResponse  # noqa: E402
 from apikit import ScriptedModels, create_app, make_services, settings_for  # noqa: E402
 from ledger_kit import cite_all  # noqa: E402
 from apikit_bids import fake_checker, handler, small_model  # noqa: E402
-from conftest import ScriptedClient  # noqa: E402
+from conftest import ScriptedClient, task_name  # noqa: E402
 from fact_extractor.chat import ChatStore, ask  # noqa: E402
 from fact_extractor.ledger import Ledger, entries  # noqa: E402
 from fact_extractor.matrix import MatrixService  # noqa: E402
@@ -52,6 +52,21 @@ FORBIDDEN_PORT = 8765
 # the scripted labeller makes a fact of it (pictures.spec.ts).
 SCOPE_READING = json.dumps({"kind": "diagram", "carries_information": True, "title": "Repairs service",
                             "lines": ["The repairs desk must log every call", "Engineers attend from the depot"]})
+
+
+def small_with_policy(req: object) -> str:
+    """The small model, and the company-rules check (POLICY): a statement breaks a rule when it holds a word of five letters or more from
+    the rule's name (so a rule named "Contract length" is broken by any statement about a contract). Nothing about any real document."""
+    if task_name(req) != "POLICY":
+        return small_model(req)
+    task = req.task  # type: ignore[attr-defined]
+    rules = [(int(n), {w for w in re.findall(r"[a-z]{5,}", name.lower())}) for n, name in re.findall(r"^C(\d+)\|([^|]*)\|", task, re.M)]
+    out = []
+    for n, text in re.findall(r"^S(\d+)\|[^|]*\|[^|]*\|(.*)$", task, re.M):
+        hit = [f"C{c}" for c, words in rules if any(w in text.lower() for w in words)]
+        if hit:
+            out.append(f"S{n}|{', '.join(hit)}")
+    return "\n".join(out) + "\n"
 
 
 def scratch_runs(root: Path) -> Path:
@@ -570,7 +585,7 @@ def main() -> None:
         raise SystemExit("port 8765 is for a real server")
     runs = scratch_runs(args.root.resolve())
     holder = ModelHolder(Scripted(completions=summaries_model))
-    models = ScriptedModels(ScriptedClient(handler), ScriptedClient(small_model), holder,
+    models = ScriptedModels(ScriptedClient(handler), ScriptedClient(small_with_policy), holder,
                             picture_client=Scripted(readings=lambda _call: SCOPE_READING))
     services = make_services(runs, chat=scripted_chat(runs), planning=chatkit.planning("risky", "approve"), models=models, checker=fake_checker(),
                              static=STATIC, renderer=MupdfRenderer(), holder=holder)

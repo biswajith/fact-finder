@@ -39,6 +39,8 @@ def carries_changes(option: Rec) -> bool:
 def wants_run(conflict: Rec, picks: Sequence[int], own_words: str | None) -> bool:
     """Whether an answer needs the agent: it picked no "Ask the buyer" (that stands alone), and it has own words or a pick that
     carries its own changes."""
+    if conflict.get("origin") == "policy":
+        return False  # a company-rule answer changes no fact: nothing for the agent to do, whatever the words
     options = recs(conflict, "options")
     chosen = [options[i] for i in picks if 0 <= i < len(options)]
     if any(flag(o, "question") for o in chosen):

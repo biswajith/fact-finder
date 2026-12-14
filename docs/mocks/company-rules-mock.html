@@ -7,365 +7,409 @@
 <style>
 :root{
   --font-ui:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-  --bg:#f7f7f5;--card:#fff;--line:#e8e8e4;--line-strong:#d9d9d3;
+  --bg:#f7f7f5;--card:#fff;--line:#e8e8e4;--line-strong:#d9d9d3;--sunken:#f5f5f5;
   --ink:#1b1b1f;--ink-2:#55565c;--ink-3:#8a8b92;
-  --violet:#7c5cff;--blue:#3b82f6;--ai-ink:#5b3fd6;
-  --ai-grad:linear-gradient(135deg,#8b5cf6 0%,#3b82f6 100%);
-  --ai-soft:linear-gradient(135deg,rgba(139,92,246,.09),rgba(59,130,246,.09));
-  --good:#1f8a5b;--good-bg:#e8f6ef;--amber:#b26a00;--amber-bg:#fff4e0;--red:#b42318;--red-bg:#fdecea;
-  --r-sm:8px;--r-md:12px;--r-lg:16px;
-  --sh-1:0 1px 2px rgba(20,20,30,.04),0 1px 1px rgba(20,20,30,.03);
+  --violet:#7c5cff;--blue:#1473e6;--blue-soft:#e8f1fd;--ai-ink:#5b3fd6;
+  --good:#1f8a5b;--good-bg:#e8f6ef;--amber:#b26a00;--amber-bg:#fff4e0;--red:#c9252d;--red-bg:#fdecea;
+  --r-sm:6px;--r-md:8px;--r-lg:12px;
   --sh-2:0 6px 24px rgba(30,30,60,.08),0 1px 3px rgba(30,30,60,.05);
 }
 *{box-sizing:border-box}
-body{margin:0;font-family:var(--font-ui);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
-button{font:inherit;cursor:pointer}
-.mocknote{background:#1b1b1f;color:#fff;padding:8px 16px;font-size:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+body{margin:0;font-family:var(--font-ui);background:var(--bg);color:var(--ink);font-size:13px;line-height:1.45}
+button{font:inherit;cursor:pointer;color:inherit}
+a{color:var(--blue)}
+.mocknote{background:#1b1b1f;color:#fff;padding:7px 16px;font-size:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .mocknote b{color:#c9b8ff}
 .tabs{display:flex;gap:6px;margin-left:auto}
 .tabs button{background:#2c2c33;color:#ddd;border:0;border-radius:999px;padding:4px 12px;font-size:12px}
 .tabs button.on{background:#fff;color:#1b1b1f}
-header{height:52px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 20px;gap:20px}
-.logo{font-weight:700;letter-spacing:-.01em}
-.logo span{background:var(--ai-grad);-webkit-background-clip:text;color:transparent}
-.topnav{display:flex;gap:4px}
-.topnav a{padding:6px 12px;border-radius:var(--r-sm);color:var(--ink-2);text-decoration:none;font-size:13px}
-.topnav a.on{background:var(--bg);color:var(--ink);font-weight:600}
-.crumb{color:var(--ink-3);font-size:13px}
-.layout{display:flex;min-height:calc(100vh - 52px - 34px)}
-nav.side{width:216px;border-right:1px solid var(--line);background:var(--card);padding:16px 10px;flex:none}
-nav.side .bidname{font-weight:600;padding:4px 10px 12px;font-size:13px}
-nav.side a{display:flex;justify-content:space-between;padding:7px 10px;border-radius:var(--r-sm);color:var(--ink-2);text-decoration:none;font-size:13px}
-nav.side a.on{background:var(--bg);color:var(--ink);font-weight:600}
-.count{background:var(--amber-bg);color:var(--amber);border-radius:999px;padding:0 7px;font-size:11px;font-weight:600}
-main{flex:1;padding:24px 28px;min-width:0}
-h1{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
-.sub{color:var(--ink-2);margin:0 0 20px;max-width:720px}
-.split{display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start}
-.list{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;box-shadow:var(--sh-1)}
+header{height:52px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 16px;gap:16px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700}
+.mark{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:6px;background:var(--blue);color:#fff;font-size:13px;font-weight:800}
+.topnav{display:flex;gap:2px}
+.topnav a{padding:6px 12px;border-radius:8px;color:var(--ink-2);text-decoration:none;font-weight:500}
+.topnav a.on{background:#f1f1ee;color:var(--ink);font-weight:600}
+.crumb{color:var(--ink-2)}
+.crumb b{color:var(--ink)}
+.acting{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--ink-2)}
+.acting select{border:0;background:transparent;font:inherit;font-weight:600;color:var(--ink);padding:4px;cursor:pointer}
+.asst{border:0;background:none;padding:6px 10px;border-radius:6px}
+.asst.on{background:var(--blue-soft);color:var(--blue);font-weight:600}
+.layout{display:flex;height:calc(100vh - 52px - 32px)}
+nav.side{width:216px;border-right:1px solid var(--line);background:var(--card);padding:14px 10px;flex:none}
+nav.side .bidname{font-weight:700;font-size:15px;padding:2px 10px}
+nav.side .bidsub{color:var(--ink-3);font-size:12px;padding:0 10px 12px}
+nav.side a{display:flex;justify-content:space-between;padding:7px 10px;border-radius:6px;color:var(--ink);text-decoration:none}
+nav.side a.on{background:#e9e9e9;font-weight:600}
+nav.side a span{color:var(--ink-3)}
+main{flex:1;min-width:0;overflow:auto}
+.pad{padding:22px 26px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--ink-2);margin:0 0 18px;max-width:720px}
+.split{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:18px;align-items:start}
+.list{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
 .list .head{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
-.list .row{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;display:block}
+.list .row{padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer}
 .list .row:last-child{border-bottom:0}
 .list .row:hover{background:#fbfbfa}
-.list .row.on{background:var(--ai-soft);box-shadow:inset 3px 0 0 var(--violet)}
-.row .t{font-weight:600;font-size:13px}
+.list .row.on{background:var(--blue-soft);box-shadow:inset 3px 0 0 var(--blue)}
+.row .t{font-weight:600}
 .row .m{color:var(--ink-3);font-size:12px;margin-top:2px}
 .row.off .t{color:var(--ink-3);text-decoration:line-through}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:22px 24px;box-shadow:var(--sh-2)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px 22px}
 label.f{display:block;font-size:12px;color:var(--ink-2);font-weight:600;margin:14px 0 6px}
-textarea,input[type=text],select{width:100%;font:inherit;border:1px solid var(--line-strong);border-radius:var(--r-sm);padding:9px 11px;background:#fff;color:var(--ink)}
-textarea{min-height:84px;resize:vertical}
+textarea,input[type=text]{width:100%;font:inherit;border:1px solid var(--line-strong);border-radius:var(--r-sm);padding:8px 10px;background:#fff;color:var(--ink)}
+textarea{min-height:76px;resize:vertical}
 .hint{font-size:12px;color:var(--ink-3);margin-top:4px}
-.btn{border:1px solid var(--line-strong);background:#fff;border-radius:var(--r-sm);padding:7px 14px;font-weight:500;color:var(--ink)}
-.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
-.btn.ai{background:var(--ai-grad);color:#fff;border:0}
-.btn.small{padding:4px 10px;font-size:12px}
-.actions{display:flex;gap:8px;margin-top:18px;align-items:center}
-.toggle{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
+.btn{border:1px solid var(--line-strong);background:#fff;border-radius:16px;padding:5px 14px;font-weight:600}
+.btn.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn.small{padding:3px 11px;font-size:12px}
+.actions{display:flex;gap:8px;margin-top:16px;align-items:center}
+.toggle{display:inline-flex;align-items:center;gap:8px;color:var(--ink-2);margin-left:auto}
 .sw{width:34px;height:20px;background:var(--good);border-radius:999px;position:relative;border:0}
 .sw::after{content:"";position:absolute;width:16px;height:16px;background:#fff;border-radius:50%;top:2px;left:16px;transition:left .15s}
 .sw.off{background:var(--line-strong)}.sw.off::after{left:2px}
-.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:600}
-.chip.rule{background:#efe9ff;color:var(--ai-ink)}
-.chip.amber{background:var(--amber-bg);color:var(--amber)}
-.chip.good{background:var(--good-bg);color:var(--good)}
-.chip.grey{background:var(--bg);color:var(--ink-2)}
-.used{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
-.used h3{font-size:13px;margin:0 0 8px}
-.used li{font-size:13px;color:var(--ink-2);margin:4px 0}
-.banner{display:flex;gap:12px;align-items:center;background:var(--amber-bg);border:1px solid #f3dcae;color:#6b4300;border-radius:var(--r-md);padding:10px 14px;margin-bottom:16px;font-size:13px}
-.banner .btn{margin-left:auto}
-.card h2{font-size:17px;margin:8px 0 6px;letter-spacing:-.01em}
-.card .lead{color:var(--ink-2);margin:0 0 16px}
-.src{border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px;margin:10px 0;display:grid;grid-template-columns:120px 1fr;gap:10px}
-.src .who{font-size:12px;font-weight:600;color:var(--ink-2)}
-.src .who small{display:block;font-weight:400;color:var(--ink-3)}
-.src q{quotes:"\201C" "\201D";font-size:14px}
-.src.ours{background:#faf8ff;border-color:#e2d9ff}
-.cite{color:var(--blue);font-size:12px;text-decoration:none;margin-left:4px}
-.approver{display:flex;gap:10px;align-items:center;background:var(--bg);border-radius:var(--r-md);padding:10px 14px;margin:14px 0 4px;font-size:13px}
-.avatar{width:28px;height:28px;border-radius:50%;background:var(--ai-grad);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
-.choices{display:grid;gap:8px;margin-top:16px}
-.choice{text-align:left;border:1px solid var(--line-strong);background:#fff;border-radius:var(--r-md);padding:11px 14px;display:flex;gap:12px;align-items:flex-start}
-.choice:hover{border-color:var(--violet)}
-.choice.picked{border-color:var(--violet);background:var(--ai-soft)}
-.choice .dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--line-strong);flex:none;margin-top:2px}
-.choice.picked .dot{border-color:var(--violet);background:radial-gradient(var(--violet) 45%,transparent 50%)}
-.choice b{display:block;font-size:13px}
-.choice span{font-size:12px;color:var(--ink-2)}
-.extra{display:none;margin:6px 0 0 28px;gap:8px}
-.choice.picked + .extra{display:grid}
-.record{display:none;margin-top:16px;background:var(--good-bg);color:#14583b;border-radius:var(--r-md);padding:12px 14px;font-size:13px}
-.record.show{display:block}
-details{margin-top:16px;font-size:13px;color:var(--ink-2)}
-summary{cursor:pointer}
-.filters{display:flex;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.filters span{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--ink-2)}
-.filters span.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-/* chat: the dock on the right of every page, as in the app (Assistant button in the header) */
-.asst{margin-left:auto;border:1px solid var(--line-strong);background:#fff;border-radius:var(--r-sm);padding:5px 12px;font-size:13px;color:var(--ink)}
-.asst.on{background:var(--ai-soft);border-color:#d8ccff;color:var(--ai-ink);font-weight:600}
-.mark{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:6px;background:var(--ai-grad);color:#fff;font-size:13px;font-weight:800;margin-right:8px}
-.logo{display:flex;align-items:center}
-.dock{width:400px;flex:none;border-left:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;height:calc(100vh - 52px - 34px);position:sticky;top:0}
-.dock.hidden{display:none}
-.dockhead{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:13px}
-.dockhead span{color:var(--ink-3)}
-.dockhead .x{margin-left:auto;border:0;background:none;font-size:18px;color:var(--ink-3)}
-.dockbody{flex:1;overflow:auto;padding:4px 14px}
-.dock .composer{margin:12px 14px 14px}
-.msg{margin:12px 0;display:flex}
-.msg.me{justify-content:flex-end}
-.bubble{max-width:100%;border-radius:var(--r-lg);padding:10px 14px;font-size:13px}
-.me .bubble{background:var(--ink);color:#fff;border-bottom-right-radius:4px;max-width:88%}
-.bot .bubble{background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:4px}
-.bot .bubble p{margin:0 0 8px}.bot .bubble p:last-child{margin:0}
-.rulebox{border-left:3px solid var(--violet);background:#fff;padding:8px 12px;border-radius:0 var(--r-sm) var(--r-sm) 0;margin:8px 0;font-size:13px}
-.composer{display:flex;gap:8px;background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r-lg);padding:6px 6px 6px 14px;align-items:center}
-.composer input{border:0;padding:6px 0}
-.composer input:focus{outline:none}
-.split{grid-template-columns:minmax(220px,300px) minmax(0,1fr)}
-.actas{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--line);font-size:12px;color:var(--ink-2);background:#fcfcfb}
-.actas select{width:auto;padding:4px 8px;font-size:12px;font-weight:600}
-.appr{background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:10px 12px;margin:8px 0}
-.appr .bidn{font-size:11px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
-.appr .ttl{font-weight:600;margin:2px 0 6px}
-.appr q{display:block;font-size:12px;color:var(--ink-2);border-left:2px solid var(--line-strong);padding-left:8px;margin:4px 0}
-.appr .row2{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-.appr .done{color:var(--good);font-weight:600;font-size:12px;margin-top:8px}
-.appr input{font-size:12px;padding:6px 8px;margin-top:6px}
-.screen{display:none}.screen.on{display:block}
-.empty{color:var(--ink-3);font-size:13px;padding:14px}
 .picker{position:relative}
-.picker .box{display:flex;align-items:center;gap:8px;border:1px solid var(--line-strong);border-radius:var(--r-sm);padding:5px 8px;background:#fff;min-height:40px}
-.picker .box.focus{border-color:var(--violet);box-shadow:0 0 0 3px rgba(124,92,255,.15)}
-.picker .box.dis{background:var(--bg);color:var(--ink-3)}
+.picker .box{display:flex;align-items:center;gap:8px;border:1px solid var(--line-strong);border-radius:var(--r-sm);padding:4px 8px;background:#fff;min-height:38px}
+.picker .box.focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(20,115,230,.2)}
+.picker .box.dis{background:var(--sunken)}
 .picker .box input{border:0;padding:4px;flex:1;min-width:80px}
 .picker .box input:focus{outline:none}
-.picked-ap{display:inline-flex;align-items:center;gap:6px;background:#efe9ff;color:var(--ai-ink);border-radius:999px;padding:3px 6px 3px 4px;font-size:13px;font-weight:600}
-.picked-ap .avatar{width:22px;height:22px;font-size:10px}
-.picked-ap button{border:0;background:none;color:var(--ai-ink);padding:0 2px;font-size:14px;line-height:1}
+.picked-ap{display:inline-flex;align-items:center;gap:6px;background:var(--blue-soft);color:var(--blue);border-radius:999px;padding:2px 6px 2px 10px;font-weight:600}
+.picked-ap button{border:0;background:none;color:var(--blue);padding:0 2px;font-size:14px;line-height:1}
 .menu{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--sh-2);padding:6px;z-index:5;display:none}
 .menu.open{display:block}
-.menu .mi{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:var(--r-sm);cursor:pointer;font-size:13px}
-.menu .mi:hover{background:var(--bg)}
+.menu .mi{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:var(--r-sm);cursor:pointer}
+.menu .mi:hover{background:var(--sunken)}
 .menu .mi small{margin-left:auto;color:var(--ink-3)}
-.menu .sep{border-top:1px solid var(--line);margin:4px 0}
-.menu .new{color:var(--ai-ink);font-weight:600}
+.menu .new{color:var(--blue);font-weight:600}
 .menu .lbl{font-size:11px;color:var(--ink-3);padding:4px 8px;text-transform:uppercase;letter-spacing:.04em}
-.noexc{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);margin-top:8px}
+.noexc{display:flex;align-items:center;gap:8px;color:var(--ink-2);margin-top:8px}
+.cl{width:300px;flex:none;border-right:1px solid var(--line);background:var(--card);padding:16px 14px;overflow:auto}
+.cl h2{font-size:18px;margin:0 0 4px}
+.cl .lead{color:var(--ink-2);font-size:12px;margin:0 0 12px}
+.cl label{display:block;font-size:12px;color:var(--ink-2);margin:10px 0 4px}
+.cl select{width:100%;font:inherit;border:1px solid var(--line-strong);border-radius:4px;padding:6px 8px;background:#fff}
+.cl .qb{font-size:12px;color:var(--ink-2);margin:12px 0 8px}
+.ci{padding:9px 8px;border-radius:6px;cursor:pointer;margin:2px 0}
+.ci:hover{background:#f4f4f4}
+.ci.on{background:var(--blue-soft)}
+.ci .t{font-weight:600;font-size:12.5px}
+.ci .m{color:var(--ink-3);font-size:12px}
+.detail{flex:1;overflow:auto;padding:18px 22px}
+.banner{display:flex;gap:12px;align-items:center;background:var(--amber-bg);border:1px solid #f3dcae;color:#6b4300;border-radius:var(--r-md);padding:9px 12px;margin-bottom:14px}
+.banner .btn{margin-left:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:16px 18px}
+.card h3{font-size:17px;margin:0 0 6px;line-height:1.3}
+.chips{display:flex;gap:6px;margin-bottom:12px;align-items:center}
+.chip{display:inline-flex;align-items:center;border-radius:4px;padding:1px 7px;font-size:11px;font-weight:600}
+.chip.info{background:#e5ecfb;color:#2655b6}
+.chip.open{background:var(--red-bg);color:var(--red)}
+.chip.ok{background:var(--good-bg);color:var(--good)}
+.chip.warn{background:var(--amber-bg);color:var(--amber)}
+.card h4{font-size:13px;margin:14px 0 8px}
+.sources{background:var(--sunken);border-radius:var(--r-md);padding:10px 12px}
+.src{padding:6px 0 8px;border-bottom:1px solid #ececec}
+.src:last-child{border-bottom:0}
+.place{font-weight:600;font-size:12px;color:var(--ink-2)}
+.qline{display:flex;gap:8px;align-items:flex-start;margin-top:3px}
+.lvl{background:#e5ecfb;color:#2655b6;font-size:10px;font-weight:700;border-radius:3px;padding:1px 4px;flex:none;margin-top:1px}
+.lvl.ours{background:#efe9ff;color:var(--ai-ink)}
+.qtext{flex:1;text-decoration:underline;text-decoration-color:#c7c7c7;text-underline-offset:2px}
+.who{color:var(--ink-3);font-size:11px;flex:none}
+.showpage{color:var(--blue);font-size:12px;font-weight:600;margin-top:2px;display:inline-block}
+.src.rule{background:#faf8ff;margin:6px -12px -10px;padding:10px 12px;border-radius:0 0 var(--r-md) var(--r-md);border-top:1px dashed #d9cffd}
+.approver{margin-top:6px;font-size:12px;color:var(--ink-2)}
+.approver b{color:var(--ink)}
+.qcard{border:1px solid var(--line);border-radius:var(--r-md);padding:12px}
+.qcard .q{font-weight:700;margin-bottom:8px}
+.qrow{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:var(--r-sm);padding:8px 10px;margin:6px 0}
+.qrow:hover{border-color:var(--blue)}
+.qrow .num{width:20px;height:20px;border-radius:50%;background:var(--sunken);display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.qrow .lab{font-weight:600;display:block}
+.qrow .det{color:var(--ink-2);font-size:12px;display:block}
+.qrow[data-picked]{border-color:var(--blue);background:var(--blue-soft)}
+.qrow[data-dim]{opacity:.45}
+.qrow .pk{margin-left:auto;color:var(--blue);font-size:12px;font-weight:600;flex:none}
+.qpanel{margin:-2px 0 8px 30px;display:flex;gap:8px;align-items:center}
+.done{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--good-bg);color:#14583b;border-radius:var(--r-md);padding:10px 12px;margin-top:12px}
+.done .btn{margin-left:auto}
+.openin{margin:10px 0 0;font-size:12px}
+.newtag{display:inline-block;background:#efe9ff;color:var(--ai-ink);border-radius:3px;font-size:10px;font-weight:700;padding:0 5px;margin-left:6px;vertical-align:middle}
+.strip{border-left:3px solid var(--red);padding:10px 0 10px 16px;margin:6px 0 18px}
+.strip h3{font-size:15px;margin:0 0 8px}
+.dots{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.dots i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--line-strong)}
+.dots i.on{background:var(--blue);border-color:var(--blue)}
+.dots span{margin-left:auto;color:var(--ink-3);font-size:12px}
+.deckbtns{display:flex;gap:8px;margin-top:10px}
+.ovcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px;margin-bottom:14px;color:var(--ink-3)}
+.dock{width:420px;flex:none;border-left:1px solid var(--line);background:var(--card);display:flex;flex-direction:column}
+.dock.hidden{display:none}
+.dockhead{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.dockhead span{color:var(--ink-3)}
+.dockhead .x{margin-left:auto;border:0;background:none;font-size:18px;color:var(--ink-3)}
+.dockbody{flex:1;overflow:auto;padding:6px 12px}
+.msg{margin:10px 0;display:flex}
+.msg.me{justify-content:flex-end}
+.bubble{border-radius:12px;padding:9px 12px;max-width:100%}
+.me .bubble{background:var(--blue);color:#fff;max-width:85%}
+.bot .bubble{padding:4px 2px}
+.bot .bubble p{margin:0 0 8px}
+.dock .card{padding:12px 13px;margin:8px 0}
+.dock .card h3{font-size:14px}
+.composer{display:flex;gap:8px;border:1px solid var(--line-strong);border-radius:10px;padding:6px 6px 6px 12px;align-items:center;margin:10px 12px 12px}
+.composer input{border:0;padding:5px 0}
+.composer input:focus{outline:none}
+.screen{display:none}.screen.on{display:block}
 </style>
 </head>
 <body>
 <div class="mocknote">
-  <span><b>Mock</b> · company rules · not built · example bid and rules are made up</span>
+  <span><b>Mock</b> · company rules · not built · bids, people and rules are made up · <b>New</b> marks what company rules add to the shared card</span>
   <div class="tabs">
     <button data-go="rules" class="on">1. Company rules page</button>
     <button data-go="conflicts">2. A bid's Conflicts page</button>
+    <button data-go="overview">3. A bid's Overview</button>
   </div>
 </div>
 
-<!-- ============ SCREEN 1: company rules ============ -->
 <section class="screen on" id="rules">
   <header>
-    <div class="logo"><span class="mark">R</span>RFP Facts</div>
+    <div class="brand"><span class="mark">R</span>RFP Facts</div>
     <div class="topnav"><a href="#">Home</a><a href="#">Bids</a><a href="#" class="on">Company rules</a></div>
+    <div class="acting" title="No sign-in in this concept: you say who you are.">Acting as <select class="actAs"></select></div>
     <button class="asst on">💬 Hide assistant</button>
   </header>
   <div class="layout">
-    <main>
+    <main><div class="pad">
       <h1>Company rules</h1>
-      <p class="sub">The rules every bid must follow. After a bid's documents are read, the buyer's terms and our own notes are checked against these, and each rule broken shows on that bid's Conflicts page with who must approve.</p>
+      <p class="sub">The rules every bid must follow. After a bid's documents are read, the buyer's terms and our own notes are checked against these, and each rule broken becomes a card on that bid's Conflicts page, naming who must approve.</p>
       <div class="split">
         <div class="list">
-          <div class="head"><b style="font-size:13px">9 rules</b><span style="color:var(--ink-3);font-size:12px">· 8 on</span><button class="btn small primary" style="margin-left:auto" id="addRule">+ Add rule</button></div>
+          <div class="head"><b>9 rules</b><span style="color:var(--ink-3);font-size:12px">· 9 on</span><button class="btn small primary" style="margin-left:auto" id="addRule">+ Add rule</button></div>
           <div id="ruleList"></div>
         </div>
         <div class="panel" id="ruleDetail"></div>
       </div>
-    </main>
+    </div></main>
     <aside class="dock">
       <div class="dockhead"><b>Assistant</b><span>All bids</span><button class="x" aria-label="Close">×</button></div>
-      <div class="actas">Acting as <select id="actAs"><option value="">Choose your role…</option><option selected>VP of Sales</option><option>CFO</option><option>Legal Director</option><option>Sales Director</option><option>Head of Risk</option><option>Board</option></select><span class="hint" style="margin:0">No sign-in yet: you say who you are.</span></div>
-      <div class="dockbody" id="apprBody"></div>
-      <div class="composer"><input type="text" placeholder="Ask about your bids…"><button class="btn small ai">Send</button></div>
+      <div class="dockbody" id="homeChat"></div>
+      <div class="composer"><input type="text" placeholder="Ask about your bids…"><button class="btn small primary">Send</button></div>
     </aside>
   </div>
 </section>
 
-<!-- ============ SCREEN 2: conflicts ============ -->
 <section class="screen" id="conflicts">
   <header>
-    <div class="logo"><span class="mark">R</span>RFP Facts</div>
-    <div class="crumb">Bids / <b style="color:var(--ink)">Regional transit fare system</b></div>
-    <button class="asst on">💬 Hide assistant</button>
+    <div class="brand"><span class="mark">R</span>RFP Facts</div>
+    <div class="crumb">Bids / <b>Regional transit fare system ▾</b></div>
+    <div class="acting" title="No sign-in in this concept: you say who you are.">Acting as <select class="actAs"></select></div>
+    <button class="asst">💬 Assistant</button>
   </header>
   <div class="layout">
     <nav class="side">
-      <div class="bidname">Regional transit fare system</div>
-      <a href="#">Overview</a><a href="#">Facts</a><a href="#">Compliance matrix</a><a href="#">Outline</a>
-      <a href="#" class="on">Conflicts <span class="count">6</span></a><a href="#">Values</a><a href="#">Changes</a>
+      <div class="bidname">Regional transit fare system</div><div class="bidsub">Metro Transit Authority</div>
+      <a href="#">Overview</a><a href="#">Facts <span>312</span></a><a href="#">Compliance matrix</a><a href="#">Proposal outline</a>
+      <a href="#" class="on">Conflicts <span>6</span></a><a href="#">Values <span>21</span></a><a href="#">Changes <span>2</span></a><a href="#">Documents</a>
     </nav>
-    <main>
-      <div class="banner">⚠ The company rules changed after this bid was checked (rule "Insurance limits" edited, 12 Dec). <button class="btn small">Check again</button></div>
-      <div class="split">
-        <div class="list">
-          <div class="filters"><span>All (6)</span><span class="on">Company rule (4)</span><span>Documents (2)</span></div>
-          <div id="confList"></div>
-        </div>
-        <div class="panel card" id="confDetail"></div>
-      </div>
-    </main>
-    <aside class="dock">
+    <div class="cl">
+      <h2>Conflicts</h2>
+      <p class="lead">6 open. Every place the documents disagree, in one list.</p>
+      <label>Where it came from</label>
+      <select><option>Company rule (5)</option><option>All origins (7)</option><option>Check (2)</option></select>
+      <label>Status</label>
+      <select><option>All</option><option>Open</option></select>
+      <div class="qb">Questions for the buyer</div>
+      <div id="confList"></div>
+    </div>
+    <div class="detail">
+      <div class="banner">⚠ The company rules changed after this bid was checked ("Insurance limits" edited, 12 Dec). <button class="btn small">Check again</button></div>
+      <div id="confDetail"></div>
+    </div>
+    <aside class="dock hidden">
       <div class="dockhead"><b>Assistant</b><span>Regional transit fare system</span><button class="x" aria-label="Close">×</button></div>
       <div class="dockbody">
-        <div class="msg me"><div class="bubble">The buyer's procurement lead asked on the call if we can do net 60 payment terms. Can we agree?</div></div>
-        <div class="msg bot"><div class="bubble">
-          <p>Not without approval. Net 60 is longer than our company rule allows:</p>
-          <div class="rulebox"><b>Company rule · Payment terms</b><br>Payment terms no longer than 45 days from invoice. Approver: <b>CFO</b>.</div>
-          <p>The RFP says payment within 30 days of an approved invoice <a class="cite" href="#">RFP p.41</a>; the net 60 ask came from the call <a class="cite" href="#">Call 2, 14:32</a>.</p>
-          <p>No card covers it yet. Raise one so the CFO's approval is tracked?</p>
-          <div style="display:flex;gap:8px;margin-top:6px"><button class="btn small ai">Raise it</button><button class="btn small">Not now</button></div>
-        </div></div>
-        <div class="msg me"><div class="bubble">Which approvals does this bid still need?</div></div>
-        <div class="msg bot"><div class="bubble">
-          <p>Three company rules are broken and still open:</p>
-          <p>• <b>Price validity</b>: RFP asks 120 days, rule is 90 → <b>VP of Sales</b><br>
-             • <b>Liability cap</b>: RFP asks unlimited liability for data breaches → <b>Legal Director</b><br>
-             • <b>Discounts</b>: our notes plan 18% off → <b>Sales Director</b></p>
-          <p><b>Travel</b> is settled: approved by the VP of Sales (Maya, 11 Dec).</p>
-        </div></div>
+        <div class="msg me"><div class="bubble">The buyer asked on the call if we can do net 60 payment terms. Can we agree?</div></div>
+        <div class="msg bot"><div class="bubble"><p>Not without approval. Our rule <b>Payment terms</b> says no longer than 45 days from invoice, and the <b>CFO</b> approves exceptions. The RFP itself says 30 days <a href="#">RFP p.41</a>; the net 60 ask came from the call <a href="#">Call 2, 14:32</a>.</p><p>No card covers it yet. Shall I raise one?</p></div></div>
       </div>
-      <div class="composer"><input type="text" placeholder="Ask about this bid…"><button class="btn small ai">Send</button></div>
+      <div class="composer"><input type="text" placeholder="Ask about this bid…"><button class="btn small primary">Send</button></div>
     </aside>
+  </div>
+</section>
+
+<section class="screen" id="overview">
+  <header>
+    <div class="brand"><span class="mark">R</span>RFP Facts</div>
+    <div class="crumb">Bids / <b>Regional transit fare system ▾</b></div>
+    <div class="acting" title="No sign-in in this concept: you say who you are.">Acting as <select class="actAs"></select></div>
+    <button class="asst">💬 Assistant</button>
+  </header>
+  <div class="layout">
+    <nav class="side">
+      <div class="bidname">Regional transit fare system</div><div class="bidsub">Metro Transit Authority</div>
+      <a href="#" class="on">Overview</a><a href="#">Facts <span>312</span></a><a href="#">Compliance matrix</a><a href="#">Proposal outline</a>
+      <a href="#">Conflicts <span>6</span></a><a href="#">Values <span>21</span></a><a href="#">Changes <span>2</span></a><a href="#">Documents</a>
+    </nav>
+    <main><div class="pad" style="max-width:860px">
+      <div class="ovcard"><b style="color:var(--ink)">Key dates</b> · Proposals due 9 Jan 2027 · Questions close 18 Dec …</div>
+      <div class="strip">
+        <h3 id="deckHead">Needs your answer</h3>
+        <div class="dots" id="dots"></div>
+        <div id="deckCard"></div>
+        <div class="deckbtns"><button class="btn small" id="deckBack">Back</button><button class="btn small" id="deckSkip">Skip</button></div>
+      </div>
+      <div class="ovcard"><b style="color:var(--ink)">Go/no-go gates</b> · 3 gates, all met so far …</div>
+    </div></main>
   </div>
 </section>
 
 <script>
 const RULES=[
- {id:'r1',title:'Price validity',text:'Prices are valid for 90 days from the submission date.',approver:'VP of Sales',on:true,hits:['Regional transit fare system — open','County records platform — approved']},
- {id:'r2',title:'Payment terms',text:'Payment terms no longer than 45 days from invoice.',approver:'CFO',on:true,hits:[]},
- {id:'r3',title:'Liability cap',text:'Our total liability is capped at the contract value. Never unlimited liability, for any cause.',approver:'Legal Director',on:true,hits:['Regional transit fare system — open']},
- {id:'r4',title:'Discounts',text:'Discounts over 15% off list price.',approver:'Sales Director',on:true,hits:['Regional transit fare system — open']},
- {id:'r5',title:'Insurance limits',text:'We hold £10m professional indemnity and £5m public liability. Higher limits need a broker quote first.',approver:'Head of Risk',on:true,hits:[]},
- {id:'r6',title:'Governing law',text:'Contracts under the law of England and Wales, or the buyer\'s own country if it is in the UK or EU.',approver:'Legal Director',on:true,hits:[]},
- {id:'r7',title:'Travel',text:'Travel and expenses are charged at cost, not included in a fixed price.',approver:'VP of Sales',on:true,hits:['Regional transit fare system — approved']},
- {id:'r8',title:'Bid size sign-off',text:'Bids with a total value over £1m are reviewed by the board before submission.',approver:'Board',on:true,hits:[]},
- {id:'r9',title:'Source code escrow',text:'We do not place source code in escrow.',approver:'',noexc:true,on:false,hits:[]},
+ {id:'r1',title:'Price validity',text:'Prices are valid for 90 days from the submission date.',approver:'VP of Sales',on:true},
+ {id:'r2',title:'Payment terms',text:'Payment terms no longer than 45 days from invoice.',approver:'CFO',on:true},
+ {id:'r3',title:'Liability cap',text:'Our total liability is capped at the contract value. Never unlimited liability, for any cause.',approver:'Legal Director',on:true},
+ {id:'r4',title:'Discounts',text:'Discounts over 15% off list price need approval.',approver:'Sales Director',on:true},
+ {id:'r5',title:'Insurance limits',text:'We hold £10m professional indemnity and £5m public liability. Higher limits need a broker quote first.',approver:'Head of Risk',on:true},
+ {id:'r6',title:'Governing law',text:'Contracts under the law of England and Wales, or the buyer\'s own country if it is in the UK or EU.',approver:'Legal Director',on:true},
+ {id:'r7',title:'Travel',text:'Travel and expenses are charged at cost, not included in a fixed price.',approver:'VP of Sales',on:true},
+ {id:'r8',title:'Bid size sign-off',text:'Bids with a total value over £1m are reviewed by the board before submission.',approver:'Board',on:true},
+ {id:'r9',title:'Source code escrow',text:'We do not place source code in escrow.',approver:'',noexc:true,on:true},
 ];
+const rule=id=>RULES.find(r=>r.id===id);
+const T='Regional transit fare system', H='Harbour authority CRM';
+const CONF=[
+ {id:'c1',bid:T,rule:'r1',title:'Price validity: the RFP asks prices valid for 120 days, beyond our 90',
+  src:{place:'RFP · 4.6 Proposal validity · page 18',lvl:'L1',words:'Proposals and all prices quoted shall remain firm and valid for one hundred twenty (120) days after the proposal due date.',who:'RFP'}},
+ {id:'c2',bid:T,rule:'r3',title:'Liability cap: the RFP asks unlimited liability for data breaches',
+  src:{place:'RFP · Appendix C, 11.2 Limitation of liability · page 63',lvl:'L1',words:'The Contractor\'s liability for any breach of the data protection obligations shall not be limited.',who:'RFP'}},
+ {id:'c3',bid:T,rule:'r4',title:'Discounts: our deal notes plan 18% off list',
+  src:{place:'Deal notes · Capture meeting, 3 Dec',lvl:'L4',ours:true,words:'Agreed with Sam we go in at 18% off list to beat the incumbent on price.',who:'Deal notes · Priya (bid manager)'}},
+ {id:'c4',bid:T,rule:'r9',title:'Source code escrow: the RFP asks for source code in escrow',
+  src:{place:'RFP · 9.3 Continuity · page 52',lvl:'L1',words:'The Contractor shall deposit the source code of the delivered software with an escrow agent approved by the Authority.',who:'RFP'}},
+ {id:'c5',bid:H,rule:'r7',title:'Travel: the RFP asks one fixed fee including travel',
+  src:{place:'RFP · Pricing schedule · page 44',lvl:'L1',words:'The fixed fee shall be inclusive of all travel and subsistence expenses.',who:'RFP'}},
+ {id:'c6',bid:T,rule:'r7',title:'Travel: the pricing form asks a fixed price including travel',
+  src:{place:'Pricing form · page 3',lvl:'L1',words:'The fixed fee shall be inclusive of all travel, lodging and incidental expenses.',who:'Pricing form'},
+  done:{label:'Approved by VP of Sales',by:'acting as VP of Sales',at:'11 Dec 2026',text:'Fine for this one: two site visits only.'}},
+];
+let actingAs='VP of Sales';
+const roles=()=>[...new Set(RULES.filter(r=>r.approver&&!r.noexc).map(r=>r.approver))].sort();
+
+/* the shared conflict card, with what company rules add */
+function options(c){const r=rule(c.rule);const o=[];
+  if(r.noexc) o.push({k:'follow',lab:'Follow our rule',det:'We answer with our own terms. This rule has no exceptions.',isNew:true});
+  else{o.push({k:'ok',lab:`Approved by ${r.approver}`,det:'We accept the buyer\'s terms. Records who approved and when; no fact changes.',isNew:true});
+       o.push({k:'no',lab:`Declined by ${r.approver}: follow our rule`,det:'We answer with our own terms. Records who declined and when.',isNew:true});}
+  o.push({k:'words',lab:'Settle it in your words',det:'Saved as the answer. For a company rule nothing changes in the facts.'});
+  o.push({k:'dismiss',lab:'Not a real conflict',det:'Close it. Nothing changes.'});
+  o.push({k:'ask',lab:'Ask the buyer',det:'Add a question to the list for the buyer. It stays open until they answer.'});
+  return o}
+const state={};
+function card(c,{compact=false,link=false}={}){
+  const r=rule(c.rule);const st=state[c.id]||{};const done=c.done;const opts=options(c);
+  let h=`<article class="card"><h3>${c.title}</h3>
+   <div class="chips"><span class="chip info">Company rule</span>${done?'<span class="chip ok">Resolved</span>':(c.asked?'<span class="chip warn">Asked the buyer</span>':'<span class="chip open">Open</span>')}${compact?`<span style="color:var(--ink-3);font-size:12px">${c.bid}</span>`:''}</div>
+   <h4>Read it in the documents</h4>
+   <div class="sources">
+     <div class="src"><div class="place">${c.src.place}</div><div class="qline"><span class="lvl ${c.src.ours?'ours':''}">${c.src.lvl}</span><span class="qtext">${c.src.words}</span><span class="who">${c.src.who}</span></div><a class="showpage" href="#">Show page</a></div>
+     <div class="src rule"><div class="place">Our company rule · ${r.title}<span class="newtag">New</span></div><div class="qline"><span class="qtext" style="text-decoration:none">${r.text}</span><a href="#" style="font-size:12px;flex:none" data-go-rule="${r.id}">edit rule</a></div>
+       <div class="approver">${r.noexc?'<b>This rule has no exceptions.</b>':`<b>${r.approver}</b> approves an exception to this rule.`}</div></div>
+   </div>`;
+  if(done){
+    h+=`<div class="done">✓ <b>${done.label}</b> · ${done.by} · ${done.at}${done.text?` · “${done.text}”`:''}<button class="btn small" data-reopen="${c.id}">Reopen</button></div>`;
+  }else{
+    h+=`<h4>What to do</h4>${c.asked?`<div class="done" style="background:var(--amber-bg);color:#6b4300"><span><b>Asked the buyer:</b> ${c.asked}</span><button class="btn small" data-reopen="${c.id}">Take it back</button></div>`:''}
+    <div class="qcard"><div class="q">Do we accept this, beyond our company rule?<span class="newtag">New</span></div>`;
+    opts.forEach((o,i)=>{const picked=st.pick===o.k;const dim=st.pick&&!picked;
+      h+=`<button class="qrow" data-pick="${c.id}:${o.k}" ${picked?'data-picked':''} ${dim?'data-dim':''}><span class="num">${i+1}</span><span><span class="lab">${o.lab}${o.isNew?'<span class="newtag">New</span>':''}</span><span class="det">${o.det}</span></span>${picked?'<span class="pk">✓ Picked</span>':''}</button>`;
+      if(picked){
+        if(o.k==='ask') h+=`<div class="qpanel"><input type="text" value="${r.noexc?'Will the Authority accept a continuity plan in place of source code escrow?':'Will the Authority accept terms in line with our standard?'}"><button class="btn small primary" data-send="${c.id}">Send</button></div>`;
+        else if(o.k==='words') h+=`<div class="qpanel"><input type="text" placeholder="Your own answer"><button class="btn small primary" data-send="${c.id}">Send</button></div>`;
+        else h+=`<div class="qpanel"><input type="text" placeholder="A note (optional), e.g. fine for this bid only"><button class="btn small primary" data-send="${c.id}">Answer</button></div>`;
+      }});
+    h+=`</div>${actingAs?'':`<p class="hint">Pick a role under "Acting as" in the header so the answer records who gave it.</p>`}`;
+  }
+  if(link) h+=`<p class="openin"><a href="#" data-open="${c.id}">Open in Conflicts</a></p>`;
+  return h+'</article>';
+}
+function answer(id,note){const c=CONF.find(x=>x.id===id);const st=state[id];const o=options(c).find(x=>x.k===st.pick);
+  if(st.pick==='ask'){c.asked=note||'Question for the buyer';delete state[id];return}
+  c.done={label:o.lab,by:actingAs?`acting as ${actingAs}`:'no role chosen',at:'13 Dec 2026',text:note};delete state[id]}
+document.addEventListener('click',e=>{
+  const p=e.target.closest('[data-pick]');if(p){const[id,k]=p.dataset.pick.split(':');state[id]={pick:state[id]?.pick===k?null:k};renderAll();return}
+  const s=e.target.closest('[data-send]');if(s){answer(s.dataset.send,s.parentElement.querySelector('input').value.trim());renderAll();return}
+  const ro=e.target.closest('[data-reopen]');if(ro){const c=CONF.find(x=>x.id===ro.dataset.reopen);delete c.done;delete c.asked;renderAll();return}
+  const op=e.target.closest('[data-open]');if(op){e.preventDefault();confSel=op.dataset.open;go('conflicts');return}
+  const gr=e.target.closest('[data-go-rule]');if(gr){e.preventDefault();ruleSel=gr.dataset.goRule;go('rules');return}
+});
+
+/* screen 1 */
 let ruleSel='r1';
-const initials=n=>n.split(/\s+/).filter(w=>/^[A-Z]/.test(w)).map(w=>w[0]).join('').slice(0,2)||n.slice(0,2).toUpperCase();
 function approvers(){const m={};RULES.forEach(r=>{if(r.approver&&!r.noexc)m[r.approver]=(m[r.approver]||0)+1});return Object.entries(m).map(([name,n])=>({name,n})).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name))}
 function renderRules(){
   ruleList.innerHTML=RULES.map(r=>`<div class="row ${r.id===ruleSel?'on':''} ${r.on?'':'off'}" data-r="${r.id}"><div class="t">${r.title}</div><div class="m">${r.noexc?'No exceptions':(r.approver?'Approver: '+r.approver:'<span style="color:var(--amber)">Approver not set</span>')}${r.on?'':' · off'}</div></div>`).join('');
-  const r=RULES.find(x=>x.id===ruleSel);
+  const r=rule(ruleSel);const hits=CONF.filter(c=>c.rule===r.id);
   ruleDetail.innerHTML=`
-   <div style="display:flex;align-items:center;gap:10px"><span class="chip rule">Company rule</span><span class="toggle" style="margin-left:auto">Checked on every bid <button class="sw ${r.on?'':'off'}" id="sw" aria-label="On"></button></span></div>
+   <div style="display:flex;align-items:center;gap:10px"><b style="font-size:15px">${r.title}</b><span class="toggle">Checked on every bid <button class="sw ${r.on?'':'off'}" id="sw" aria-label="On"></button></span></div>
    <label class="f">Name</label><input type="text" value="${r.title}">
    <label class="f">The rule, in plain words</label><textarea>${r.text}</textarea>
    <div class="hint">Write it the way you'd tell a new bid manager. The check reads these words; no numbers to fill in.</div>
    <label class="f">Who approves an exception</label>
-   <div class="picker"><div class="box ${r.noexc?'dis':''}" id="apBox">${r.approver&&!r.noexc?`<span class="picked-ap"><span class="avatar">${initials(r.approver)}</span>${r.approver}<button id="apClear" aria-label="Remove">×</button></span>`:''}<input type="text" id="apIn" placeholder="${r.noexc?'Nobody: this rule has no exceptions':(r.approver?'':'Pick a role, or type a new one')}" ${r.noexc||r.approver?'disabled':''}></div><div class="menu" id="apMenu"></div></div>
+   <div class="picker"><div class="box ${r.noexc?'dis':''}" id="apBox">${r.approver&&!r.noexc?`<span class="picked-ap">${r.approver}<button id="apClear" aria-label="Remove">×</button></span>`:''}<input type="text" id="apIn" placeholder="${r.noexc?'Nobody: this rule has no exceptions':(r.approver?'':'Pick a role, or type a new one')}" ${r.noexc||r.approver?'disabled':''}></div><div class="menu" id="apMenu"></div></div>
    <label class="noexc"><input type="checkbox" id="noexc" ${r.noexc?'checked':''}> No exceptions: nobody can approve breaking this rule</label>
-   <div class="hint">A role, not a person, so the rule survives people changing jobs. Roles already used are offered first, so "VP of Sales" and "VP Sales" don't become two approvers.</div>
-   <div class="actions"><button class="btn primary">Save</button><button class="btn">Delete</button><span style="color:var(--ink-3);font-size:12px;margin-left:auto">Edited 12 Dec by Maya</span></div>
-   <div class="used"><h3>Bids where it was broken</h3>${r.hits.length?'<ul style="margin:0;padding-left:18px">'+r.hits.map(h=>`<li>${h}</li>`).join('')+'</ul>':'<div style="color:var(--ink-3);font-size:13px">None yet.</div>'}
-   <p class="hint" style="margin-top:10px">Saving a change does not re-check every bid. Each bid shows "rules changed, check again" until someone does.</p></div>`;
+   <div class="hint">A role, not a person. Roles already used are offered first, so "VP of Sales" and "VP Sales" don't become two approvers.</div>
+   <div class="actions"><button class="btn primary">Save</button><button class="btn">Delete</button><span style="color:var(--ink-3);font-size:12px;margin-left:auto">Edited 12 Dec</span></div>
+   <div style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px"><b>Cards on bids</b><div class="hint" style="margin-top:6px">${hits.length?hits.map(c=>`${c.bid}: ${c.done?c.done.label:(c.asked?'asked the buyer':'open')}`).join('<br>'):'None yet.'}</div></div>`;
   document.getElementById('sw').onclick=()=>{r.on=!r.on;renderRules()};
-  const box=apBox,inp=apIn,menu=apMenu;
-  const show=()=>{const q=inp.value.trim().toLowerCase();const used=approvers();
-    const hits=used.filter(a=>a.name.toLowerCase().includes(q));
-    const exact=used.some(a=>a.name.toLowerCase()===q);
-    menu.innerHTML=(hits.length?'<div class="lbl">Already used</div>'+hits.map(a=>`<div class="mi" data-a="${a.name}"><span class="avatar" style="width:22px;height:22px;font-size:10px">${initials(a.name)}</span>${a.name}<small>${a.n} rule${a.n>1?'s':''}</small></div>`).join(''):'')
-      +(q&&!exact?`${hits.length?'<div class="sep"></div>':''}<div class="mi new" data-a="${inp.value.trim()}">+ Add "${inp.value.trim()}" as a new approver</div>`:'')
-      +(!hits.length&&!q?'<div class="mi" style="color:var(--ink-3)">Type a role</div>':'');
-    menu.classList.add('open');box.classList.add('focus')};
-  inp.onfocus=show;inp.oninput=show;
-  inp.onblur=()=>setTimeout(()=>{menu.classList.remove('open');box.classList.remove('focus')},150);
-  menu.onmousedown=e=>{const m=e.target.closest('[data-a]');if(m){r.approver=m.dataset.a;renderRules()}};
+  const show=()=>{const q=apIn.value.trim().toLowerCase();const used=approvers();const hitsA=used.filter(a=>a.name.toLowerCase().includes(q));const exact=used.some(a=>a.name.toLowerCase()===q);
+    apMenu.innerHTML=(hitsA.length?'<div class="lbl">Already used</div>'+hitsA.map(a=>`<div class="mi" data-a="${a.name}">${a.name}<small>${a.n} rule${a.n>1?'s':''}</small></div>`).join(''):'')+(q&&!exact?`<div class="mi new" data-a="${apIn.value.trim()}">+ Add "${apIn.value.trim()}" as a new approver</div>`:'');
+    apMenu.classList.add('open');apBox.classList.add('focus')};
+  apIn.onfocus=show;apIn.oninput=show;
+  apIn.onblur=()=>setTimeout(()=>{apMenu.classList.remove('open');apBox.classList.remove('focus')},150);
+  apMenu.onmousedown=e=>{const m=e.target.closest('[data-a]');if(m){r.approver=m.dataset.a;renderRules()}};
   const clr=document.getElementById('apClear');if(clr)clr.onclick=()=>{r.approver='';renderRules();setTimeout(()=>apIn.focus(),0)};
   noexc.onchange=()=>{r.noexc=noexc.checked;renderRules()};
 }
 ruleList.onclick=e=>{const el=e.target.closest('[data-r]');if(el){ruleSel=el.dataset.r;renderRules()}};
-addRule.onclick=()=>{RULES.push({id:'r'+(RULES.length+1),title:'New rule',text:'',approver:'',noexc:false,on:true,hits:[]});ruleSel=RULES.at(-1).id;renderRules()};
+addRule.onclick=()=>{RULES.push({id:'r'+(RULES.length+1),title:'New rule',text:'',approver:'',on:true});ruleSel=RULES.at(-1).id;renderRules()};
+function renderHomeChat(){
+  if(!actingAs){homeChat.innerHTML='<div class="msg bot"><div class="bubble"><p>Pick a role under <b>Acting as</b> in the header and I\'ll show the exceptions waiting for you.</p></div></div>';return}
+  const mine=CONF.filter(c=>{const r=rule(c.rule);return !r.noexc&&r.approver===actingAs&&!c.done});const nb=new Set(mine.map(c=>c.bid)).size;
+  homeChat.innerHTML=`<div class="msg me"><div class="bubble">What do I need to approve?</div></div>
+   <div class="msg bot"><div class="bubble"><p>${mine.length?`<b>You have ${mine.length} exception${mine.length>1?'s':''} to approve</b> as ${actingAs}, across ${nb} bid${nb>1?'s':''}. These are the same cards as on each bid's Conflicts page:`:`Nothing is waiting for the ${actingAs}.`}</p></div></div>`
+   +mine.map(c=>card(c,{compact:true,link:true})).join('');
+}
 
-const CONF=[
- {id:'c1',name:'Price validity',state:'open',from:'RFP',title:'The RFP asks prices valid for 120 days; our rule is 90',
-  buyer:{who:'RFP',where:'§4.6, p.18',words:'Proposals and all prices quoted shall remain firm and valid for one hundred twenty (120) days after the proposal due date.'},
-  rule:'Prices are valid for 90 days from the submission date.',approver:'VP of Sales',initials:'VS'},
- {id:'c2',name:'Liability cap',state:'open',from:'RFP',title:'The RFP asks unlimited liability for data breaches; our cap is the contract value',
-  buyer:{who:'RFP',where:'Appendix C, §11.2, p.63',words:'The Contractor\'s liability for any breach of the data protection obligations shall not be limited.'},
-  rule:'Our total liability is capped at the contract value. Never unlimited liability, for any cause.',approver:'Legal Director',initials:'LD'},
- {id:'c3',name:'Discounts',state:'open',from:'Our deal notes',title:'Our deal notes plan an 18% discount; the rule allows 15%',
-  buyer:{who:'Deal notes',where:'Capture meeting, 3 Dec',words:'Agreed with Sam we go in at 18% off list to beat the incumbent on price.',ours:true},
-  rule:'Discounts over 15% off list price need approval.',approver:'Sales Director',initials:'SD'},
- {id:'c4',name:'Travel',state:'approved',from:'RFP',title:'The RFP asks a fixed price including travel; our rule charges travel at cost',
-  buyer:{who:'RFP',where:'Pricing form, p.71',words:'The fixed fee shall be inclusive of all travel, lodging and incidental expenses.'},
-  rule:'Travel and expenses are charged at cost, not included in a fixed price.',approver:'VP of Sales',initials:'VS',record:'Approved by VP of Sales · Maya Fernandes · 11 Dec · "Fine for this one, travel is light: two site visits."'},
-];
+/* screen 2 */
 let confSel='c1';
 function renderConf(){
-  confList.innerHTML=CONF.map(c=>`<div class="row ${c.id===confSel?'on':''}" data-c="${c.id}"><div class="t">${c.title}</div><div class="m">Company rule · ${c.name} · ${c.state==='open'?'<span style="color:var(--amber)">needs '+c.approver+'</span>':'<span style="color:var(--good)">approved</span>'}</div></div>`).join('');
-  const c=CONF.find(x=>x.id===confSel);
-  const done=c.state!=='open';
-  confDetail.innerHTML=`
-   <div style="display:flex;gap:8px;align-items:center"><span class="chip rule">Company rule · ${c.name}</span>${done?'<span class="chip good">Approved</span>':'<span class="chip amber">Needs approval</span>'}</div>
-   <h2>${c.title}</h2>
-   <p class="lead">${c.buyer.ours?'A plan in our own notes':'The buyer\'s terms'} go beyond what the company allows without approval.</p>
-   <div class="src ${c.buyer.ours?'ours':''}"><div class="who">${c.buyer.ours?'Our deal notes':'The buyer'}<small>${c.buyer.where}</small></div><div><q>${c.buyer.words}</q><a class="cite" href="#">open</a></div></div>
-   <div class="src ours"><div class="who">Our company rule<small>${c.name}</small></div><div><q>${c.rule}</q><a class="cite" href="#">edit rule</a></div></div>
-   <div class="approver"><div class="avatar">${c.initials}</div><div><b>${c.approver}</b> approves an exception to this rule</div></div>
-   ${done?`<div class="record show">✓ ${c.record}</div><details><summary>Change the answer</summary><p>Reopen the card to pick another answer. The approval stays in the change log.</p></details>`:`
-   <div class="choices" id="choices">
-     <button class="choice" data-k="ok"><span class="dot"></span><div><b>Approved by ${c.approver}</b><span>We go ahead with the buyer's terms. Records who approved and when; no fact changes.</span></div></button>
-     <div class="extra"><input type="text" placeholder="Who approved (name)"><input type="text" placeholder="Note (optional), e.g. why it's fine here"><div><button class="btn small primary" id="save">Save answer</button></div></div>
-     <button class="choice" data-k="decl"><span class="dot"></span><div><b>Declined by ${c.approver}: follow our rule</b><span>We answer with our own terms (e.g. 90 days) and flag it in the response. Records who declined and when.</span></div></button>
-     <div class="extra"><input type="text" placeholder="Who declined (name)"><div><button class="btn small primary">Save answer</button></div></div>
-     <button class="choice" data-k="ask"><span class="dot"></span><div><b>Ask the buyer</b><span>Adds a clarification question (e.g. "Will you accept 90 days?"). The card stays open.</span></div></button>
-     <div class="extra"><textarea>${c.name==='Price validity'?'Will the Authority accept prices valid for 90 days from submission?':'Draft question…'}</textarea><div><button class="btn small primary">Add to questions</button></div></div>
-     <button class="choice" data-k="no"><span class="dot"></span><div><b>It does not break the rule</b><span>The check was wrong. Closes the card and it won't be raised again for these words.</span></div></button>
-     <div class="extra"><input type="text" placeholder="Why (optional)"><div><button class="btn small primary">Save answer</button></div></div>
-   </div>
-   <div class="record" id="rec"></div>`}
-   <details><summary>How this was found</summary><p>The company rules were checked against this bid's terms and our notes once its documents were read (13 Dec, 1 check). The check reads plain words, so it can miss a broken rule or raise one that isn't; say so with "It does not break the rule".</p></details>`;
-  if(!done){
-    choices.onclick=e=>{const b=e.target.closest('.choice');if(!b)return;choices.querySelectorAll('.choice').forEach(x=>x.classList.toggle('picked',x===b))};
-    document.getElementById('save').onclick=()=>{c.state='approved';const who=choices.querySelector('input').value||'You';c.record=`Approved by ${c.approver} · ${who} · 13 Dec`;renderConf()};
-  }
+  const here=CONF.filter(c=>c.bid===T);
+  confList.innerHTML=here.map(c=>`<div class="ci ${c.id===confSel?'on':''}" data-ci="${c.id}"><div class="t">${c.title}</div><div class="m">Company rule · ${c.done?'resolved':(c.asked?'asked the buyer':'open')}</div></div>`).join('');
+  const c=here.find(x=>x.id===confSel)||here[0];
+  confDetail.innerHTML=card(c);
 }
-confList.onclick=e=>{const el=e.target.closest('[data-c]');if(el){confSel=el.dataset.c;renderConf()}};
+confList.onclick=e=>{const el=e.target.closest('[data-ci]');if(el){confSel=el.dataset.ci;renderConf()}};
 
-document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
-  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===b.dataset.go));};
-document.querySelectorAll('.asst,.dockhead .x').forEach(b=>b.onclick=()=>{const sec=b.closest('section');const d=sec.querySelector('.dock');const a=sec.querySelector('.asst');const hide=!d.classList.contains('hidden');d.classList.toggle('hidden',hide);a.classList.toggle('on',!hide);a.textContent=hide?'💬 Assistant':'💬 Hide assistant'});
-renderRules();renderConf();
-const APPR={'VP of Sales':[
- {id:'a1',bid:'Regional transit fare system',rule:'Price validity',ttl:'The RFP asks prices valid for 120 days; our rule is 90',words:'Proposals and all prices quoted shall remain firm and valid for one hundred twenty (120) days…',from:'RFP §4.6, p.18',due:'due 9 Jan'},
- {id:'a2',bid:'Harbour authority CRM',rule:'Travel',ttl:'A fixed price including travel; our rule charges travel at cost',words:'The fixed fee shall be inclusive of all travel and subsistence expenses.',from:'RFP pricing schedule, p.44',due:'due 22 Jan'}],
- 'CFO':[],'Legal Director':[{id:'a3',bid:'Regional transit fare system',rule:'Liability cap',ttl:'Unlimited liability for data breaches; our cap is the contract value',words:'The Contractor\'s liability for any breach of the data protection obligations shall not be limited.',from:'Appendix C §11.2, p.63',due:'due 9 Jan'}],
- 'Sales Director':[{id:'a4',bid:'Regional transit fare system',rule:'Discounts',ttl:'Our deal notes plan an 18% discount; the rule allows 15%',words:'Agreed with Sam we go in at 18% off list to beat the incumbent on price.',from:'Deal notes, 3 Dec',due:'due 9 Jan'}],
- 'Head of Risk':[],'Board':[]};
-const decided={};
-function renderAppr(){
-  const role=actAs.value;
-  if(!role){apprBody.innerHTML='<div class="msg bot"><div class="bubble"><p>Choose the role you are acting as above, and I\'ll show the exceptions waiting for you.</p></div></div>';return}
-  const list=APPR[role]||[];const open=list.filter(x=>!decided[x.id]);
-  let h=`<div class="msg bot"><div class="bubble"><p>${open.length?`<b>You have ${open.length} exception${open.length>1?'s':''} to approve</b> as ${role}.`:`Nothing is waiting for the ${role}.`}</p>`;
-  h+=list.map(x=>`<div class="appr"><div class="bidn">${x.bid} · ${x.due}</div><div class="ttl">${x.rule}: ${x.ttl}</div><q>${x.words}</q><div style="font-size:11px;color:var(--ink-3)">${x.from}</div>`+
-     (decided[x.id]?`<div class="done">✓ ${decided[x.id]}</div>`:
-     `<input type="text" placeholder="Note (optional), e.g. fine for this bid only" data-n="${x.id}"><div class="row2"><button class="btn small primary" data-ok="${x.id}">Approve</button><button class="btn small" data-ask="${x.id}">Ask the buyer</button><button class="btn small" data-no="${x.id}">Decline</button><a class="cite" href="#" style="align-self:center">Open card</a></div>`)+`</div>`).join('');
-  h+='</div></div>';
-  if(Object.keys(decided).length) h+='<div class="msg bot"><div class="bubble"><p>Each answer is saved on the bid\'s card and in its change log as "via assistant, acting as '+role+'".</p></div></div>';
-  apprBody.innerHTML=h;
-}
-actAs.onchange=renderAppr;
-apprBody.onclick=e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.ok||b.dataset.ask||b.dataset.no;if(!id)return;
-  const note=(apprBody.querySelector(`[data-n="${id}"]`)||{}).value;const role=actAs.value;
-  decided[id]=b.dataset.ok?`Approved by ${role} · via assistant · 13 Dec${note?` · "${note}"`:''}`:b.dataset.ask?'Question for the buyer added; the card stays open':`Declined by ${role}: the bid must follow the rule`;
-  renderAppr()};
-renderAppr();
+/* screen 3 */
+let deckAt=0;
+function renderDeck(){const open=CONF.filter(c=>c.bid===T&&!c.done);deckHead.textContent=`Needs your answer (${open.length})`;
+  if(!open.length){deckCard.innerHTML='<p>Nothing needs your answer.</p>';dots.innerHTML='';return}
+  deckAt=Math.min(deckAt,open.length-1);
+  dots.innerHTML=open.map((_,i)=>`<i class="${i===deckAt?'on':''}"></i>`).join('')+`<span>${deckAt+1} of ${open.length}</span>`;
+  deckCard.innerHTML=card(open[deckAt],{link:true});}
+deckSkip.onclick=()=>{const n=CONF.filter(c=>c.bid===T&&!c.done).length;deckAt=(deckAt+1)%Math.max(n,1);renderDeck()};
+deckBack.onclick=()=>{deckAt=Math.max(0,deckAt-1);renderDeck()};
 
+/* shell */
+function renderActing(){document.querySelectorAll('.actAs').forEach(s=>{s.innerHTML=['<option value="">No role</option>',...roles().map(r=>`<option>${r}</option>`)].join('');s.value=actingAs})}
+document.addEventListener('change',e=>{if(e.target.classList.contains('actAs')){actingAs=e.target.value;renderAll()}});
+function renderAll(){renderActing();renderRules();renderHomeChat();renderConf();renderDeck()}
+function go(id){document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.go===id));document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));renderAll()}
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.go)};
+document.querySelectorAll('.asst,.dockhead .x').forEach(b=>b.addEventListener('click',()=>{const sec=b.closest('section');const d=sec.querySelector('.dock');const a=sec.querySelector('.asst');const hide=!d.classList.contains('hidden');d.classList.toggle('hidden',hide);a.classList.toggle('on',!hide);a.textContent=hide?'💬 Assistant':'💬 Hide assistant'}));
+renderAll();
 </script>
 </body>
 </html>

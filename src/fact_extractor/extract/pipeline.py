@@ -176,6 +176,23 @@ def prompt_hashes(pb: Playbook, job: Job) -> dict[str, str]:
     return out
 
 
+def check_spec(cfg: Config) -> CallSpec:
+    """The CHECK call: one, over the whole document, never chunked."""
+    return CallSpec("CHECK", "check", CHECK_TASK, cfg.check_max_output_tokens, effort="medium")
+
+
+def executor(doc: Tagged, pb: Playbook, client: LLMClient, *, job: Job) -> Executor:
+    """The executor of a document's calls: the system prompt and the tagged document are their one cached prefix."""
+    system = pb.system()
+    return Executor(client, job.cfg, system=system, document=doc.text, cache_key=_cache_key(system, doc), model=job.model, log=job.log)
+
+
+async def ask_check(doc: Tagged, pb: Playbook, client: LLMClient, *, job: Job) -> tuple[CallResult, list[CheckLine]]:
+    """Only the CHECK call, sent as `extract` sends it, and its answer read."""
+    result = await executor(doc, pb, client, job=job).run(check_spec(job.cfg))
+    return result, parse_check(result.text, doc.anchors)
+
+
 def _plan(doc: Tagged, pb: Playbook, job: Job) -> _Plan:
     cfg = job.cfg
     only = job.carry.only if job.carry else None
@@ -188,7 +205,7 @@ def _plan(doc: Tagged, pb: Playbook, job: Job) -> _Plan:
     check = cfg.check and "CHECK" in pb.calls
     cross = cfg.xref and "XREF" in pb.calls
     if check:
-        specs.append(CallSpec("CHECK", "check", CHECK_TASK, cfg.check_max_output_tokens, effort="medium"))
+        specs.append(check_spec(cfg))
     if cross:
         specs.append(CallSpec("XREF", "xref", xref.TASK, cfg.xref_max_output_tokens, effort="medium"))
     return _Plan(specs, wanted, state_parts, check, cross)
@@ -332,9 +349,7 @@ async def extract(doc: Tagged, pb: Playbook, client: LLMClient, *, job: Job) -> 
     """One document through one playbook: the facts, the labels of every unit, and the report."""
     t0 = time.monotonic()
     run_id = job.run_id or _new_run_id()
-    system = pb.system()
-    ex = Executor(client, job.cfg, system=system, document=doc.text, cache_key=_cache_key(system, doc),
-                  model=job.model, log=job.log)
+    ex = executor(doc, pb, client, job=job)
     plan = _plan(doc, pb, job)
     results = await ex.run_round(plan.specs)
     answers = _answers(plan, results, doc, pb=pb, job=job)
