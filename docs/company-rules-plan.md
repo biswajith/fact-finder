@@ -43,7 +43,7 @@ broken: prices valid 90 days (RFP asks 120). Needs approval: VP of Sales.*
 Other sessions settled how every conflict is answered (DECISIONS 7.38, 14.19, 9.54). The company rule reuses that
 instead of a card of its own:
 
-- **One card, `ConflictAsk`,** as on the Conflicts page, in the chat and in the Overview's "Needs your answer" strip.
+- **One card, `ConflictAsk`,** as on the Conflicts page and in the chat (the Overview's "Needs your answer" strip only counts and links to the Conflicts page).
   The company rule adds only a row "Our company rule" (its words, an edit link) and the approver line.
 - **The question** is written by code from the origin, like the others.
 - **"It does not break the rule" is the existing "Not a real conflict"** answer, not a new option.

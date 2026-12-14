@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Conflict } from '../api/types';
-import { answerIndexes, answerOf, askIndex, askedOpen, namedByPlace, rowMeta, answerState, askedTag, cardsActive, cardsText, clashBetween, continueMessage, filterConflicts, isOpen, keepPolling, leadOf, needsAnswer, openCount, originCounts, originLabel, pickShown, readGroups, readPlaces, runActive, runProblem, runText, sameWords, talkChoice, talkMessage, togglePick, wouldClash } from './conflictsView';
+import { answerIndexes, answerOf, askIndex, askedOpen, namedByPlace, rowMeta, answerState, askedTag, cardsActive, cardsText, clashBetween, continueMessage, filterConflicts, isOpen, keepPolling, leadOf, needsAnswer, needsAnswerBuyerLine, openCount, originCounts, originLabel, pickShown, readGroups, readPlaces, runActive, runProblem, runText, sameWords, talkChoice, talkMessage, togglePick, wouldClash } from './conflictsView';
 import { answeredBy, approverLine, chipLabel } from './conflictsView';
 
 const c = (origin: string, status: string): Conflict => ({ id: `${origin}${status}`, origin, status, kind: '', title: '', fact_ids: [], options: [] }) as unknown as Conflict;
@@ -180,6 +180,12 @@ describe('the Overview strip', () => {
     expect(got.map((x) => x.id)).toEqual(['asked', 'keyopen']);
     expect(askedTag(got[0])).toBe('Asked the buyer');
     expect(needsAnswer([c('check', 'resolved')])).toEqual([]);
+  });
+  it('says how many are asked of the buyer, and nothing when none is', () => {
+    const asked = (id: string) => ({ ...c(id, 'open'), asked: { option: null, label: 'Ask the buyer', text: '', at: '' } }) as unknown as Conflict;
+    expect(needsAnswerBuyerLine([c('a', 'open')])).toBe('');
+    expect(needsAnswerBuyerLine([asked('a'), c('b', 'open')])).toBe('1 of them is asked of the buyer.');
+    expect(needsAnswerBuyerLine([asked('a'), asked('b')])).toBe('2 of them are asked of the buyer.');
   });
 });
 

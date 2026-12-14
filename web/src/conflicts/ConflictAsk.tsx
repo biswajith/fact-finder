@@ -12,12 +12,11 @@ import { pageChoices } from '../lib/factsView';
 import { Chip, StatusChip } from '../ui/Chip';
 import { InlineError } from '../ui/InlineError';
 import { QuestionCard, type QuestionLine } from '../ui/QuestionCard';
-import type { DeckApi } from '../ui/QuestionDeck';
 import { useAnswerRows } from './answerRows';
 import { ConflictRun } from './ConflictRun';
 import styles from './ConflictAsk.module.css';
 
-interface Props { bid: string; c: Conflict; labels: Map<number, string>; link?: boolean; deck?: DeckApi }
+interface Props { bid: string; c: Conflict; labels: Map<number, string>; link?: boolean }
 
 /** "Show page": the cited page of a source as an image under its row, on request. Only for a source with a page in a document that has a PDF. */
 function PageToggle({ bid, s, labels }: { bid: string; s: Conflict['sources'][number]; labels: Map<number, string> }) {
@@ -148,15 +147,15 @@ function Asked({ bid, c }: { bid: string; c: Conflict }) {
 }
 
 /** The open conflict as a question card: its own answers that mean something, several together where they can stand together, "Settle it in your
- *  words", "Not a real conflict", and "Ask the buyer". Inside a deck, answering marks the card done and moves on. */
-function AnswerCard({ bid, c, deck }: { bid: string; c: Conflict; deck?: DeckApi }) {
-  const rows = useAnswerRows(bid, c, deck);
+ *  words", "Not a real conflict", and "Ask the buyer". */
+function AnswerCard({ bid, c }: { bid: string; c: Conflict }) {
+  const rows = useAnswerRows(bid, c);
   return (
     <section className={styles.todo} aria-label="What to do">
       <h4 className={styles.sub}>What to do</h4>
       <Asked bid={bid} c={c} />
       <QuestionCard question={todoQuestion(c)} questionShown about={aboutLines(c)} options={rows.options} panels={rows.panels}
-        live={rows.live} picked={deck?.picked ?? null} onPick={rows.onPick} />
+        live={rows.live} onPick={rows.onPick} />
       {rows.error && <InlineError title="The answer was not saved" error={rows.error} />}
     </section>
   );
@@ -188,9 +187,9 @@ function Resolved({ bid, c }: { bid: string; c: Conflict }) {
   );
 }
 
-/** A conflict as something to act on: its title, every place it is stated (open, each with its page on request), what to do about it (inside a
- *  deck, `deck` moves it on), and how it was settled once it is. */
-export function ConflictAsk({ bid, c, labels, link = false, deck }: Props) {
+/** A conflict as something to act on: its title, every place it is stated (open, each with its page on request), what to do about it,
+ *  and how it was settled once it is. */
+export function ConflictAsk({ bid, c, labels, link = false }: Props) {
   const open = isOpen(c);
   return (
     <article className={styles.card} id={c.id} aria-label={c.title}>
@@ -199,7 +198,7 @@ export function ConflictAsk({ bid, c, labels, link = false, deck }: Props) {
       {!open && <p className={styles.reason}>{leadOf(c)}</p>}
       <Places bid={bid} c={c} labels={labels} />
       {c.rule && <RuleRow rule={c.rule} />}
-      {open && <AnswerCard bid={bid} c={c} deck={deck} />}
+      {open && <AnswerCard bid={bid} c={c} />}
       {!open && <Resolved bid={bid} c={c} />}
       {link && <p className={styles.open}><Link to={`/bids/${bid}/conflicts?id=${encodeURIComponent(c.id)}`}>Open in Conflicts</Link></p>}
     </article>

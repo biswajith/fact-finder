@@ -1,6 +1,6 @@
 // What can be done about an open conflict, as the rows of a question card and the panels under them: the conflict's own answers that mean
 // something ("Keep ours"), several answers together, "Settle it in your words", "Not a real conflict", and "Ask the buyer". The Conflicts
-// card, the Overview deck, the chat and the outline's "Needs you" all draw these rows.
+// card, the chat and the outline's "Needs you" all draw these rows.
 import { useState, type ReactNode } from 'react';
 import { Button, Switch, TextArea, TextField } from '@adobe/react-spectrum';
 import { useAnswer } from '../api/conflictQueries';

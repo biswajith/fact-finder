@@ -1,7 +1,7 @@
 import { type APIRequestContext, type Locator, type Page, expect, test } from '@playwright/test';
 
 // A conflict is acted on through its card: its own answers that mean something (such as "Keep the RFP fact"), "Settle it in your
-// words", "Not a real conflict" and "Ask the buyer", on the Conflicts page and in the Overview's "Needs your answer" deck. The tests
+// words", "Not a real conflict" and "Ask the buyer", on the Conflicts page. The Overview's "Needs your answer" strip only counts them and links there. The tests
 // that answer for real pick a conflict whose first answer changes nothing (it starts no agent run) and take the answer back
 // afterwards, so Durham is left as it was. Own words would start the agent, so that test only reads what the page sends.
 
@@ -105,44 +105,34 @@ test('in "Give several answers together" a pair that clashes says why and cannot
   await expect(other.getByRole('button', { name: 'Answer', exact: true })).toBeDisabled();
 });
 
-async function openDeck(page: Page): Promise<Locator> {
-  await page.goto('/bids/durham');
-  return page.getByRole('region', { name: 'Needs your answer' });
-}
+const strip = (page: Page): Locator => page.getByRole('region', { name: 'Needs your answer' });
 
-test('the Overview asks the open conflicts one card at a time: "1 of N", Skip moves on, and closing one as not a real conflict takes it off the list', async ({ page, request }) => {
+test('the Overview shows how many conflicts are open and a link to the Conflicts page, not the cards; closing one lowers the count', async ({ page, request }) => {
   const open = await openConflicts(request);
   const first = open[0];
+  await page.goto('/bids/durham');
+  await expect(strip(page).getByRole('heading', { name: `Needs your answer (${open.length})` })).toBeVisible();
+  await expect(strip(page).getByRole('article')).toHaveCount(0);
+  await strip(page).getByRole('link', { name: 'Answer them on the Conflicts page' }).click();
+  await expect(page).toHaveURL(/\/bids\/durham\/conflicts$/);
+  await expect(page.getByRole('navigation', { name: 'Conflicts' }).getByRole('listitem')).toHaveCount(open.length);
   answered = first.id;
-  const deck = await openDeck(page);
-  await expect(deck.getByRole('heading', { name: `Needs your answer (${open.length})` })).toBeVisible();
-  await expect(deck.getByText(`1 of ${open.length}`)).toBeVisible();
-  await expect(deck.getByRole('article', { name: first.title })).toBeVisible();
-  await deck.getByRole('button', { name: 'Skip' }).click();
-  await expect(deck.getByText(`2 of ${open.length}`)).toBeVisible();
-  await expect(deck.getByRole('article', { name: first.title })).toHaveCount(0);
-  await deck.getByRole('button', { name: 'Back' }).click();
-  await expect(deck.getByText(`1 of ${open.length}`)).toBeVisible();
-  const card = deck.getByRole('article', { name: first.title });
-  await card.getByRole('button', { name: 'Not a real conflict' }).click();
-  await card.getByRole('button', { name: 'Close it' }).click();
-  await expect(deck.getByRole('heading', { name: `Needs your answer (${open.length - 1})` })).toBeVisible();
-  await expect(deck.getByText(`1 of ${open.length - 1}`)).toBeVisible();
-  await expect(deck.getByRole('article', { name: first.title })).toHaveCount(0);
+  const res = await request.post(`/api/bids/durham/conflicts/${encodeURIComponent(first.id)}/answer`, { data: { options: [], text: null, dismissed: true } });
+  expect(res.ok(), 'closing the conflict').toBeTruthy();
+  await page.goto('/bids/durham');
+  await expect(strip(page).getByRole('heading', { name: `Needs your answer (${open.length - 1})` })).toBeVisible();
 });
 
-test('a conflict asked of the buyer stays in the Overview deck with its tag', async ({ page, request }) => {
+test('the Overview strip says how many open conflicts are asked of the buyer', async ({ page, request }) => {
   const first = (await openConflicts(request))[0];
   await page.route('**/api/bids/durham/conflicts', async (route) => {
     const list = (await (await route.fetch()).json()) as (Conflict & { asked?: unknown })[];
     const asked = list.map((x) => (x.id === first.id ? { ...x, asked: { label: 'Ask the buyer', text: 'Which date is right?', at: '2026-12-01T10:00:00Z' } } : x));
     await route.fulfill({ json: asked });
   });
-  const deck = await openDeck(page);
-  const card = deck.getByRole('article', { name: first.title });
-  await expect(card.getByText('Asked the buyer', { exact: true })).toBeVisible();
-  await expect(card.getByText('Asked the buyer: Which date is right?')).toBeVisible();
-  await expect(card.getByRole('group', { name: questionOf(first) }).getByRole('button', { name: 'Ask the buyer' })).toHaveCount(0);
+  await page.goto('/bids/durham');
+  await expect(strip(page).getByText('1 of them is asked of the buyer.')).toBeVisible();
+  await expect(strip(page).getByRole('link', { name: 'Answer them on the Conflicts page' })).toBeVisible();
 });
 
 interface Source { fact_id: string; text: string; doc_label: string; page: string | null }

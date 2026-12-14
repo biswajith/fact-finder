@@ -112,14 +112,13 @@ test('the origin filter "Company rule" lists only these conflicts', async ({ pag
   await expect(rows).toHaveText(some.map((x) => new RegExp(`${x.title}.*Company rule · open`)));
 });
 
-test('an open company-rule conflict is on the Overview\'s "Needs your answer" strip', async ({ page, request }) => {
+test('an open company-rule conflict is counted on the Overview\'s "Needs your answer" strip, which links to the Conflicts page', async ({ page, request }) => {
   await checkedBid(request);
   const open = (await conflictsOf(request)).filter((x) => x.status === 'open');
-  const at = open.findIndex((x) => x.title === TITLE);
   await page.goto(`/bids/${BID}`);
-  const deck = page.getByRole('region', { name: 'Needs your answer' });
-  await expect(deck.getByRole('heading', { name: `Needs your answer (${open.length})` })).toBeVisible();
-  for (let i = 0; i < at; i++) await deck.getByRole('button', { name: 'Skip' }).click();
-  await expect(deck.getByText(`${at + 1} of ${open.length}`)).toBeVisible();
-  await expect(deck.getByRole('article', { name: TITLE }).getByRole('region', { name: 'Our company rule' })).toContainText(WORDS);
+  const strip = page.getByRole('region', { name: 'Needs your answer' });
+  await expect(strip.getByRole('heading', { name: `Needs your answer (${open.length})` })).toBeVisible();
+  await strip.getByRole('link', { name: 'Answer them on the Conflicts page' }).click();
+  await expect(page).toHaveURL(`/bids/${BID}/conflicts`);
+  await expect(page.getByRole('navigation', { name: 'Conflicts' }).getByRole('listitem').filter({ hasText: TITLE })).toHaveCount(1);
 });

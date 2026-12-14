@@ -230,6 +230,13 @@ export const needsAnswer = (list: Conflict[]): Conflict[] => filterConflicts(lis
 /** The strip's heading: how many need an answer. */
 export const needsAnswerHeading = (n: number): string => `Needs your answer (${n})`;
 
+/** The line before the strip's link: how many of the open conflicts are asked of the buyer ('' when none is). */
+export const needsAnswerBuyerLine = (list: Pick<Conflict, 'asked' | 'status'>[]): string => {
+  const n = askedOpen(list);
+  if (n === 0) return '';
+  return n === 1 ? '1 of them is asked of the buyer.' : `${n} of them are asked of the buyer.`;
+};
+
 const plain = (t: string): string => t.toLowerCase().replace(/\s+/g, '').replace(/[.,;:!?]+$/, '');
 
 /** Whether two texts say the same words: compared ignoring case, spaces and trailing punctuation. */
