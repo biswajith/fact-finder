@@ -5,8 +5,9 @@ terms (facts of levels 1 and 2 whose category, or `also`, is C, G, X, R or S) an
 category). The call names, per statement, the rules it breaks; the answer is closed (statement and rule numbers). Every call
 holds all the rules; the statements go in batches of at most `BATCH`, since a bid can hold hundreds of buyer terms.
 
-The answer is stored (`answers/policy.json`) with the rules it was given for (id and words), the statements, and the
-`prompt` wording, and asked for again when any of them changes. A batch that failed keeps what the stored answer said about
+A line of the answer is one commitment and one rule it breaks: the statements that state it, the rule, what the statements
+ask of us and what we could offer within the rule. The answer is stored (`answers/policy.json`) with the rules it was given
+for (id and words), the statements, and the `prompt` wording, and asked for again when any of them changes. A batch that failed keeps what the stored answer said about
 its statements and leaves the stored rules, statements and wording as they were, so the next run asks again. With no client
 nothing is asked and the stored answer stays; with no rule on or no statement there is nothing to ask. This module does
 not make conflicts of the answer (`conflicts` does, for the build).
@@ -16,13 +17,13 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 from ..company.rules import Rule
-from ..domain.ids import prompt_hash
+from ..domain.ids import conflict_id, prompt_hash
 from ..domain import words
 from ..domain.facts import Conflict, ConflictOption
-from ..domain.records import Rec, is_example, is_q, is_replaced, number, rec_list, strs, text
+from ..domain.records import Rec, as_list, is_example, is_q, is_replaced, number, rec_list, strs, text
 from ..domain.types import Json
 from ..extract import CallSpec, Config, Executor
 from ..llm import LLMClient
@@ -32,13 +33,14 @@ from .breaches import _source
 from .conflicts import ASK_LABEL, document_conflict, option
 
 BATCH = 150  # statements in one call
-POLICY_MAX_OUTPUT_TOKENS = 3000
+POLICY_MAX_OUTPUT_TOKENS = 5000
 POLICY_EFFORT = "medium"  # a missed breach means an unapproved exception; the calls are few per bid
 BUYER_CODES = frozenset("CGXRS")
 
 POLICY_SYSTEM = load("fact_extractor.bid", "prompts/policy-system.md")
 
-_LINE = re.compile(r"^\s*S(\d+)\s*\|\s*(C\d+(?:\s*,\s*C\d+)*)\s*$", re.M)
+_LINE = re.compile(r"^\s*(S\d+(?:\s*,\s*S\d+)*)\s*\|\s*C(\d+)\s*\|([^|\n]*)\|([^|\n]*)$", re.M)
+WORDS = 80  # the longest `asks` or `within` kept; the prompt asks for 8 words
 
 
 def _current(f: Rec) -> bool:
@@ -78,17 +80,32 @@ def policy_prompt() -> str:
     return prompt_hash(POLICY_SYSTEM, policy_task([rule], [buyer, ours]))
 
 
-def parse_breaks(answer: str, statement_count: int, rule_count: int) -> list[tuple[int, list[int]]]:
-    """(statement number, rule numbers) per answer line, 1-based; numbers out of range are dropped, as is a statement named twice."""
-    out: dict[int, list[int]] = {}
+@dataclass(frozen=True)
+class Line:
+    """One line of the answer: the statements (1-based, ascending), the rule, what they ask of us, what we could offer."""
+    statements: tuple[int, ...]
+    rule: int
+    asks: str
+    within: str
+
+
+def _words(s: str) -> str:
+    return clip(s, WORDS)
+
+
+def parse_breaks(answer: str, statement_count: int, rule_count: int) -> list[Line]:
+    """The lines of an answer. Numbers out of range are dropped, and a line left with no statement or no rule, or with `asks` or
+    `within` empty, with it. A statement can be in several lines only for different rules: for the same rule the first line keeps it."""
+    seen: set[tuple[int, int]] = set()
+    out: list[Line] = []
     for m in _LINE.finditer(answer):
-        s = int(m.group(1))
-        if not 1 <= s <= statement_count or s in out:
-            continue
-        kept = list(dict.fromkeys(r for r in (int(c.strip()[1:]) for c in m.group(2).split(",")) if 1 <= r <= rule_count))
-        if kept:
-            out[s] = kept
-    return sorted(out.items())
+        rule, asks, within = int(m.group(2)), _words(m.group(3)), _words(m.group(4))
+        numbers = sorted({int(n.strip()[1:]) for n in m.group(1).split(",")})
+        kept = tuple(n for n in numbers if 1 <= n <= statement_count and (n, rule) not in seen)
+        if kept and 1 <= rule <= rule_count and asks and within:
+            seen.update((n, rule) for n in kept)
+            out.append(Line(kept, rule, asks, within))
+    return out
 
 
 def _rule_keys(rules: Sequence[Rule]) -> list[Json]:
@@ -119,8 +136,8 @@ def _nothing_to_ask(old: Rec, *, keys: list[Json], ids: list[Json], askable: boo
 
 async def check_policy(facts: Sequence[Rec], rules: Sequence[Rule], client: LLMClient | None, *,
                        stored: Mapping[str, Json] | None = None, cfg: Config | None = None) -> Rec:
-    """What `policy.json` holds: `{"rules": [{"id", "words"}], "statements": [ids], "breaks": [{"fact", "rules": [rule ids]}],
-    "asked", "calls", "prompt"}`. Not asked again when the rules on, the statements and the wording are those the stored
+    """What `policy.json` holds: `{"rules": [{"id", "words"}], "statements": [ids], "breaks": [{"facts": [fact ids], "rule": rule id,
+    "asks", "within"}], "asked", "calls", "prompt"}`: one break for each commitment and rule it breaks. Not asked again when the rules on, the statements and the wording are those the stored
     answer was given for; with no rule on or no statement there is nothing to ask; a failed batch keeps the stored answer
     for its statements (and the rest as stored, so the next run asks again); no client asks nothing."""
     on, stmts = rules_on(rules), statements(facts)
@@ -135,59 +152,123 @@ async def check_policy(facts: Sequence[Rec], rules: Sequence[Rule], client: LLMC
     done = await run.run_round([CallSpec(f"POLICY#{n}", "policy", policy_task(on, b), POLICY_MAX_OUTPUT_TOKENS, effort=POLICY_EFFORT,
                                          system=POLICY_SYSTEM) for n, b in enumerate(batches, start=1)])
     calls: list[Json] = [c.to_json() for c in run.records]
-    kept = {text(b, "fact"): b for b in rec_list(old.get("breaks"))}
-    breaks: list[Json] = []
+    stored_breaks = entries(old)
+    breaks: list[Rec] = []
     for batch, got in zip(batches, done, strict=True):
-        breaks += _batch_breaks(batch, got.text, on) if got.record.status != "failed" else [kept[i] for i in _ids_of(batch) if i in kept]
+        breaks = _joined(breaks, _batch_breaks(batch, got.text, on) if got.record.status != "failed" else _kept(stored_breaks, _ids_of(batch)))
+    merged = as_list(breaks)
     asked = any(g.record.status != "failed" for g in done)
     if len(done) == sum(g.record.status != "failed" for g in done):
-        return {"rules": keys, "statements": ids, "breaks": breaks, "asked": True, "calls": calls, "prompt": policy_prompt()}
+        return {"rules": keys, "statements": ids, "breaks": merged, "asked": True, "calls": calls, "prompt": policy_prompt()}
     # a batch failed: the stored rules, statements and wording stay, so the next run asks again
-    return {**(old or _empty([], [], [])), "breaks": breaks, "asked": asked, "calls": calls}
+    return {**(old or _empty([], [], [])), "breaks": merged, "asked": asked, "calls": calls}
 
 
 def _ids_of(fs: Sequence[Rec]) -> list[str]:
     return [text(f, "fact_id") for f in fs]
 
 
-def _batch_breaks(batch: Sequence[Rec], answer: str, on: Sequence[Rule]) -> list[Json]:
-    return [{"fact": text(batch[s - 1], "fact_id"), "rules": [on[c - 1].id for c in cs]} for s, cs in parse_breaks(answer, len(batch), len(on))]
+def entries(stored: Mapping[str, Json]) -> list[Rec]:
+    """The breaks of a stored answer as `{"facts", "rule", "asks", "within"}`. An answer stored before commitments
+    (`{"fact", "rules": [ids]}`) gives one break for each rule, with `asks` and `within` empty."""
+    out: list[Rec] = []
+    for b in rec_list(stored.get("breaks")):
+        if "rule" in b:
+            out.append({"facts": as_list(strs(b, "facts")), "rule": text(b, "rule"), "asks": text(b, "asks"), "within": text(b, "within")})
+        else:
+            out += [{"facts": [text(b, "fact")], "rule": r, "asks": "", "within": ""} for r in strs(b, "rules")]
+    return out
+
+
+def _kept(stored: Sequence[Rec], ids: Sequence[str]) -> list[Rec]:
+    """The stored breaks of a failed batch: each with the facts of the batch only."""
+    return [{**b, "facts": as_list(mine)} for b in stored if (mine := [i for i in strs(b, "facts") if i in ids])]
+
+
+def _same(b: Rec) -> tuple[str, str, str]:
+    """What makes two breaks one commitment: the rule and the words of `asks`, lower-cased with spaces collapsed. A break with
+    no words (an old answer) is its own."""
+    asks = " ".join(text(b, "asks").lower().split())
+    return text(b, "rule"), asks, "" if asks else ",".join(strs(b, "facts"))
+
+
+def _joined(so_far: list[Rec], batch: Sequence[Rec]) -> list[Rec]:
+    """The breaks of earlier batches with those of one more: a break that states a commitment an earlier batch already has (the same
+    rule, the same words) joins it, with the first one's words. Breaks of one batch are never joined: the call said what it said."""
+    before = {_same(b): b for b in reversed(so_far)}
+    out = [*so_far]
+    for b in batch:
+        have = before.get(_same(b))
+        if have is None:
+            out.append({**b, "facts": as_list(dict.fromkeys(strs(b, "facts")))})
+        else:
+            have["facts"] = as_list(dict.fromkeys([*strs(have, "facts"), *strs(b, "facts")]))
+    return out
+
+
+def _batch_breaks(batch: Sequence[Rec], answer: str, on: Sequence[Rule]) -> list[Rec]:
+    return [{"facts": as_list(text(batch[n - 1], "fact_id") for n in ln.statements), "rule": on[ln.rule - 1].id, "asks": ln.asks, "within": ln.within}
+            for ln in parse_breaks(answer, len(batch), len(on))]
 
 
 def _rule_view(r: Rule) -> Rec:
     return {"id": r.id, "name": r.name, "words": r.words, "approver": r.approver, "no_exceptions": r.no_exceptions}
 
 
-def _options(r: Rule) -> list[ConflictOption]:
+def _upper(s: str) -> str:
+    return s[:1].upper() + s[1:]
+
+
+def _options(r: Rule, asks: str, within: str, *, side: str) -> list[ConflictOption]:
+    """What can be answered. The buyer's question for "Ask the buyer" is `text`: the buyer-questions file takes it."""
+    buyer = side == "buyer"
+    effect = words.POLICY_DECLINE_EFFECT if buyer else words.POLICY_EFFECT
+    instead = f"offer {within}" if buyer else f"change our plan to {within}"
+    ask = option(ASK_LABEL, f"Would {within} be acceptable?" if buyer else "", question=True)
     if r.no_exceptions or not r.approver:
-        return [option("Follow our rule", effect=words.POLICY_EFFECT), option(ASK_LABEL, question=True)]  # the rule's words are on the card, from `rule`
-    return [option(f"Approved by {r.approver}", effect=words.POLICY_EFFECT), option(f"Declined by {r.approver}: follow our rule", effect=words.POLICY_EFFECT),
-            option(ASK_LABEL, question=True)]
+        return [option(f"Follow our rule: {instead}", effect=effect), ask]  # the rule's words are on the card, from `rule`
+    return [option(f"Approved by {r.approver}: " + (f"accept {asks}" if buyer else f"go ahead with {asks}"), effect=words.POLICY_EFFECT),
+            option(f"Declined by {r.approver}: {instead}", effect=effect), ask]
+
+
+def _wording(r: Rule, side: str, doc: str, *, places: int, asks: str, within: str) -> tuple[str, str]:
+    """The title and the description of the card."""
+    buyer = side == "buyer"
+    title = f"{_upper(asks)}; our rule: {within}" if buyer else f"Our plan: {asks}; our rule: {within}"
+    allows = f"Our rule \"{r.name}\" allows {within}; {r.approver} must approve going further." if r.approver and not r.no_exceptions \
+        else f"Our rule \"{r.name}\" allows {within} and no exceptions."
+    said = _upper(f"{doc} asks for {asks}.") if buyer else f"Our plan is {asks}."
+    return title, f"{said}{f' It says so in {places} places.' if places > 1 else ''} {allows}"
+
+
+def _card(b: Rec, facts: Sequence[Rec], rule: Rule, *, names: Mapping[str, str]) -> Conflict:
+    """The conflict of one break: its current facts (`facts`, not empty), the rule as it is now."""
+    first = facts[0]
+    side = _side(first)
+    asks = text(b, "asks") or clip(text(first, "text"), WORDS)
+    within = text(b, "within") or clip(rule.words, WORDS)
+    doc = names.get(text(first, "doc_id"), "Our notes" if side == "ours" else "the buyer")
+    title, says = _wording(rule, side, doc, places=len(facts), asks=asks, within=within)
+    reason = f"company rule {rule.id}"
+    made = document_conflict("policy", reason, text(first, "doc_id"), fact_ids=[text(f, "fact_id") for f in facts], title=title,
+                             description=says, options=_options(rule, asks, within, side=side))
+    return replace(made, id=conflict_id([text(first, "fact_id")], reason), rule=_rule_view(rule))  # fixed by the first statement: a repeat added later joins the card
 
 
 def conflicts(facts: Sequence[Rec], stored: Mapping[str, Json], rules: Sequence[Rule], *, names: Mapping[str, str]) -> list[Conflict]:
-    """The company-rule conflicts of a stored answer: one for each (statement, rule) pair, while the statement is current and the
-    rule still exists and is on (its name, words and approver are the rule's now). The ID is fixed by the statement and the
-    rule, so a choice stays attached when anything else changes. `names`: doc ID -> the name the page shows."""
+    """The company-rule conflicts of a stored answer: one for each break (a commitment and a rule), with the statements of it that
+    are current, while the rule still exists and is on (its name, words and approver are the rule's now). The ID is fixed by the
+    first of the statements and the rule, so a choice stays attached when anything else changes. `names`: doc ID -> the name the
+    page shows."""
     by_id = {text(f, "fact_id"): f for f in facts}
     live = {r.id: r for r in rules_on(rules)}
     out: list[Conflict] = []
-    for b in rec_list(stored.get("breaks")):
-        fact = by_id.get(text(b, "fact"))
-        if fact is None or not _current(fact):
-            continue
-        for rid in strs(b, "rules"):
-            rule = live.get(rid)
-            if rule is None:
-                continue
-            doc = names.get(text(fact, "doc_id"), "Our notes" if _side(fact) == "ours" else "the buyer")
-            title = (f"{rule.name}: {doc} goes beyond our rule" if _side(fact) == "buyer"
-                     else f"{rule.name}: our {doc} plan goes beyond our rule")
-            says = f"{doc} says \"{clip(text(fact, 'text'), 120)}\"; our company rule says \"{clip(rule.words, 120)}\"."
-            made = document_conflict("policy", f"company rule {rid}", text(fact, "doc_id"), fact_ids=[text(fact, "fact_id")],
-                                     title=title, description=says, options=_options(rule))
-            out.append(replace(made, rule=_rule_view(rule)))
+    for b in entries(stored):
+        mine = [f for i in strs(b, "facts") if (f := by_id.get(i)) is not None and _current(f)]
+        rule = live.get(text(b, "rule"))
+        if mine and rule is not None:
+            out.append(_card(b, mine, rule, names=names))
     return out
 
 
-__all__ = ["POLICY_SYSTEM", "check_policy", "conflicts", "is_stale", "parse_breaks", "policy_prompt", "policy_task", "statements"]
+__all__ = ["POLICY_SYSTEM", "Line", "check_policy", "conflicts", "entries", "is_stale", "parse_breaks", "policy_prompt", "policy_task", "statements"]

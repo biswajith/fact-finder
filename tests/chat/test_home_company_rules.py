@@ -32,7 +32,7 @@ def test_each_rule_lists_the_bids_with_an_open_card_for_it(tmp_path):
     assert [r["id"] for r in got["rules"]] == ["r1", "r2", "r3"]
     price, liability, escrow = got["rules"]
     assert [(b["bid_id"], b["bid_name"], b["title"]) for b in price["bids"]] == [
-        ("alpha", "Alpha", "Price validity: the buyer goes beyond our rule"), ("beta", "Beta", "Price validity: the buyer goes beyond our rule")]
+        ("alpha", "Alpha", "Prices valid for 120 days; our rule: prices valid for 90 days"), ("beta", "Beta", "Prices valid for 120 days; our rule: prices valid for 90 days")]
     assert all(b["conflict_id"] for b in price["bids"])
     assert [b["bid_id"] for b in liability["bids"]] == ["alpha"] and escrow["bids"] == []
     assert price["approver"] == "VP of Sales" and escrow["no_exceptions"] is True

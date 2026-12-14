@@ -497,7 +497,7 @@ async def settle(bid: Bid, client: LLMClient | None, decisions: DecisionsClient 
     ruled = await policy.check_policy(facts, company.RuleBook(bid.layout).view().rules, client, stored=kept if isinstance(kept, dict) else {})
     with bid.lock:
         write_json(bid.paths.policy, ruled)
-    tell("policy", "done", f"{len(items(ruled, 'breaks'))} statements break a company rule" + ("" if ruled.get("asked") else " (stored)"))
+    tell("policy", "done", f"{len(items(ruled, 'breaks'))} company-rule exceptions" + ("" if ruled.get("asked") else " (stored)"))
     tell("build", "running")
     facts = build(bid)
     tell("build", "done", f"{len(facts)} facts")

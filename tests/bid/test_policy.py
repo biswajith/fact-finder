@@ -47,16 +47,33 @@ def test_the_task_names_rules_c_n_and_statements_s_n_with_their_side_and_source(
     assert "S1|buyer|d1 p.1|Prices must hold" in task and "S2|ours|d3 p.1|We will give" in task
 
 
-def test_the_answer_is_read_as_statement_and_rule_numbers_and_nothing_else():
-    answer = "S2|C1,C2\nS2|C3\nS1|C9\nS5|C1\nS1|C3, C3\nsomething else\nEND|3"
-    assert P.parse_breaks(answer, statement_count=3, rule_count=3) == [(1, [3]), (2, [1, 2])]
+def test_the_answer_is_read_as_commitments_with_statement_and_rule_numbers_and_what_is_asked_and_offered():
+    answer = ("S2,S1|C1|prices valid for 180 days|prices valid for 45 days\n"
+              "S3|C2|a long warranty|a warranty of one year\n"
+              "S3|C1|a long warranty|a warranty of one year\n"
+              "something else\nEND|3")
+    assert P.parse_breaks(answer, statement_count=3, rule_count=3) == [
+        P.Line((1, 2), 1, "prices valid for 180 days", "prices valid for 45 days"),
+        P.Line((3,), 2, "a long warranty", "a warranty of one year"), P.Line((3,), 1, "a long warranty", "a warranty of one year")]
 
 
-async def test_a_breach_is_stored_by_fact_and_rule_ids_and_asked_once():
+def test_a_line_with_nothing_asked_or_offered_or_out_of_range_is_dropped_and_a_pair_is_kept_once():
+    answer = ("S1|C1||45 days\nS1|C1|180 days|   \nS9|C1|a|b\nS1|C9|a|b\n"
+              "S1,S9,S2|C1|  180   days |45 days\nS2,S3|C1|again|45 days\nS3|C2|x|y\nEND|6")
+    got = P.parse_breaks(answer, statement_count=3, rule_count=2)
+    assert got == [P.Line((1, 2), 1, "180 days", "45 days"), P.Line((3,), 1, "again", "45 days"), P.Line((3,), 2, "x", "y")]
+    long = "word " * 40
+    [clipped] = P.parse_breaks(f"S1|C1|{long}|{long}\nEND|1", 1, 1)
+    assert len(clipped.asks) <= P.WORDS and len(clipped.within) <= P.WORDS and clipped.asks.endswith("…")
+
+
+async def test_a_breach_is_stored_by_fact_and_rule_ids_with_what_is_asked_and_asked_once():
     seen: list[str] = []
     rules = [rule(1), rule(2, "Nothing may be free.")]
-    got = await P.check_policy(FACTS, rules, ScriptedClient(answering("S1|C2\nS5|C1,C2\nEND|2\n", seen)), cfg=FAST)
-    assert got["breaks"] == [{"fact": TERM["fact_id"], "rules": ["r2"]}, {"fact": PLAN["fact_id"], "rules": ["r1", "r2"]}]
+    answer = "S1|C2|free work|paid work\nS5,S6|C1|a long warranty|a one year warranty\nEND|2\n"
+    got = await P.check_policy(FACTS, rules, ScriptedClient(answering(answer, seen)), cfg=FAST)
+    assert got["breaks"] == [{"facts": [TERM["fact_id"]], "rule": "r2", "asks": "free work", "within": "paid work"},
+                             {"facts": [PLAN["fact_id"], OURS["fact_id"]], "rule": "r1", "asks": "a long warranty", "within": "a one year warranty"}]
     assert got["asked"] and len(seen) == 1 and got["prompt"] == P.policy_prompt()
     assert got["rules"] == [{"id": "r1", "words": rules[0].words}, {"id": "r2", "words": rules[1].words}]
     assert len(got["statements"]) == 6 and len(got["calls"]) == 1
@@ -67,9 +84,25 @@ async def test_a_breach_is_stored_by_fact_and_rule_ids_and_asked_once():
 async def test_statements_go_in_batches_of_150_and_numbers_restart_in_each():
     many = [fact(1, "RFP", f"p1.{n}", f"Term {n}.", cat="C") for n in range(1, 321)]
     seen: list[str] = []
-    got = await P.check_policy(many, [rule(1)], ScriptedClient(answering("S3|C1\nEND|1\n", seen)), cfg=FAST)
+    got = await P.check_policy(many, [rule(1)], ScriptedClient(answering("S3|C1|a|b\nEND|1\n", seen)), cfg=FAST)
     assert len(seen) == 3 and [t.count("\nS") - 1 for t in seen] == [150, 150, 20] and all("C1|Rule 1|" in t for t in seen)
-    assert [b["fact"] for b in got["breaks"]] == [many[2]["fact_id"], many[152]["fact_id"], many[302]["fact_id"]]
+    assert [b["facts"] for b in got["breaks"]] == [[many[2]["fact_id"], many[152]["fact_id"], many[302]["fact_id"]]]  # one commitment: one break
+
+
+async def test_batches_merge_only_the_same_rule_and_the_same_words_and_keep_the_first_ones_words():
+    many = [fact(1, "RFP", f"p1.{n}", f"Term {n}.", cat="C") for n in range(1, 321)]
+    said = {"Term 1.": "S1|C1|Prices  valid for 180 days|45 days\nS2|C2|other|x\nEND|2\n",
+            "Term 151.": "S1|C1|prices valid for 180 DAYS|ninety days\nS2|C2|else|y\nEND|2\n", "Term 301.": "S1|C2|Other|z\nEND|1\n"}
+    got = await P.check_policy(many, [rule(1), rule(2)], ScriptedClient(lambda r: next(a for k, a in said.items() if f"|{k}" in r.task)), cfg=FAST)
+    ids = [f["fact_id"] for f in many]
+    assert got["breaks"] == [{"facts": [ids[0], ids[150]], "rule": "r1", "asks": "Prices valid for 180 days", "within": "45 days"},
+                             {"facts": [ids[1], ids[300]], "rule": "r2", "asks": "other", "within": "x"},
+                             {"facts": [ids[151]], "rule": "r2", "asks": "else", "within": "y"}]
+
+
+async def test_two_lines_of_one_call_with_the_same_words_stay_two_breaks():
+    got = await P.check_policy(FACTS, [rule(1)], ScriptedClient(answering("S1|C1|a|b\nS5|C1|a|b\nEND|2\n")), cfg=FAST)
+    assert [b["facts"] for b in got["breaks"]] == [[TERM["fact_id"]], [PLAN["fact_id"]]]
 
 
 async def test_a_change_of_rule_words_a_rule_switched_off_a_fact_or_the_prompt_asks_again(monkeypatch):
@@ -90,23 +123,33 @@ async def test_a_change_of_rule_words_a_rule_switched_off_a_fact_or_the_prompt_a
 
 async def test_a_failed_batch_keeps_its_stored_answer_and_the_next_run_asks_again():
     many = [fact(1, "RFP", f"p1.{n}", f"Term {n}.", cat="C") for n in range(1, 201)]
-    first = await P.check_policy(many[:150], [rule(1)], ScriptedClient(answering("S1|C1\nEND|1\n")), cfg=FAST)
-    assert [b["fact"] for b in first["breaks"]] == [many[0]["fact_id"]]
+    first = await P.check_policy(many[:150], [rule(1)], ScriptedClient(answering("S1|C1|a long term|a short term\nEND|1\n")), cfg=FAST)
+    assert [b["facts"] for b in first["breaks"]] == [[many[0]["fact_id"]]]
 
     def handler(req):
         if req.task.count("\nS") > 101:
             return CallFailed("down")
-        return "S2|C1\nEND|1\n"
+        return "S2|C1|a long term|a short term\nEND|1\n"
 
     got = await P.check_policy(many, [rule(1)], ScriptedClient(handler), stored=first, cfg=FAST)
-    assert [b["fact"] for b in got["breaks"]] == [many[0]["fact_id"], many[151]["fact_id"]]
+    assert got["breaks"] == [{"facts": [many[0]["fact_id"], many[151]["fact_id"]], "rule": "r1", "asks": "a long term", "within": "a short term"}]
     assert got["statements"] == first["statements"] and got["asked"]  # the stored list stays: asked again next time
     nothing = await P.check_policy(many, [rule(1)], ScriptedClient(lambda r: CallFailed("down")), cfg=FAST)
     assert nothing["breaks"] == [] and nothing["statements"] == [] and not nothing["asked"]
 
 
+async def test_a_stored_answer_of_the_old_shape_reads_as_one_break_for_each_rule_and_is_asked_again():
+    old = {"rules": [{"id": "r1", "words": rule(1).words}], "statements": [], "prompt": "old",
+           "breaks": [{"fact": TERM["fact_id"], "rules": ["r1", "r2"]}, {"fact": PLAN["fact_id"], "rules": ["r1"]}]}
+    assert P.entries(old) == [{"facts": [TERM["fact_id"]], "rule": "r1", "asks": "", "within": ""},
+                              {"facts": [TERM["fact_id"]], "rule": "r2", "asks": "", "within": ""},
+                              {"facts": [PLAN["fact_id"]], "rule": "r1", "asks": "", "within": ""}]
+    got = await P.check_policy(FACTS, [rule(1)], ScriptedClient(answering("S1|C1|a|b\nEND|1\n")), stored=old, cfg=FAST)
+    assert got["asked"] and got["breaks"] == [{"facts": [TERM["fact_id"]], "rule": "r1", "asks": "a", "within": "b"}]
+
+
 async def test_no_client_keeps_the_stored_answer():
-    got = await P.check_policy(FACTS, [rule(1)], ScriptedClient(answering("S1|C1\nEND|1\n")), cfg=FAST)
+    got = await P.check_policy(FACTS, [rule(1)], ScriptedClient(answering("S1|C1|a|b\nEND|1\n")), cfg=FAST)
     kept = await P.check_policy(FACTS, [rule(1, "Changed.")], None, stored=got)
     assert kept["breaks"] == got["breaks"] and kept["rules"] == got["rules"] and not kept["asked"]
     assert (await P.check_policy(FACTS, [rule(1)], None))["breaks"] == []
@@ -114,7 +157,7 @@ async def test_no_client_keeps_the_stored_answer():
 
 async def test_with_no_rule_on_or_no_statement_nothing_is_asked_and_an_empty_answer_is_stored():
     seen: list[str] = []
-    ask = ScriptedClient(answering("S1|C1\nEND|1\n", seen))
+    ask = ScriptedClient(answering("S1|C1|a|b\nEND|1\n", seen))
     got = await P.check_policy(FACTS, [rule(1, on=False)], ask, cfg=FAST)
     assert got["breaks"] == [] and got["rules"] == [] and not got["asked"] and not seen
     got = await P.check_policy([DATE], [rule(1)], ask, cfg=FAST)

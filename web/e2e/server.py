@@ -60,12 +60,10 @@ def small_with_policy(req: object) -> str:
     if task_name(req) != "POLICY":
         return small_model(req)
     task = req.task  # type: ignore[attr-defined]
-    rules = [(int(n), {w for w in re.findall(r"[a-z]{5,}", name.lower())}) for n, name in re.findall(r"^C(\d+)\|([^|]*)\|", task, re.M)]
+    rules = [(int(n), name.lower(), {w for w in re.findall(r"[a-z]{5,}", name.lower())}) for n, name in re.findall(r"^C(\d+)\|([^|]*)\|", task, re.M)]
     out = []
-    for n, text in re.findall(r"^S(\d+)\|[^|]*\|[^|]*\|(.*)$", task, re.M):
-        hit = [f"C{c}" for c, words in rules if any(w in text.lower() for w in words)]
-        if hit:
-            out.append(f"S{n}|{', '.join(hit)}")
+    for n, source, text in re.findall(r"^S(\d+)\|[^|]*\|([^|]*)\|(.*)$", task, re.M):
+        out += [f"S{n}|C{c}|a {name} term in {source}|a {name} within our rule" for c, name, words in rules if any(w in text.lower() for w in words)]
     return "\n".join(out) + "\n"
 
 

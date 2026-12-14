@@ -369,8 +369,8 @@ The history of these two is in DECISIONS (8, sub-bullet x-6; 7.34; 8.11). Only w
 
 ### R1. Company rules (built 2026-12-13, steps 1-5; DECISIONS 7.39, 9.59, 14.20)
 
-- **Left:** one POLICY run on Durham and on one other bid with about 10 rules written before looking at either (costs
-  model tokens, ask first). Count by hand: breaks found, breaks missed, false cards.
+- **Done 2026-12-14:** POLICY run on Durham and Caldera, and `eval policy` (71 cases); reworded so only real breaks raise a card, one card per commitment (DECISIONS 7.39).
+- **Left:** a product list split over two batches can still give two cards when the call words them differently (Durham: the buyer's cloud products, 2 cards).
 - **Left:** a few `eval chat` cases for `get_company_rules` (can we agree to X, who approves Y, what needs my approval,
   add a rule, approve them all); the tool wording is unmeasured.
 - **Not built, from the mocks:** a "for you" count on the Bids table, and the rules page's "Cards on bids" list.

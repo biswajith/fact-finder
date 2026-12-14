@@ -56,7 +56,7 @@ def test_an_empty_file_is_refused(tmp_path):
 async def test_a_hit_a_miss_and_a_false_card_are_scored_by_statement_and_rule(tmp_path):
     groups = policy_eval.load(write(tmp_path, GOOD))
     # c1 right; c3 missed (nothing said); c4 a false card on r2; c2 left alone
-    client = ScriptedClient(lambda req: "S1|C1\nS4|C2\nEND|2\n")
+    client = ScriptedClient(lambda req: "S1|C1|a|b\nS4|C2|c|d\nEND|2\n")
     results = await policy_eval.run(groups, client)
     assert len(client.requests) == 1
     assert [(r.case.id, r.passed) for r in results] == [("c1", True), ("c2", True), ("c3", False), ("c4", False)]
@@ -149,15 +149,17 @@ async def test_one_break_with_facts_covers_the_whole_label_and_both_shapes_are_r
         finally:
             policy.check_policy = original
 
-    one = await run_with([{"facts": ["t1", "t2", "t3"], "rules": ["r1"], "asks": "x"}])
+    one = await run_with([{"facts": ["t1", "t2", "t3"], "rule": "r1", "asks": "x"}])
     assert [r.passed for r in one] == [True, True, True, True] and one[0].extra == {"asks": "x"}
     assert policy_eval.grouping(one)[0][1] is True and "Grouping: 1/1 labels came back as one break" in policy_eval.report(one)
-    split = await run_with([{"fact": "t1", "rules": ["r1"]}, {"facts": ["t2", "t3"], "rules": ["r1"]}])
+    split = await run_with([{"facts": ["t1"], "rule": "r1"}, {"facts": ["t2", "t3"], "rule": "r1"}])
     assert all(r.passed for r in split) and policy_eval.score(split).false_cards == 0  # pairs are right, grouping is not
     label, ok, how = policy_eval.grouping(split)[0]
     assert not ok and "t1 -> one break of ['t1']" in how and "t2 -> one break of ['t2', 't3']" in how
     assert "FAIL a lease: v: t1 -> one break of ['t1']" in policy_eval.report(split)
-    extra = await run_with([{"facts": ["t1", "t2", "t3", "t4"], "rules": ["r1"]}])
+    old = await run_with([{"fact": "t1", "rules": ["r1"]}])
+    assert [r.passed for r in old] == [True, False, False, True]
+    extra = await run_with([{"facts": ["t1", "t2", "t3", "t4"], "rule": "r1"}])
     assert not policy_eval.grouping(extra)[0][1] and not extra[3].passed
-    missing = await run_with([{"facts": ["t1", "t2"], "rules": ["r1"]}])
+    missing = await run_with([{"facts": ["t1", "t2"], "rule": "r1"}])
     assert "t3 -> no break" in policy_eval.grouping(missing)[0][2]

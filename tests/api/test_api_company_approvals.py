@@ -27,7 +27,7 @@ async def test_a_role_gets_its_open_conflicts_from_every_bid(tmp_path):
         assert sorted((x["bid_id"], x["bid_name"]) for x in got) == [("alpha", "alpha"), ("beta", "beta")]
         first = next(x for x in got if x["bid_id"] == "alpha")["conflict"]
         assert first["origin"] == "policy" and first["status"] == "open" and first["rule"]["approver"] == "VP of Sales"
-        assert first["options"][0]["label"] == "Approved by VP of Sales"
+        assert first["options"][0]["label"] .startswith("Approved by VP of Sales")
         assert [(x["bid_id"], x["conflict"]["rule"]["id"]) for x in await waiting(c, "Legal Director")] == [("alpha", "r2")]
 
 

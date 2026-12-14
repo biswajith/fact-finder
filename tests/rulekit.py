@@ -12,6 +12,8 @@ from fact_extractor.company import RuleBook
 from fact_extractor.store import Layout
 
 TERMS = {"r1": "Prices must hold for 120 days.", "r2": "Liability is unlimited.", "r3": "Source code goes into escrow."}
+ASKS = {"r1": ("prices valid for 120 days", "prices valid for 90 days"), "r2": ("unlimited liability", "liability capped at contract value"),
+        "r3": ("source code in escrow", "no source code in escrow")}  # what each term asks, and what the rule allows
 RULE_ROWS = [("Price validity", "Prices are valid for 90 days.", "VP of Sales", False, True),
              ("Liability cap", "Liability is capped at the contract value.", "Legal Director", False, True),
              ("Source code escrow", "We do not place source code in escrow.", "", True, True),
@@ -32,8 +34,8 @@ def card_facts(only: tuple[str, ...] = ("r1", "r2", "r3")) -> list:
 
 
 def card_conflicts(book: RuleBook, only: tuple[str, ...] = ("r1", "r2", "r3")) -> list:
-    """One company-rule conflict for each rule in `only`, in the shape `conflicts.json` holds, titled "<rule name>: the buyer goes beyond our rule"."""
-    stored = {"breaks": [{"fact": f"f_{r}", "rules": [r]} for r in only]}
+    """One company-rule conflict for each rule in `only`, in the shape `conflicts.json` holds, titled "Prices valid for 120 days; our rule: ..." (see `ASKS`)."""
+    stored = {"breaks": [{"facts": [f"f_{r}"], "rule": r, "asks": ASKS[r][0], "within": ASKS[r][1]} for r in only]}
     return [conflict_json(c) for c in policy.conflicts(card_facts(only), stored, book.view().rules, names={})]
 
 

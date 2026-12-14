@@ -6,7 +6,7 @@ import { addRule, clearRules, makeReadBid } from './helpers';
 // it holds a word of five letters or more of the rule's name). The rules are one list for every bid, so each test starts and ends with none.
 
 const BID = 'rule-card';
-const TITLE = 'Contract length: RFP goes beyond our rule';
+const TITLE = 'A contract length term in d1 p.1; our rule: a contract length within our rule';
 const WORDS = 'Initial contract terms run at most two years.';
 const TERM = 'The initial contract term is three years, with two one-year renewal options.';
 
@@ -39,7 +39,7 @@ test('the card shows the buyer\'s words, our rule with a link to edit it, and wh
   await expect(ours).toContainText('VP of Sales approves an exception to this rule');
   await expect(ours.getByRole('link', { name: 'edit rule' })).toHaveAttribute('href', `/company-rules?rule=${rule}`);
   await expect(card(page).getByRole('group', { name: 'Do we accept this, beyond our company rule?' }).getByRole('button'))
-    .toHaveText([/Approved by VP of Sales/, /Declined by VP of Sales: follow our rule/, /Settle it in your words/, /Not a real conflict/, /Ask the buyer/]);
+    .toHaveText([/Approved by VP of Sales: accept a contract length term in d1 p.1/, /Declined by VP of Sales: offer a contract length within our rule/, /Settle it in your words/, /Not a real conflict/, /Ask the buyer/]);
 });
 
 test('approving as a role records who and when on the card', async ({ page, request }) => {
@@ -49,26 +49,26 @@ test('approving as a role records who and when on the card', async ({ page, requ
   await page.getByRole('option', { name: 'VP of Sales' }).click();
   await expect(page.getByRole('button', { name: /Acting as/ })).toContainText('VP of Sales');
   await page.goto(`/bids/${BID}/conflicts?origin=policy&status=open`);
-  await card(page).getByRole('button', { name: 'Approved by VP of Sales' }).click();
+  await card(page).getByRole('button', { name: /^Approved by VP of Sales/ }).click();
   await expect(card(page)).toHaveCount(0); // it left the open list
   await page.goto(`/bids/${BID}/conflicts?origin=policy&status=resolved`);
-  await expect(card(page)).toContainText('Settled: Approved by VP of Sales');
+  await expect(card(page)).toContainText('Settled: Approved by VP of Sales: accept a contract length term in d1 p.1');
   await expect(card(page)).toContainText(/acting as VP of Sales · \d{1,2} \w{3} \d{4}/);
   const got = (await conflictsOf(request)).find((x) => x.title === TITLE);
-  expect(got?.resolution).toMatchObject({ label: 'Approved by VP of Sales', acting_as: 'VP of Sales' });
+  expect(got?.resolution).toMatchObject({ label: 'Approved by VP of Sales: accept a contract length term in d1 p.1', acting_as: 'VP of Sales' });
 });
 
 test('a rule with no exceptions offers "Follow our rule" and no approval', async ({ page, request }) => {
   await checkedBid(request);
   await addRule(request, { name: 'Renewal options', words: 'We never agree to renewal options.', approver: '', no_exceptions: true });
   expect((await request.post(`/api/bids/${BID}/policy/check`)).ok()).toBeTruthy();
-  const title = 'Renewal options: RFP goes beyond our rule';
+  const title = 'A renewal options term in d1 p.1; our rule: a renewal options within our rule';
   await page.goto(`/bids/${BID}/conflicts?origin=policy`);
   await page.getByRole('button', { name: new RegExp(title) }).click();
   const open = page.getByRole('article', { name: title });
   await expect(open.getByRole('region', { name: 'Our company rule' })).toContainText('This rule has no exceptions');
   await expect(open.getByRole('group', { name: 'Do we accept this, beyond our company rule?' }).getByRole('button'))
-    .toHaveText([/Follow our rule/, /Settle it in your words/, /Not a real conflict/, /Ask the buyer/]);
+    .toHaveText([/Follow our rule: offer a renewal options within our rule/, /Settle it in your words/, /Not a real conflict/, /Ask the buyer/]);
   await expect(open.getByRole('button', { name: /Approved by/ })).toHaveCount(0);
 });
 

@@ -15,7 +15,7 @@ from pathlib import Path
 
 from ..bid import policy
 from ..company.rules import Rule
-from ..domain.records import Rec, items, rec_list, rec_of, strs, text
+from ..domain.records import Rec, items, rec_of, strs, text
 from ..domain.types import Json
 from ..llm import LLMClient
 
@@ -51,7 +51,7 @@ class Result:
     case: Case
     deal: str
     got: tuple[str, ...]
-    extra: dict[str, Json] = field(default_factory=dict)  # what the stored break holds beyond `fact`, `facts` and `rules`
+    extra: dict[str, Json] = field(default_factory=dict)  # what the stored break holds beyond `facts` and `rule`: `asks` and `within`
     entry: tuple[str, ...] = ()  # the facts of the stored break this case came back in (empty: no break)
 
     @property
@@ -171,12 +171,9 @@ def listing(groups: Sequence[Group]) -> str:
 
 
 def _entries(answer: Rec) -> list[tuple[tuple[str, ...], tuple[str, ...], dict[str, Json]]]:
-    """The stored breaks as (facts, rules, other keys); an entry names one `fact` or a list of `facts`."""
-    out = []
-    for b in rec_list(answer.get("breaks")):
-        facts = tuple(strs(b, "facts")) or ((text(b, "fact"),) if text(b, "fact") else ())
-        out.append((facts, tuple(strs(b, "rules")), {k: v for k, v in b.items() if k not in ("fact", "facts", "rules")}))
-    return out
+    """The stored breaks as (facts, rules, other keys: `asks` and `within`); a break is one commitment and one rule."""
+    return [(tuple(strs(b, "facts")), (text(b, "rule"),), {k: v for k, v in b.items() if k not in ("facts", "rule") and v})
+            for b in policy.entries(answer)]
 
 
 async def _ask(group: Group, client: LLMClient) -> list[Result]:

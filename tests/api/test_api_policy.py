@@ -25,7 +25,7 @@ def policy_model(req):
     if task_name(req) != "POLICY":
         return "END|0\n"
     n = next(m.group(1) for m in re.finditer(r"^S(\d+)\|.*contract term", req.task, re.M))
-    return f"S{n}|C1\n"
+    return f"S{n}|C1|contracts of five years|contracts of two years\nEND|1\n"
 
 
 def app_of(tmp_path, *, small="default"):
@@ -85,7 +85,7 @@ async def test_the_answer_keeps_who_it_was_given_as_and_both_picks_clash(tmp_pat
         assert both.status_code == 409
         r = await c.post(f"{BASE}/conflicts/{card['id']}/answer", json={"options": [0], "acting_as": "  VP of Sales "})
         done = r.json()
-        assert done["status"] == "resolved" and done["resolution"]["label"] == "Approved by CFO"
+        assert done["status"] == "resolved" and done["resolution"]["label"].startswith("Approved by CFO")
         assert done["resolution"]["acting_as"] == "VP of Sales" and done["run"] is None
         assert (await policy_conflicts(c))[0]["resolution"]["acting_as"] == "VP of Sales"
 

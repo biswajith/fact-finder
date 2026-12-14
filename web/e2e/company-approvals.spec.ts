@@ -8,7 +8,8 @@ import { addRule, clearRules, makeReadBid, removeBid } from './helpers';
 
 const ONE = { id: 'approvals-one', name: 'Approvals one' };
 const TWO = { id: 'approvals-two', name: 'Approvals two' };
-const TERM = 'Contract length: RFP goes beyond our rule';
+const TERM = 'A contract length term in d1 p.1; our rule: a contract length within our rule';
+const REFERENCES = 'A references count term in d2 p.1; our rule: a references count within our rule';
 
 async function setUp(request: APIRequestContext): Promise<void> {
   await clearRules(request);
@@ -56,12 +57,12 @@ test('approving a card as the role takes it off the list and the count drops', a
   await page.goto('/bids?chat=1');
   await actAs(page, 'VP of Sales');
   await expect(fromApp(page)).toContainText('You have 4 exceptions to approve across 2 bids.');
-  await inBid(page, ONE.name).getByRole('article', { name: TERM }).getByRole('button', { name: 'Approved by VP of Sales' }).click();
+  await inBid(page, ONE.name).getByRole('article', { name: TERM }).getByRole('button', { name: /^Approved by VP of Sales/ }).click();
   await expect(fromApp(page)).toContainText('You have 3 exceptions to approve across 2 bids.');
   await expect(inBid(page, ONE.name).getByRole('article', { name: TERM })).toHaveCount(0);
   await expect(inBid(page, TWO.name).getByRole('article', { name: TERM })).toBeVisible();
   const done = (await (await request.get(`/api/bids/${ONE.id}/conflicts`)).json()) as { title: string; resolution: { label: string; acting_as?: string } | null }[];
-  expect(done.find((c) => c.title === TERM)?.resolution).toMatchObject({ label: 'Approved by VP of Sales', acting_as: 'VP of Sales' });
+  expect(done.find((c) => c.title === TERM)?.resolution).toMatchObject({ label: 'Approved by VP of Sales: accept a contract length term in d1 p.1', acting_as: 'VP of Sales' });
 });
 
 test('switching the role shows the other role\'s list, and a role with nothing waiting says so', async ({ page }) => {
@@ -72,10 +73,10 @@ test('switching the role shows the other role\'s list, and a role with nothing w
   await expect(fromApp(page)).toContainText('You have 2 exceptions to approve across 2 bids.');
   await expect(fromApp(page).getByRole('article')).toHaveCount(2);
   await expect(fromApp(page).getByRole('article', { name: TERM })).toHaveCount(0);
-  await expect(inBid(page, ONE.name).getByRole('article', { name: 'References count: Addendum 1 goes beyond our rule' })).toBeVisible();
-  await inBid(page, TWO.name).getByRole('article').getByRole('button', { name: 'Declined by CFO: follow our rule' }).click();
+  await expect(inBid(page, ONE.name).getByRole('article', { name: REFERENCES })).toBeVisible();
+  await inBid(page, TWO.name).getByRole('article').getByRole('button', { name: /^Declined by CFO/ }).click();
   await expect(fromApp(page)).toContainText('You have 1 exception to approve across 1 bid.');
-  await inBid(page, ONE.name).getByRole('article').getByRole('button', { name: 'Approved by CFO' }).click();
+  await inBid(page, ONE.name).getByRole('article').getByRole('button', { name: /^Approved by CFO/ }).click();
   await expect(fromApp(page)).toContainText('Nothing is waiting for the CFO.');
   await expect(fromApp(page).getByRole('article')).toHaveCount(0);
 });

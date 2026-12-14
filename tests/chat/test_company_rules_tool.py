@@ -32,7 +32,7 @@ async def test_with_no_arguments_every_rule_that_is_on_with_this_bids_conflicts_
     assert (price["name"], price["words"], price["approver"], price["on"]) == ("Price validity", "Prices are valid for 90 days.", "VP of Sales", True)
     assert "no_exceptions" not in price and "approver" not in escrow and escrow["no_exceptions"] is True
     [only] = price["conflicts"]
-    assert only == {"conflict_id": card_of(ctx, "r1")["id"], "title": "Price validity: the buyer goes beyond our rule", "status": "open"}
+    assert only == {"conflict_id": card_of(ctx, "r1")["id"], "title": "Prices valid for 120 days; our rule: prices valid for 90 days", "status": "open"}
     assert [len(r["conflicts"]) for r in got["rules"]] == [1, 1, 1]
     assert ctx.conflict_ids == []  # nothing narrowed: no cards under the reply
 
@@ -61,7 +61,7 @@ async def test_an_answered_card_says_who_and_when_and_is_not_shown_again(ctx):
     ctx.ledger.resolve(cid, None, "", options=[0], source="ui", remark=Remark(acting_as="VP of Sales"))
     got = await use(ctx, "get_company_rules", rule_ids=["r1"])
     [c] = got["rules"][0]["conflicts"]
-    assert (c["status"], c["answer"]["label"], c["answer"]["who"]) == ("resolved", "Approved by VP of Sales", "VP of Sales")
+    assert (c["status"], c["answer"]["label"], c["answer"]["who"]) == ("resolved", "Approved by VP of Sales: accept prices valid for 120 days", "VP of Sales")
     assert c["answer"]["when"] and "asked_buyer" not in c
     assert ctx.conflict_ids == []
 
