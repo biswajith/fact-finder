@@ -1,122 +1,110 @@
-import { useId, useState } from 'react';
-import { Button, Switch, TextField } from '@adobe/react-spectrum';
+import { useState } from 'react';
+import { Button } from '@adobe/react-spectrum';
 import { Link } from 'react-router';
-import { useAnswer, useReopen } from '../api/conflictQueries';
-import { useFact } from '../api/factQueries';
+import { useReopen } from '../api/conflictQueries';
+import { useFact, useFactDocuments } from '../api/factQueries';
 import type { Conflict } from '../api/types';
 import { FactLink } from '../facts/FactLink';
-import { conflictChoices, conflictQuestion, namedByPlace } from '../lib/needsDeck';
-import { answerOf, sameWords, answerState, askedTag, isOpen, leadOf, originLabel, runProblem, talkChoice, talkMessage, togglePick, wouldClash } from '../lib/conflictsView';
-import { useOutlineChat } from '../outline/ChangeBox';
+import { PageImage } from '../facts/PageImage';
+import { pageOf, placeLine } from '../lib/buyerQuestion';
+import { answerIndexes, answerOf, readPlaces, sameWords, askedTag, isOpen, leadOf, originLabel, runProblem } from '../lib/conflictsView';
+import { pageChoices } from '../lib/factsView';
 import { Chip, StatusChip } from '../ui/Chip';
 import { InlineError } from '../ui/InlineError';
-import { OTHER, QuestionCard, type QuestionLine } from '../ui/QuestionCard';
+import { QuestionCard, type QuestionLine } from '../ui/QuestionCard';
 import type { DeckApi } from '../ui/QuestionDeck';
+import { useAnswerRows } from './answerRows';
 import { ConflictRun } from './ConflictRun';
 import styles from './ConflictAsk.module.css';
 
 interface Props { bid: string; c: Conflict; labels: Map<number, string>; link?: boolean; deck?: DeckApi }
 
-/** One source: the fact, where it is stated (document, page), the quote when it says more than the fact, and who said it. */
+/** "Show page": the cited page of a source as an image under its row, on request. Only for a source with a page in a document that has a PDF. */
+function PageToggle({ bid, s, labels }: { bid: string; s: Conflict['sources'][number]; labels: Map<number, string> }) {
+  const fact = useFact(bid, s.fact_id);
+  const doc = useFactDocuments(bid).data?.find((d) => d.no === s.doc_no);
+  const [shown, setShown] = useState(false);
+  if (pageOf(s) === '' || !doc?.has_pdf) return null;
+  const choices = fact.data ? pageChoices(fact.data.citations, new Set([doc.no]), labels) : [];
+  return (
+    <>
+      <button type="button" className={styles.showPage} aria-expanded={shown} onClick={() => setShown(!shown)}>Show page</button>
+      {shown && fact.data && (choices.length > 0
+        ? <PageImage key={`${s.fact_id}:${choices[0].key}`} bid={bid} factId={s.fact_id} choices={choices} />
+        : <p className={styles.said}>The page image is not available.</p>)}
+    </>
+  );
+}
+
+/** One place the conflict is stated: where (document, section, page), the words, the quote when it says more than the fact, who said it, and the page on request. */
 function Source({ bid, s, labels }: { bid: string; s: Conflict['sources'][number]; labels: Map<number, string> }) {
   const fact = useFact(bid, s.fact_id);
   // The quote waits for the fact, so the same words are never drawn twice.
   const quote = s.text && !fact.isLoading && !(fact.data && sameWords(fact.data.text, s.text));
   return (
     <li>
+      <div className={styles.place}>{placeLine(s)}</div>
       <FactLink bid={bid} id={s.fact_id} labels={labels} />
-      <span className={styles.said}>{[s.doc_label, s.page && `page ${s.page}`].filter(Boolean).join(', ')}</span>
       {quote && <blockquote className={styles.quote}>{s.text}</blockquote>}
       {s.said && <div className={styles.said}>{s.said}</div>}
+      <PageToggle bid={bid} s={s} labels={labels} />
     </li>
   );
 }
 
-/** The description, folded behind "Where it is stated (N)": for each fact of the conflict, where it is stated (document, page), what it says and who said it. */
-function Sources({ bid, c, labels }: { bid: string; c: Conflict; labels: Map<number, string> }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const n = c.sources.length > 0 ? c.sources.length : c.fact_ids.length;
-  if (n === 0) return null;
+/** "Read it in the documents": every place the conflict is stated, always open. */
+function Places({ bid, c, labels }: { bid: string; c: Conflict; labels: Map<number, string> }) {
+  const places = readPlaces(c);
+  if (places.length === 0 && c.fact_ids.length === 0) return null;
   return (
-    <div className={styles.sources}>
-      <button type="button" className={styles.fold} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-        <span aria-hidden="true">{open ? '▾' : '▸'}</span> Where it is stated ({n})
-      </button>
-      {open && (
-        <ul id={id} className={styles.facts} aria-label="Where it is stated">
-          {c.sources.length > 0
-            ? c.sources.map((s) => <Source key={s.fact_id} bid={bid} s={s} labels={labels} />)
-            : c.fact_ids.map((fid) => <li key={fid}><FactLink bid={bid} id={fid} labels={labels} /></li>)}
-        </ul>
-      )}
+    <section className={styles.sources} aria-label="Read it in the documents">
+      <h4 className={styles.sub}>Read it in the documents</h4>
+      <ul className={styles.facts}>
+        {c.sources.length > 0
+          ? places.map((s) => <Source key={s.fact_id} bid={bid} s={s} labels={labels} />)
+          : c.fact_ids.map((fid) => <li key={fid}><FactLink bid={bid} id={fid} labels={labels} /></li>)}
+      </ul>
+    </section>
+  );
+}
+
+/** The reason it is a conflict, and the words of each answer named by what it does ("Keep ours": the value it keeps). With no answers
+ *  of its own the conflict has only the three ways to close it, and the places above already say why. */
+function aboutLines(c: Conflict): QuestionLine[] {
+  const own = answerIndexes(c).map((i) => c.options[i]);
+  if (own.length === 0) return [];
+  const says = own.filter((o) => o.text && o.text !== o.label).map((o) => ({ label: o.label, text: o.text }));
+  return [...(leadOf(c) ? [{ label: 'Why', text: leadOf(c) }] : []), ...says];
+}
+
+/** The question the card asks: the conflict's own when it has answers of its own to pick from, else what to do. */
+const todoQuestion = (c: Conflict): string => (answerIndexes(c).length > 0 && c.question) || 'What do you want to do?';
+
+/** Above "What to do": the question put to the buyer, and a way to take it back. */
+function Asked({ bid, c }: { bid: string; c: Conflict }) {
+  const reopen = useReopen(bid);
+  if (!c.asked) return null;
+  return (
+    <div className={styles.asked}>
+      <p className={styles.askedText}><strong>Asked the buyer:</strong> {c.asked.text}</p>
+      <Button variant="secondary" style="outline" isDisabled={reopen.isPending} onPress={() => reopen.mutate(c.id)}>Take it back</Button>
+      {reopen.error && <InlineError title="The question was not taken back" error={reopen.error} />}
     </div>
   );
 }
 
-/** "Give several answers together": a toggle per answer (the answers that can stand together), the clash each would make, and the words that go with them. */
-function Combine({ c, answer, onDone }: { c: Conflict; answer: ReturnType<typeof useAnswer>; onDone: () => void }) {
-  const [picks, setPicks] = useState<number[]>([]);
-  const [own, setOwn] = useState('');
-  const chat = useOutlineChat();
-  const state = answerState(c, picks, own);
-  const send = () => answer.mutate({ id: c.id, body: { options: picks, text: own.trim() || null } }, { onSuccess: onDone });
-  const talk = () => chat.say(talkMessage(c, picks, own), { conflict_choice: talkChoice(c, picks, own) });
+/** The open conflict as a question card: its own answers that mean something, several together where they can stand together, "Settle it in your
+ *  words", "Not a real conflict", and "Ask the buyer". Inside a deck, answering marks the card done and moves on. */
+function AnswerCard({ bid, c, deck }: { bid: string; c: Conflict; deck?: DeckApi }) {
+  const rows = useAnswerRows(bid, c, deck);
   return (
-    <>
-      <ul className={styles.options} aria-label="Answers">
-        {c.options.map((o, i) => {
-          const clash = wouldClash(c, picks, i);
-          return (
-            <li key={i} className={styles.option}>
-              <Switch isSelected={picks.includes(i)} isDisabled={answer.isPending} onChange={() => setPicks(togglePick(c, picks, i))}>
-                <span className={styles.label}>{o.label}</span>
-              </Switch>
-              {o.text && o.text !== o.label && <blockquote className={styles.quote}>{o.text}</blockquote>}
-              <div className={styles.effect}>{o.effect}</div>
-              {clash && <div className={styles.clash}>Cannot be given with the answer picked. {clash}</div>}
-            </li>
-          );
-        })}
-      </ul>
-      <div className={styles.own}>
-        <TextField aria-label="Words to go with these answers" value={own} onChange={setOwn} placeholder="Words to go with them (optional)" width="100%" />
-        <Button variant="primary" isDisabled={answer.isPending || !state.canAnswer} onPress={send}>Answer</Button>
-      </div>
-      {state.talkItThrough && (
-        <div className={styles.talk}>
-          <p className={styles.clash} role="status">These answers cannot be given together, so nothing is recorded. {state.clash}</p>
-          <Button variant="accent" isDisabled={chat.sending || chat.noKey} onPress={talk}>Talk it through in the chat</Button>
-        </div>
-      )}
-    </>
-  );
-}
-
-/** The reason it is a conflict, and the words of each answer named by what it does ("Keep ours": the value it keeps). An answer named only by
- *  where it is stated shows its words on its own row instead. */
-function aboutLines(c: Conflict): QuestionLine[] {
-  const says = c.options.filter((o) => o.text && o.text !== o.label && !namedByPlace(o)).map((o) => ({ label: o.label, text: o.text }));
-  return [...(leadOf(c) ? [{ label: 'Why', text: leadOf(c) }] : []), ...says];
-}
-
-/** The open conflict as a question card: one row per answer (what it changes under it), "Give several answers together" where more than one can
- *  stand together, and "Something else" for the customer's own words. Inside a deck, answering marks the card done and moves on. */
-function AnswerCard({ bid, c, deck, titled }: { bid: string; c: Conflict; deck?: DeckApi; titled: boolean }) {
-  const answer = useAnswer(bid);
-  const choices = conflictChoices(c);
-  const several = c.options.filter((_, i) => !c.exclusive.includes(i)).length >= 2;
-  const send = (body: { options: number[]; text: string | null }, id: string) => answer.mutate({ id: c.id, body }, { onSuccess: () => deck?.choose(id) });
-  return (
-    <>
-      <QuestionCard tag="Conflict" question={conflictQuestion(c, { internal: false, title: c.title })} questionShown={!titled} about={aboutLines(c)}
-        options={several ? [...choices, { id: 'combine', label: 'Give several answers together', detail: 'Pick more than one of the answers above' }] : choices}
-        live={!answer.isPending} picked={deck?.picked ?? null}
-        panels={{ combine: <Combine c={c} answer={answer} onDone={() => deck?.choose('combine')} /> }}
-        onPick={(o) => send({ options: [Number(o.id)], text: null }, o.id)}
-        onOther={(text) => send({ options: [], text }, OTHER)} />
-      {answer.error && <InlineError title="The answer was not saved" error={answer.error} />}
-    </>
+    <section className={styles.todo} aria-label="What to do">
+      <h4 className={styles.sub}>What to do</h4>
+      <Asked bid={bid} c={c} />
+      <QuestionCard question={todoQuestion(c)} questionShown about={aboutLines(c)} options={rows.options} panels={rows.panels}
+        live={rows.live} picked={deck?.picked ?? null} onPick={rows.onPick} />
+      {rows.error && <InlineError title="The answer was not saved" error={rows.error} />}
+    </section>
   );
 }
 
@@ -136,7 +124,7 @@ function Resolved({ bid, c }: { bid: string; c: Conflict }) {
   return (
     <>
       <p className={styles.done}>
-        Resolved: {answerOf(c)}.
+        {answerOf(c)}
         {!runProblem(c.run) && <Button variant="secondary" style="outline" isDisabled={reopen.isPending} onPress={() => reopen.mutate(c.id)}>Reopen</Button>}
       </p>
       <ConflictRun bid={bid} c={c} />
@@ -145,18 +133,17 @@ function Resolved({ bid, c }: { bid: string; c: Conflict }) {
   );
 }
 
-/** A conflict as a question: its title, the question card to answer it (inside a deck, `deck` moves it on), and where each fact is stated, folded. */
+/** A conflict as something to act on: its title, every place it is stated (open, each with its page on request), what to do about it (inside a
+ *  deck, `deck` moves it on), and how it was settled once it is. */
 export function ConflictAsk({ bid, c, labels, link = false, deck }: Props) {
   const open = isOpen(c);
-  // The card's question is the title when nothing else was asked: the title shows once.
-  const repeats = conflictQuestion(c, { internal: false, title: c.title }) === c.title;
   return (
     <article className={styles.card} id={c.id} aria-label={c.title}>
       {c.title && <h3 className={styles.title}>{c.title}</h3>}
       <Head c={c} />
       {!open && <p className={styles.reason}>{leadOf(c)}</p>}
-      {open && <AnswerCard bid={bid} c={c} deck={deck} titled={repeats} />}
-      <Sources bid={bid} c={c} labels={labels} />
+      <Places bid={bid} c={c} labels={labels} />
+      {open && <AnswerCard bid={bid} c={c} deck={deck} />}
       {!open && <Resolved bid={bid} c={c} />}
       {link && <p className={styles.open}><Link to={`/bids/${bid}/conflicts?id=${encodeURIComponent(c.id)}`}>Open in Conflicts</Link></p>}
     </article>

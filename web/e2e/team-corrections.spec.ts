@@ -11,7 +11,7 @@ const TITLE = 'Addendum 1 gives proposal due as 2027-03-19 14:00 PT; the bid tea
 async function choose(page: Page, option: string): Promise<void> {
   const conflict = page.getByRole('article', { name: TITLE });
   await conflict.getByRole('button', { name: option, exact: true }).click();
-  await expect(conflict).toContainText(`Resolved: ${option}.`);
+  await expect(conflict).toContainText(`Settled: ${option}`);
 }
 
 /** Makes the bid anew and takes back the addendum's own choice on the proposals due date (Undo on the Changes page). */
@@ -96,7 +96,7 @@ test('setting a value under review again keeps the team\'s value and closes its 
   // Its conflict is resolved as Keep ours, and the Changes page lists that choice with the reason typed.
   await page.goto('/bids/tidewater/conflicts?status=all');
   await page.getByRole('navigation', { name: 'Conflicts' }).getByRole('button', { name: TITLE }).click();
-  await expect(page.getByRole('article', { name: TITLE })).toContainText('Resolved: Keep ours.');
+  await expect(page.getByRole('article', { name: TITLE })).toContainText('Settled: Keep ours');
   await page.goto('/bids/tidewater/changes');
   const kept = page.getByRole('listitem', { name: /^Resolved a conflict/ }).filter({ hasText: 'Chosen: Keep ours' });
   await expect(kept).toContainText(TITLE);

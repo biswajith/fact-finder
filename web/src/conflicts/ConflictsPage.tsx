@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router';
 import type { Conflict } from '../api/types';
 import { useConflicts } from '../api/conflictQueries';
 import { docLabels } from '../lib/factsView';
-import { ORIGINS, filterConflicts, isOpen, openCount, originCounts, originLabel, pickShown, type StatusFilter } from '../lib/conflictsView';
+import { ORIGINS, askedOpen, filterConflicts, openCount, originCounts, pickShown, rowMeta, type StatusFilter } from '../lib/conflictsView';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import { InlineError } from '../ui/InlineError';
 import { ConflictAsk } from './ConflictAsk';
@@ -55,6 +55,22 @@ function Filters({ origin, status, counts }: Pick<View, 'origin' | 'status' | 'c
   );
 }
 
+/** "Questions for the buyer (N)": how many conflicts are asked of the buyer and open, and the list of them as a file. */
+function BuyerQuestions({ bid, n }: { bid: string; n: number }) {
+  const file = (format: string) => `/api/bids/${encodeURIComponent(bid)}/conflicts/buyer-questions?format=${format}`;
+  return (
+    <div className={styles.buyer}>
+      <span>{`Questions for the buyer (${n})`}</span>
+      {n > 0 && (
+        <>
+          <a href={file('docx')} download aria-label="Download the buyer questions as Word">Word</a>
+          <a href={file('csv')} download aria-label="Download the buyer questions as CSV">CSV</a>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Rows({ rows, shown, choose, loaded }: Pick<View, 'rows' | 'shown' | 'choose'> & { loaded: boolean }) {
   return (
     <nav className={styles.scroll} aria-label="Conflicts">
@@ -63,7 +79,7 @@ function Rows({ rows, shown, choose, loaded }: Pick<View, 'rows' | 'shown' | 'ch
           <li key={c.id}>
             <button type="button" className={styles.row} aria-current={c.id === shown?.id ? 'true' : undefined} onClick={() => choose(c.id)}>
               <span className={styles.title}>{c.title}</span>
-              <span className={styles.meta}>{`${originLabel(c.origin)} · ${isOpen(c) ? 'open' : 'resolved'}`}</span>
+              <span className={styles.meta}>{rowMeta(c)}</span>
             </button>
           </li>
         ))}
@@ -85,6 +101,7 @@ export function ConflictsPage() {
           <h1>Conflicts</h1>
           <p>{`${openCount(all.data ?? [])} open. Every place the documents disagree, in one list.`}</p>
           <Filters origin={view.origin} status={view.status} counts={view.counts} />
+          <BuyerQuestions bid={bid.bid_id} n={askedOpen(all.data ?? [])} />
         </div>
         {all.isError && <div className={styles.error}><InlineError title="The conflicts could not be loaded" error={all.error} /></div>}
         <Rows rows={view.rows} shown={view.shown} choose={view.choose} loaded={Boolean(all.data)} />

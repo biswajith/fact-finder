@@ -1,10 +1,12 @@
 // What needs the user, one card at a time: what the check asked while drafting, the open questions, the open conflicts, the items left out, and the items not placed.
 import { useNavigate } from 'react-router';
-import { useAnswer, useConflicts } from '../api/conflictQueries';
+import { useConflicts } from '../api/conflictQueries';
+import { useAnswerRows } from '../conflicts/answerRows';
 import { AnsweredQuestions, OutlineQuestionCard } from '../chat/OutlineQuestions';
 import type { OutlineAnswering } from '../chat/outlineAnswering';
-import type { OutlineItem } from '../api/types';
-import { NEED_TAG, aboutText, conflictChoices, conflictLines, conflictQuestion, itemLines, needItems, placeText, putBackText, type NeedItem } from '../lib/needsDeck';
+import type { Conflict, OutlineItem } from '../api/types';
+import { NEED_TAG, aboutText, conflictLines, conflictQuestion, itemLines, needItems, placeText, putBackText, type NeedItem } from '../lib/needsDeck';
+import { isOpen } from '../lib/conflictsView';
 import { conflictLink } from '../lib/outlineView';
 import { needsOf, numberedTitle } from '../lib/outlinePageView';
 import { InlineError } from '../ui/InlineError';
@@ -15,6 +17,9 @@ import styles from './outline.module.css';
 
 type Of<K extends NeedItem['kind']> = Extract<NeedItem, { kind: K }>;
 
+/** Stands in for a conflict that is not loaded yet: it has no answers, so only the way into the Conflicts page shows. */
+const NONE = { id: '', title: '', options: [], exclusive: [], clashes: [], sources: [], fact_ids: [], status: 'resolved' } as unknown as Conflict;
+
 function Asked({ n, api }: { n: Of<'asked'>; api: DeckApi }) {
   return (
     <QuestionCard tag={NEED_TAG.asked} question={n.text} picked={api.picked} onPick={(o) => api.choose(o.id)}
@@ -22,23 +27,21 @@ function Asked({ n, api }: { n: Of<'asked'>; api: DeckApi }) {
   );
 }
 
-/** An open conflict: its own answers (from the Conflicts list, answered as there), and a way into the Conflicts page. */
+/** An open conflict: the same rows as its card on the Conflicts page (its own answers, settle it in words, not a real conflict, ask the buyer), and a way into that page. */
 function ConflictCard({ n, api }: { n: Of<'conflict'>; api: DeckApi }) {
   const { o, bid } = useO();
   const navigate = useNavigate();
-  const conflicts = useConflicts(bid);
-  const answer = useAnswer(bid);
-  const found = conflicts.data?.find((x) => x.id === n.c.id);
-  const own = conflictChoices(found);
+  const found = useConflicts(bid).data?.find((x) => x.id === n.c.id);
+  // The rows need the conflict as the Conflicts list has it; until it has loaded (or when it is settled) only the way into the page is offered.
+  const rows = useAnswerRows(bid, found ?? NONE, api);
+  const own = found && isOpen(found) ? rows.options : [];
   const options = [...own, { id: 'open', label: 'Open in Conflicts', detail: 'See where each side is stated' }];
-  const send = (body: { options: number[]; text: string | null }, optionId: string) => answer.mutate({ id: n.c.id, body }, { onSuccess: () => api.choose(optionId) });
   return (
     <>
       <QuestionCard tag={NEED_TAG.conflict} question={conflictQuestion(found, n.c)} about={conflictLines(n.c, o.parts)}
-        options={options} live={!answer.isPending} picked={api.picked}
-        onPick={(opt) => { if (opt.id === 'open') navigate(conflictLink(bid, n.c.id)); else send({ options: [Number(opt.id)], text: null }, opt.id); }}
-        onOther={own.length > 0 ? (text) => send({ options: [], text }, OTHER) : undefined} />
-      {answer.error && <InlineError title="The answer was not saved" error={answer.error} />}
+        options={options} panels={rows.panels} live={rows.live} picked={api.picked}
+        onPick={(opt) => { if (opt.id === 'open') navigate(conflictLink(bid, n.c.id)); else rows.onPick(opt); }} />
+      {rows.error && <InlineError title="The answer was not saved" error={rows.error} />}
     </>
   );
 }

@@ -130,7 +130,7 @@ test('a conflict is answered with an option, shown as resolved, and reopened', a
   await page.getByRole('button', { name: /Status/ }).click();
   await page.getByRole('option', { name: 'Resolved' }).click();
   const resolved = page.getByRole('article').filter({ has: page.getByRole('heading', { name: title }) });
-  await expect(resolved).toContainText(`Resolved: ${keep.label}`);
+  await expect(resolved).toContainText(`Settled: ${keep.label}`);
   await resolved.getByRole('button', { name: 'Reopen' }).click();
   await expect(page.getByRole('heading', { name: title })).toHaveCount(0);
 });

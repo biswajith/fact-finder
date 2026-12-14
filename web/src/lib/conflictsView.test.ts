@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Conflict } from '../api/types';
-import { answerOf, answerState, askedTag, cardsActive, cardsText, clashBetween, continueMessage, filterConflicts, isOpen, keepPolling, leadOf, needsAnswer, openCount, originCounts, originLabel, pickShown, runActive, runProblem, runText, sameWords, talkChoice, talkMessage, togglePick, wouldClash } from './conflictsView';
+import { answerIndexes, answerOf, askIndex, askedOpen, namedByPlace, rowMeta, answerState, askedTag, cardsActive, cardsText, clashBetween, continueMessage, filterConflicts, isOpen, keepPolling, leadOf, needsAnswer, openCount, originCounts, originLabel, pickShown, readPlaces, runActive, runProblem, runText, sameWords, talkChoice, talkMessage, togglePick, wouldClash } from './conflictsView';
 
 const c = (origin: string, status: string): Conflict => ({ id: `${origin}${status}`, origin, status, kind: '', title: '', fact_ids: [], options: [] }) as unknown as Conflict;
 const list = [c('check', 'open'), c('check', 'resolved'), c('key', 'open'), c('ladder', 'resolved')];
@@ -33,10 +33,34 @@ describe('words', () => {
     expect(originLabel('other')).toBe('other');
   });
 
-  it("gives the customer's answer as the option's label or their own words", () => {
-    expect(answerOf({ resolution: { option: 0, label: 'Page 17', text: 'quoted', at: '' } })).toBe('Page 17');
-    expect(answerOf({ resolution: { option: null, label: '', text: 'ask the buyer', at: '' } })).toBe('ask the buyer');
-    expect(answerOf({ resolution: null })).toBe('your choice');
+  it('says how a conflict was settled in plain words', () => {
+    const place = { label: 'Page 17: 3.2 Forms', text: 'The form is A.', question: false, citation: { id: 'p17.1' } };
+    const ours = { label: 'Keep ours', text: '2027-03-15', question: false, citation: null };
+    const opts = [place, ours];
+    const r = (x: object) => ({ resolution: { at: '', ...x }, options: opts }) as unknown as Pick<Conflict, 'resolution' | 'options'>;
+    expect(answerOf(r({ option: 1, label: 'Keep ours', text: '' }))).toBe('Settled: Keep ours');
+    expect(answerOf(r({ option: 0, label: 'Page 17: 3.2 Forms', text: 'The form is A.' }))).toBe('Settled: we go with Page 17: 3.2 Forms');
+    expect(answerOf(r({ option: null, label: '', text: 'The annex form applies' }))).toBe('Settled: The annex form applies');
+    expect(answerOf(r({ option: null, label: 'Not a real conflict', text: 'Both name one form', dismissed: true }))).toBe('Not a real conflict: Both name one form');
+    expect(answerOf(r({ option: null, label: 'Not a real conflict', text: '', dismissed: true }))).toBe('Not a real conflict');
+    expect(answerOf({ resolution: null, options: [] })).toBe('Settled: your choice');
+  });
+
+  it('offers only the answers that mean something: not one named by its place, not "Ask the buyer"', () => {
+    const o = (label: string, text: string, question = false, cited = true) => ({ label, text, question, citation: cited && text ? { id: 'x' } : null });
+    const c = { options: [o('Page 4: 2.1 Forms', 'The form is A.'), o('Keep ours', '2027-03-15', false, false), o('Use the document', 'x', false, false), o('Ask the buyer', '', true)] };
+    expect(answerIndexes(c as unknown as Conflict)).toEqual([1, 2]);
+    expect(askIndex(c as unknown as Conflict)).toBe(3);
+    expect(askIndex({ options: [] } as unknown as Conflict)).toBe(-1);
+    expect(namedByPlace(c.options[0] as unknown as Conflict['options'][number])).toBe(true);
+    expect(namedByPlace(c.options[1] as unknown as Conflict['options'][number])).toBe(false);
+  });
+
+  it('counts the buyer questions (asked and open) and marks them in the list', () => {
+    const asked = { asked: { label: 'Ask the buyer', text: 'q', at: '' }, status: 'open', origin: 'check' };
+    expect(askedOpen([asked, { ...asked, status: 'resolved' }, { ...asked, asked: null }] as unknown as Conflict[])).toBe(1);
+    expect(rowMeta(asked as unknown as Conflict)).toBe('Check · open · asked the buyer');
+    expect(rowMeta({ ...asked, status: 'resolved' } as unknown as Conflict)).toBe('Check · resolved');
   });
 
   it("leads with what was found, else with what this kind of conflict is", () => {
@@ -175,4 +199,12 @@ describe('pickShown', () => {
   it('shows the row that took the place of one that left', () => expect(pickShown(rows, 'gone', 1)?.id).toBe('b'));
   it('clamps to the last row', () => expect(pickShown(rows, 'gone', 5)?.id).toBe('c'));
   it('shows nothing when there are no rows', () => expect(pickShown([], 'a', 0)).toBeUndefined());
+});
+
+describe('readPlaces', () => {
+  const src = (fact_id: string, text: string) => ({ fact_id, doc_no: 1, doc_label: 'RFP', page: '2', section: 'A', text, said: '' });
+  it('leaves out the source that restates the title, and a fact named twice', () => {
+    const c = { title: 'One page says X, another says Y', sources: [src('q', 'One page says X, another says Y.'), src('a', 'X'), src('b', 'Y'), src('a', 'X')] };
+    expect(readPlaces(c).map((s) => s.fact_id)).toEqual(['a', 'b']);
+  });
 });

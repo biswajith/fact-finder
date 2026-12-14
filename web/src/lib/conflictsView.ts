@@ -22,6 +22,13 @@ interface ConflictFilters { origin: string; status: StatusFilter }
 /** Open is anything not yet resolved. */
 export const isOpen = (c: Pick<Conflict, 'status'>): boolean => c.status !== 'resolved';
 
+/** The conflicts that were asked of the buyer and are still open: the buyer questions. */
+export const askedOpen = (list: Pick<Conflict, 'asked' | 'status'>[]): number => list.filter((c) => c.asked && isOpen(c)).length;
+
+/** What a list row says under the title: where it came from, whether it is open, and that it was asked of the buyer. */
+export const rowMeta = (c: Pick<Conflict, 'origin' | 'asked' | 'status'>): string =>
+  `${originLabel(c.origin)} · ${isOpen(c) ? 'open' : 'resolved'}${c.asked && isOpen(c) ? ' · asked the buyer' : ''}`;
+
 export const openCount = (list: Pick<Conflict, 'status'>[]): number => list.filter(isOpen).length;
 
 /** Reasons shown before every other conflict: a plan that breaks a rule of the buyer's can disqualify the bid. */
@@ -54,13 +61,32 @@ export function originCounts(list: Conflict[], status: StatusFilter): Record<str
   return counts;
 }
 
-/** What the customer chose: the option's label, or their own words. */
-export function answerOf(c: Pick<Conflict, 'resolution'>): string {
+/** Whether an answer is named only by where it is stated (its citation's page and heading): its words are already in "Read it in the documents",
+ *  so the card does not offer it as an answer. */
+export const namedByPlace = (x: Conflict['options'][number]): boolean => Boolean(x.citation && x.text && x.text !== x.label);
+
+/** The answers of a conflict that mean something to the customer (such as "Keep ours"): not one named by where it is stated, and not "Ask the buyer". */
+export const answerIndexes = (c: Pick<Conflict, 'options'>): number[] =>
+  c.options.map((o, i) => (namedByPlace(o) || o.question ? -1 : i)).filter((i) => i >= 0);
+
+/** The place of "Ask the buyer" among the conflict's options; -1 when it has none. */
+export const askIndex = (c: Pick<Conflict, 'options'>): number => c.options.findIndex((o) => o.question);
+
+/** What the customer chose, as the settled line says it: "Not a real conflict" (with the reason, if given), "Settled: we go with X" for an old
+ *  answer that picked a place, "Settled: X" for an answer by what it does, and "Settled: <their words>" for own words. */
+export function answerOf(c: Pick<Conflict, 'resolution' | 'options'>): string {
   const r = c.resolution;
-  if (!r) return 'your choice';
-  if (r.option === null) return r.text || r.label || 'your own answer';
-  return r.label || r.text || 'your choice';
+  if (!r) return 'Settled: your choice';
+  if (r.dismissed) return r.text ? `Not a real conflict: ${r.text}` : 'Not a real conflict';
+  if (r.option === null) return `Settled: ${r.text || r.label || 'your own answer'}`;
+  return `Settled: ${pickedWords(r, c.options[r.option])}`;
 }
+
+/** What an answer that picked one of the options is called: "we go with" the place it named, or the label of an answer by what it does. */
+const pickedWords = (r: { label: string; text: string }, picked: Conflict['options'][number] | undefined): string => {
+  const label = r.label || r.text || 'your choice';
+  return picked && namedByPlace(picked) ? `we go with ${label}` : label;
+};
 
 /** The words that open a conflict card: what the checker found, or (with nothing found) what this kind of conflict is. */
 export const leadOf = (c: Pick<Conflict, 'description' | 'meaning'>): string => c.description || c.meaning || '';
@@ -191,3 +217,8 @@ const plain = (t: string): string => t.toLowerCase().replace(/\s+/g, '').replace
 
 /** Whether two texts say the same words: compared ignoring case, spaces and trailing punctuation. */
 export const sameWords = (a: string, b: string): boolean => plain(a) === plain(b);
+
+/** The places a card asks the reader to read: each source once (by fact), leaving out the one that only restates the conflict's title
+ *  (a contradiction the document check wrote down is itself a fact of the conflict). */
+export const readPlaces = (c: Pick<Conflict, 'title' | 'sources'>): Conflict['sources'] =>
+  c.sources.filter((s, i) => !sameWords(s.text, c.title) && c.sources.findIndex((x) => x.fact_id === s.fact_id) === i);

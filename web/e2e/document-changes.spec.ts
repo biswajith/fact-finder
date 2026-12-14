@@ -42,7 +42,6 @@ test('a conflict says the buyer said the call\'s fact, and says nothing of the R
   await page.goto('/bids/harbor/conflicts');
   await page.getByRole('navigation', { name: 'Conflicts' }).getByRole('button', { name: /initial contract term/i }).click();
   const conflict = page.getByRole('article', { name: /initial contract term/i });
-  await conflict.getByRole('button', { name: /^Where it is stated/ }).click();
 
   const call = conflict.getByRole('listitem').filter({ has: page.getByRole('link', { name: /two years/ }) });
   await expect(call).toContainText(/The buyer said this on Call 2 Mar \(Priya Raman\)/);

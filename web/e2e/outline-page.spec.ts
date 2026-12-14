@@ -211,6 +211,8 @@ test('an open conflict is a card whose option "Open in Conflicts" goes to the Co
   await expect(card).toContainText('R1 in 1 Technical approach: in an open conflict');
   await expect(card).toContainText('1. 1 Technical approach');
   await expect(card.getByRole('button', { name: 'Open in Conflicts' })).toHaveAccessibleDescription('See where each side is stated');
+  await expect(card.getByRole('button', { name: 'Not a real conflict' })).toBeVisible(); // the same rows as its card on the Conflicts page
+  await expect(card.getByRole('button', { name: 'Settle it in your words' })).toBeVisible();
   await card.getByRole('button', { name: 'Open in Conflicts' }).click();
   await expect(page).toHaveURL(/\/bids\/outlined\/conflicts\?id=/);
 });

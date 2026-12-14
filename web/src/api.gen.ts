@@ -454,6 +454,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bids/{bid}/conflicts/buyer-questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Buyer Questions File
+         * @description The questions for the buyer as a file: one row for each conflict that is open and asked, in the bid's conflict order
+         *     (No., Document, Section, Page, Question). `format` is `docx` (default) or `csv`; anything else is a 400. Declared before
+         *     the routes with a conflict ID so its path is not taken for one.
+         */
+        get: operations["buyer_questions_file_api_bids__bid__conflicts_buyer_questions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bids/{bid}/conflicts/{conflict_id}/answer": {
         parameters: {
             query?: never;
@@ -466,7 +488,7 @@ export interface paths {
         /**
          * Answer
          * @description Answer with several options and/or own words. 400: nothing given, an unknown or repeated option, "Ask the buyer"
-         *     with others. 409: options that clash (`ledger.clash.Clashing`, answered by `api/errors.py`: the pairs and their reasons
+         *     with others, "dismissed" (not a real conflict: no options, the words are the reason, no run) with options. 409: options that clash (`ledger.clash.Clashing`, answered by `api/errors.py`: the pairs and their reasons
          *     come back; nothing is written) or a conflict already resolved. The picks' own changes are written at once; for own words,
          *     or a pick that has changes, the agent then runs (`run` of the conflict that comes back is its record; the page polls the
          *     conflict while it is going).
@@ -1294,9 +1316,15 @@ export interface components {
     schemas: {
         /**
          * AnswerIn
-         * @description An answer to a conflict: the options picked (several that do not clash; "Ask the buyer" alone), and/or own words.
+         * @description An answer to a conflict: the options picked (several that do not clash; "Ask the buyer" alone), and/or own words. Or
+         *     `dismissed`: it is not a real conflict (no options; the words, if any, are the reason).
          */
         AnswerIn: {
+            /**
+             * Dismissed
+             * @default false
+             */
+            dismissed: boolean;
             /**
              * Options
              * @default []
@@ -2119,6 +2147,8 @@ export interface components {
         ConflictAnswerView: {
             /** At */
             at: string;
+            /** Dismissed */
+            dismissed?: boolean;
             /** Label */
             label: string;
             /** Option */
@@ -2215,6 +2245,8 @@ export interface components {
             page: string;
             /** Said */
             said: string;
+            /** Section */
+            section: string;
             /** Text */
             text: string;
         };
@@ -5332,6 +5364,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConflictView"][];
+                };
+            };
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    buyer_questions_file_api_bids__bid__conflicts_buyer_questions_get: {
+        parameters: {
+            query?: {
+                format?: string;
+            };
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Refused: the reason is in `detail` */
