@@ -3,14 +3,18 @@ runs for own words or a pick with changes of its own), reopen (which also ends a
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Query
+from fastapi.responses import Response
 
 from ..chat import conflict_runs as runs
 from ..chat.conflict_runner import choice_of, live_choices, wants_run
 from ..chat.conflict_spec import Answer
+from ..domain import words
 from ..domain.records import Rec, sub, text
 from ..summaries import card_results as card_store
-from ..ledger import Ledger, NotFound
+from ..ledger import BadRequest, Ledger, NotFound, buyer_questions
 from ..ledger.clash import all_clashes, exclusive
 from ..ledger.entries import picks
 from ..ledger.voices import sources
@@ -66,14 +70,37 @@ async def list_conflicts(bid: BidDep, ledger: LedgerDep, svc: Svc) -> list[Confl
     return [conflict_view(svc, ledger, c, latest_run=latest) for c in ledger.state().conflicts]
 
 
+@router.get("/api/bids/{bid}/conflicts/buyer-questions")
+async def buyer_questions_file(bid: BidDep, ledger: LedgerDep, format: Annotated[str, Query()] = "docx") -> Response:
+    """The questions for the buyer as a file: one row for each conflict that is open and asked, in the bid's conflict order
+    (No., Document, Section, Page, Question). `format` is `docx` (default) or `csv`; anything else is a 400. Declared before
+    the routes with a conflict ID so its path is not taken for one."""
+    if format not in ("docx", "csv"):
+        raise BadRequest('format must be "docx" or "csv"')
+    state = ledger.state()
+    found = buyer_questions.rows(state.conflicts, lambda c: sources(ledger.voices(c), state))
+    if format == "csv":
+        body, media = buyer_questions.to_csv(found), "text/csv; charset=utf-8"
+    else:
+        body = buyer_questions.to_docx(found, bid.manifest().name)
+        media = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    return Response(body, media_type=media, headers={"Content-Disposition": f'attachment; filename="{bid.bid_id} buyer questions.{format}"'})
+
+
 @router.post("/api/bids/{bid}/conflicts/{conflict_id}/answer", response_model=ConflictView,
              responses={409: {"model": ClashRefusal}})
 async def answer(bid: BidDep, ledger: LedgerDep, svc: Svc, *, conflict_id: str, body: AnswerIn) -> ConflictView:
     """Answer with several options and/or own words. 400: nothing given, an unknown or repeated option, "Ask the buyer"
-    with others. 409: options that clash (`ledger.clash.Clashing`, answered by `api/errors.py`: the pairs and their reasons
+    with others, "dismissed" (not a real conflict: no options, the words are the reason, no run) with options. 409: options that clash (`ledger.clash.Clashing`, answered by `api/errors.py`: the pairs and their reasons
     come back; nothing is written) or a conflict already resolved. The picks' own changes are written at once; for own words,
     or a pick that has changes, the agent then runs (`run` of the conflict that comes back is its record; the page polls the
     conflict while it is going)."""
+    if body.dismissed:  # closes with no run and no changes
+        if body.options:
+            raise BadRequest(f'"{words.DISMISS_LABEL}" takes no options: leave them out')
+        done = ledger.dismiss(conflict_id, body.text, source="ui")
+        svc.changed(ledger)
+        return conflict_view(svc, ledger, done)
     c = ledger.state().conflict(conflict_id)
     run_id = runs.new_run_id() if c is not None and wants_run(c, body.options, body.text) else None
     done = ledger.resolve(conflict_id, None, body.text, options=body.options, source="ui", run=run_id)

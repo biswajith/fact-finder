@@ -147,10 +147,12 @@ class ReasonIn(Wire):
 
 
 class AnswerIn(Wire):
-    """An answer to a conflict: the options picked (several that do not clash; "Ask the buyer" alone), and/or own words."""
+    """An answer to a conflict: the options picked (several that do not clash; "Ask the buyer" alone), and/or own words. Or
+    `dismissed`: it is not a real conflict (no options; the words, if any, are the reason)."""
 
     options: list[int] = []
     text: str | None = None
+    dismissed: bool = False
 
 
 class ValueIn(Wire):
@@ -963,6 +965,7 @@ class ConflictSourceView(Wire):
     doc_no: int
     doc_label: str
     page: str  # the page as the document numbers it, "" when the fact has no citation
+    section: str  # the section heading of the fact's first citation, "" when unknown
     text: str
     said: str  # "" for a buyer document (DECISIONS 14.8)
 
@@ -1007,7 +1010,8 @@ class ConflictAnswerView(Open):
     label: str
     text: str
     at: str
-    sparse = frozenset({"options"})
+    dismissed: bool = False  # the answer "Not a real conflict": no option, no changes
+    sparse = frozenset({"options", "dismissed"})
 
 
 class ConflictView(Open):

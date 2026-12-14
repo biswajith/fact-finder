@@ -39,6 +39,7 @@ CLASH_REASON: dict[str, str] = {
     "same": "Both change the same fact or value, in different ways.",
 }
 ASK_LABEL = "Ask the buyer"  # the option every conflict offers; it stands alone
+DISMISS_LABEL = "Not a real conflict"  # the answer that closes a conflict as no conflict at all: no option, no changes, no run
 ASK_EFFECT = "Changes nothing. The conflict stays open as a question for the buyer."
 KEEP_EFFECT = "Closes the conflict. Both facts stay as they are."
 

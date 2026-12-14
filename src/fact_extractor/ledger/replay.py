@@ -17,6 +17,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from ..bid import team
+from ..domain.words import DISMISS_LABEL
 from ..bid.conflicts import CUSTOM_LABEL, conflict_json, document_from_json, option_from_json, raised_conflict, source_conflict
 from ..bid.team import choice_owners
 from ..domain.facts import ConflictOrigin
@@ -155,6 +156,18 @@ def _choice(c: Rec, picked: Sequence[int], custom: str) -> tuple[str, str]:
     return "; ".join(text(o, "label") for o in chosen), "\n".join([*said, *([custom] if custom else [])])
 
 
+def _answer(c: Rec, fields: Rec, picked: Sequence[int], *, at: str) -> Rec:
+    """The answer a resolve entry makes: option, label, words, time; `options` when several were picked; `dismissed` when the
+    customer said it is not a real conflict (no option, the label `DISMISS_LABEL`)."""
+    label, said = _choice(c, picked, text(fields, "text"))
+    answer: Rec = {"option": picked[0] if picked else None, "label": label, "text": said, "at": at}
+    if len(picked) > 1:
+        answer["options"] = as_list(picked)
+    if fields.get("dismissed") is True:
+        answer["label"], answer["dismissed"] = DISMISS_LABEL, True
+    return answer
+
+
 def _asks_buyer(c: Rec, picked: Sequence[int]) -> bool:
     """Whether the answer includes "Ask the buyer": it changes nothing and the conflict stays open."""
     opts = rec_list(c.get("options"))
@@ -261,10 +274,7 @@ class _Replay:
     def _resolve_raised(self, c: Rec, e: Rec) -> None:
         f = sub(e, "fields")
         picked = entries.picks(f)
-        label, said = _choice(c, picked, text(f, "text"))
-        answer: Rec = {"option": picked[0] if picked else None, "label": label, "text": said, "at": e["at"]}
-        if len(picked) > 1:
-            answer["options"] = as_list(picked)
+        answer = _answer(c, f, picked, at=text(e, "at"))
         if _asks_buyer(c, picked):
             c["status"], c["resolution"], c["asked"] = "open", None, answer  # asked, not answered: it stays open
             return
@@ -278,10 +288,8 @@ class _Replay:
         picked = entries.picks(f)
         chosen = picked[0] if picked else None
         opts = rec_list(c.get("options"))
-        label, said = _choice(c, picked, text(f, "text"))
-        answer: Rec = {"option": chosen, "label": label, "text": said, "at": e["at"]}
-        if len(picked) > 1:
-            answer["options"] = as_list(picked)
+        answer = _answer(c, f, picked, at=text(e, "at"))
+        label, said = text(answer, "label"), text(answer, "text")
         if _asks_buyer(c, picked):
             c["status"], c["resolution"], c["asked"] = "open", None, answer
             return

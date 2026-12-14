@@ -51,13 +51,20 @@ def _page(fact: Rec) -> str:
     return text(cites[0], "page_label") or (str(page) if isinstance(page, int) else "")
 
 
+def _section(fact: Rec) -> str:
+    """The section heading of a fact's first citation; "" when it has no citation or the citation names no section."""
+    cites = recs(fact, "citations")
+    return text(cites[0], "section") if cites else ""
+
+
 def sources(found: Sequence[Rec], state: State) -> list[Rec]:
-    """For each voice whose fact is still in the bid: its document, page, quoted text and who said it (what a conflict card shows)."""
+    """For each voice whose fact is still in the bid: its document, page, section, quoted text and who said it (what a conflict card shows)."""
     out: list[Rec] = []
     for v in found:
         fact = state.get(text(v, "fact_id"))
         if fact is not None:
             out.append({"fact_id": v["fact_id"], "doc_no": v["doc_no"], "doc_label": v["doc_label"], "page": _page(fact),
+                        "section": _section(fact),
                         "text": text(fact, "text"), "said": v["said"]})
     return out
 

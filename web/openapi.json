@@ -3,8 +3,13 @@
     "schemas": {
       "AnswerIn": {
         "additionalProperties": false,
-        "description": "An answer to a conflict: the options picked (several that do not clash; \"Ask the buyer\" alone), and/or own words.",
+        "description": "An answer to a conflict: the options picked (several that do not clash; \"Ask the buyer\" alone), and/or own words. Or\n`dismissed`: it is not a real conflict (no options; the words, if any, are the reason).",
         "properties": {
+          "dismissed": {
+            "default": false,
+            "title": "Dismissed",
+            "type": "boolean"
+          },
           "options": {
             "default": [],
             "items": {
@@ -1857,6 +1862,10 @@
             "title": "At",
             "type": "string"
           },
+          "dismissed": {
+            "title": "Dismissed",
+            "type": "boolean"
+          },
           "label": {
             "title": "Label",
             "type": "string"
@@ -2086,6 +2095,10 @@
             "title": "Said",
             "type": "string"
           },
+          "section": {
+            "title": "Section",
+            "type": "string"
+          },
           "text": {
             "title": "Text",
             "type": "string"
@@ -2096,6 +2109,7 @@
           "doc_no",
           "doc_label",
           "page",
+          "section",
           "text",
           "said"
         ],
@@ -8853,9 +8867,57 @@
         "summary": "List Conflicts"
       }
     },
+    "/api/bids/{bid}/conflicts/buyer-questions": {
+      "get": {
+        "description": "The questions for the buyer as a file: one row for each conflict that is open and asked, in the bid's conflict order\n(No., Document, Section, Page, Question). `format` is `docx` (default) or `csv`; anything else is a 400. Declared before\nthe routes with a conflict ID so its path is not taken for one.",
+        "operationId": "buyer_questions_file_api_bids__bid__conflicts_buyer_questions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "docx",
+              "title": "Format",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Refused: the reason is in `detail`"
+          }
+        },
+        "summary": "Buyer Questions File"
+      }
+    },
     "/api/bids/{bid}/conflicts/{conflict_id}/answer": {
       "post": {
-        "description": "Answer with several options and/or own words. 400: nothing given, an unknown or repeated option, \"Ask the buyer\"\nwith others. 409: options that clash (`ledger.clash.Clashing`, answered by `api/errors.py`: the pairs and their reasons\ncome back; nothing is written) or a conflict already resolved. The picks' own changes are written at once; for own words,\nor a pick that has changes, the agent then runs (`run` of the conflict that comes back is its record; the page polls the\nconflict while it is going).",
+        "description": "Answer with several options and/or own words. 400: nothing given, an unknown or repeated option, \"Ask the buyer\"\nwith others, \"dismissed\" (not a real conflict: no options, the words are the reason, no run) with options. 409: options that clash (`ledger.clash.Clashing`, answered by `api/errors.py`: the pairs and their reasons\ncome back; nothing is written) or a conflict already resolved. The picks' own changes are written at once; for own words,\nor a pick that has changes, the agent then runs (`run` of the conflict that comes back is its record; the page polls the\nconflict while it is going).",
         "operationId": "answer_api_bids__bid__conflicts__conflict_id__answer_post",
         "parameters": [
           {

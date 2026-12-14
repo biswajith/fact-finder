@@ -469,6 +469,23 @@ class Ledger:
             self._append(new)
             return self.state().conflict(conflict_id) or {}
 
+    def dismiss(self, conflict_id: str, answer: str | None = None, *, source: str = "ui", reason: str = "") -> Rec:
+        """Close a conflict as "not a real conflict" (`words.DISMISS_LABEL`): no option, no changes, `answer` (the user's words)
+        the reason if given. Taken back by `reopen` like any answer."""
+        with self.lock:
+            c = self.state().conflict(conflict_id)
+            if c is None:
+                raise NotFound(f"no conflict {conflict_id}")
+            if c["status"] == "resolved":
+                raise Conflict("that conflict is already resolved; reopen it first")
+            fields: Rec = {"option": None, "dismissed": True}
+            if isinstance(answer, str) and answer.strip():
+                fields["text"] = answer.strip()
+            if c["kind"] == "document" and c.get("note"):  # as `_choice_fields`: stays resolved with the later document in view
+                fields["acknowledged"] = c["closed_by"]
+            self._append([entries.make("resolve", source, conflict_id=conflict_id, fields=fields, reason=reason)])
+            return self.state().conflict(conflict_id) or {}
+
     def reopen(self, conflict_id: str, source: str = "ui") -> Rec:
         """Take the latest answer back: one undo of its resolve. Every entry it owns (its changes, the facts it added, what its
         run wrote: `choice_owners`) is out of force with it (`bid.team.in_force`), so replay shows none of them. A conflict
