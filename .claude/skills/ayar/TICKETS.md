@@ -192,7 +192,7 @@ facts that line cites (D 10.9).
 3. **Read twice?** A result is found again by doc_id, sha256 and version
    (`src/fact_extractor/store/results.py:3-4` `found by the document's ID`). It is read again only when: the bytes
    differ (a new sha256), `--refresh` was passed, the pipeline version changed
-   (`src/fact_extractor/extract/pipeline.py:59` `VERSION = `) or the playbook's version changed (D 3.11, D 2.19):
+   (`src/fact_extractor/extract/pipeline.py:60` `VERSION = `) or the playbook's version changed (D 3.11, D 2.19):
    **BY DESIGN** (E2). Check `_docs/index.json`: two rows for one doc_id say why (different sha256 or version).
    A document left `extracting` and released at a restart is also read again (T7).
 4. **Chat.** `turn_end.totals.cost_usd` per turn; a normal turn is $0.0001 to $0.0015 (D 13.6). A card's write is

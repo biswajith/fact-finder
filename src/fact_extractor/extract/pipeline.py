@@ -56,7 +56,8 @@ from .state import Parsed, parse_statements, state_task
 #      page after its last sheet, and a formula cell reads `(calculated)` (DECISIONS 1.17); the IDs of the sheets'
 #      units do not change. Example flag: a worked example is its own fact, flagged `example`. Keys name the most
 #      specific thing.
-VERSION = "x-9"
+# x-10: a CHECK line names the sides of a contradiction, each with its words and the units that state it (DECISIONS 6.12).
+VERSION = "x-10"
 
 
 @dataclass(frozen=True)
