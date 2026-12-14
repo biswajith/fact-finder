@@ -33,6 +33,25 @@
         "title": "AnswerIn",
         "type": "object"
       },
+      "ApproverView": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "rules": {
+            "title": "Rules",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "role",
+          "rules"
+        ],
+        "title": "ApproverView",
+        "type": "object"
+      },
       "ArrangementRoleIn": {
         "additionalProperties": false,
         "properties": {
@@ -6130,6 +6149,115 @@
         "title": "ReportView",
         "type": "object"
       },
+      "RuleIn": {
+        "additionalProperties": false,
+        "description": "A company rule as the Company rules page sends it: the words, who approves an exception (or `no_exceptions`), on or off.",
+        "properties": {
+          "approver": {
+            "default": "",
+            "title": "Approver",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "no_exceptions": {
+            "default": false,
+            "title": "No Exceptions",
+            "type": "boolean"
+          },
+          "on": {
+            "default": true,
+            "title": "On",
+            "type": "boolean"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "words"
+        ],
+        "title": "RuleIn",
+        "type": "object"
+      },
+      "RuleView": {
+        "additionalProperties": false,
+        "properties": {
+          "approver": {
+            "title": "Approver",
+            "type": "string"
+          },
+          "edited_at": {
+            "title": "Edited At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "no_exceptions": {
+            "title": "No Exceptions",
+            "type": "boolean"
+          },
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "words",
+          "approver",
+          "no_exceptions",
+          "on",
+          "edited_at"
+        ],
+        "title": "RuleView",
+        "type": "object"
+      },
+      "RulesView": {
+        "additionalProperties": false,
+        "properties": {
+          "approvers": {
+            "items": {
+              "$ref": "#/components/schemas/ApproverView"
+            },
+            "title": "Approvers",
+            "type": "array"
+          },
+          "changed_at": {
+            "title": "Changed At",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleView"
+            },
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rules",
+          "approvers",
+          "changed_at"
+        ],
+        "title": "RulesView",
+        "type": "object"
+      },
       "SessionDetail": {
         "additionalProperties": false,
         "properties": {
@@ -11563,6 +11691,156 @@
           }
         },
         "summary": "Post Home Chat"
+      }
+    },
+    "/api/company/rules": {
+      "get": {
+        "operationId": "list_rules_api_company_rules_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Refused: the reason is in `detail`"
+          }
+        },
+        "summary": "List Rules"
+      },
+      "post": {
+        "operationId": "add_rule_api_company_rules_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Refused: the reason is in `detail`"
+          }
+        },
+        "summary": "Add Rule"
+      }
+    },
+    "/api/company/rules/{rule_id}": {
+      "delete": {
+        "operationId": "delete_rule_api_company_rules__rule_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Refused: the reason is in `detail`"
+          }
+        },
+        "summary": "Delete Rule"
+      },
+      "put": {
+        "operationId": "change_rule_api_company_rules__rule_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Refused: the reason is in `detail`"
+          }
+        },
+        "summary": "Change Rule"
       }
     },
     "/api/jobs/{job}": {

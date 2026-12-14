@@ -81,3 +81,7 @@ export type SessionDetail = S['SessionDetail'];
 export type TimelineRow = S['TimelineRowView'];
 export type SessionRow = S['SessionRowView'];
 export type CardCost = S['DevCardRow'];
+
+export type CompanyRule = S['RuleView'];
+export type CompanyRules = S['RulesView'];
+export type CompanyRuleBody = S['RuleIn'];

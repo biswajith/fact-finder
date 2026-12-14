@@ -1475,3 +1475,34 @@ class MatrixView(Wire):
     redo_calls: int  # at most this many to draft everything again
     problems: list[str]
     documents: list[FactDocument]
+
+
+class RuleIn(Wire):
+    """A company rule as the Company rules page sends it: the words, who approves an exception (or `no_exceptions`), on or off."""
+
+    name: str
+    words: str
+    approver: str = ""
+    no_exceptions: StrictBool = False
+    on: StrictBool = True
+
+
+class RuleView(Wire):
+    id: str
+    name: str
+    words: str
+    approver: str
+    no_exceptions: bool
+    on: bool
+    edited_at: str
+
+
+class ApproverView(Wire):
+    role: str
+    rules: int
+
+
+class RulesView(Wire):
+    rules: list[RuleView]
+    approvers: list[ApproverView]
+    changed_at: str

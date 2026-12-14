@@ -97,3 +97,18 @@ export function inDays(days: number): string {
   d.setDate(d.getDate() + days);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+
+export interface RuleData { name: string; words: string; approver: string; no_exceptions?: boolean; on?: boolean }
+
+/** Deletes every company rule, so a test of the rules starts from an empty list (the list is shared by every bid and every spec). */
+export async function clearRules(request: APIRequestContext): Promise<void> {
+  const rules = (await (await request.get('/api/company/rules')).json()) as { rules: { id: string }[] };
+  for (const r of rules.rules) expect((await request.delete(`/api/company/rules/${r.id}`)).ok(), `deleting the rule ${r.id}`).toBeTruthy();
+}
+
+/** Adds a company rule through the API; resolves with its ID. */
+export async function addRule(request: APIRequestContext, rule: RuleData): Promise<string> {
+  const res = await request.post('/api/company/rules', { data: { no_exceptions: false, on: true, ...rule } });
+  expect(res.ok(), `adding the rule ${rule.name}`).toBeTruthy();
+  return ((await res.json()) as { id: string }).id;
+}

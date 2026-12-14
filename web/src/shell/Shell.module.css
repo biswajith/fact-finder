@@ -21,7 +21,8 @@ a.item:hover { background: var(--hover); }
 .mainPlain { overflow: auto; min-height: 0; min-width: 0; background: var(--bg); font-family: var(--font-ui); color: var(--ink); }
 .stage { display: flex; min-height: 0; min-width: 0; }
 .stage > main { flex: 1; }
-.assistant { margin-left: auto; }
+.assistant { margin-left: 0; }
+.actingAs { margin-left: auto; display: flex; align-items: center; }
 .tabs { display: flex; align-items: center; gap: 2px; margin-left: var(--space-3); }
 .tab { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); text-decoration: none; transition: background 120ms, color 120ms; }
 .tab:hover { background: #f1f1ee; color: var(--ink); }

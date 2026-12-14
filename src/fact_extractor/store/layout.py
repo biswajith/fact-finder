@@ -22,6 +22,9 @@
         <version>/<hash>.json   the model's reading of one picture, by the hash of its image: read once, reused
       _chats/
         home/               the Bids-page chat: current.json, one <session>.jsonl a conversation
+      _company/
+        rules.json          the company's rules, shared by every bid: each with its words, approver or "no exceptions", on/off
+        rules.lock          held while rules.json is changed
 
 Every name that comes from outside is checked: one that would leave its folder raises `UnsafePath`.
 """
@@ -37,6 +40,7 @@ BIDS = "_bids"
 DOCS = "_docs"
 PICTURES = "_pictures"
 CHATS = "_chats"
+COMPANY = "_company"
 
 
 @dataclass(frozen=True)
@@ -240,6 +244,16 @@ class Layout:
     def home_chat(self) -> Path:
         """The Bids-page chat's conversation: the same files as a bid's `chat/`, kept apart from every bid."""
         return self.root / CHATS / "home"
+
+    @property
+    def company_rules(self) -> Path:
+        """The company's rules, one list for every bid (company/rules.py)."""
+        return self.root / COMPANY / "rules.json"
+
+    @property
+    def company_lock(self) -> Path:
+        """Held while the rules file is changed (`store.fs.locked`)."""
+        return self.root / COMPANY / "rules.lock"
 
     @property
     def docs(self) -> Path:

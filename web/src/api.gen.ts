@@ -1252,6 +1252,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/company/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rules */
+        get: operations["list_rules_api_company_rules_get"];
+        put?: never;
+        /** Add Rule */
+        post: operations["add_rule_api_company_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/company/rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Rule */
+        put: operations["change_rule_api_company_rules__rule_id__put"];
+        post?: never;
+        /** Delete Rule */
+        delete: operations["delete_rule_api_company_rules__rule_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{job}": {
         parameters: {
             query?: never;
@@ -1332,6 +1368,13 @@ export interface components {
             options: number[];
             /** Text */
             text?: string | null;
+        };
+        /** ApproverView */
+        ApproverView: {
+            /** Role */
+            role: string;
+            /** Rules */
+            rules: number;
         };
         /** ArrangementRoleIn */
         ArrangementRoleIn: {
@@ -3866,6 +3909,57 @@ export interface components {
             changed: components["schemas"]["ChangeView"][];
             /** Not Made */
             not_made: components["schemas"]["NotMadeView"][];
+        };
+        /**
+         * RuleIn
+         * @description A company rule as the Company rules page sends it: the words, who approves an exception (or `no_exceptions`), on or off.
+         */
+        RuleIn: {
+            /**
+             * Approver
+             * @default
+             */
+            approver: string;
+            /** Name */
+            name: string;
+            /**
+             * No Exceptions
+             * @default false
+             */
+            no_exceptions: boolean;
+            /**
+             * On
+             * @default true
+             */
+            on: boolean;
+            /** Words */
+            words: string;
+        };
+        /** RuleView */
+        RuleView: {
+            /** Approver */
+            approver: string;
+            /** Edited At */
+            edited_at: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** No Exceptions */
+            no_exceptions: boolean;
+            /** On */
+            on: boolean;
+            /** Words */
+            words: string;
+        };
+        /** RulesView */
+        RulesView: {
+            /** Approvers */
+            approvers: components["schemas"]["ApproverView"][];
+            /** Changed At */
+            changed_at: string;
+            /** Rules */
+            rules: components["schemas"]["RuleView"][];
         };
         /** SessionDetail */
         SessionDetail: {
@@ -7009,6 +7103,134 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    list_rules_api_company_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesView"];
+                };
+            };
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    add_rule_api_company_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleView"];
+                };
+            };
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    change_rule_api_company_rules__rule_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleView"];
+                };
+            };
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    delete_rule_api_company_rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
