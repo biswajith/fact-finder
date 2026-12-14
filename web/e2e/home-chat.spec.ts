@@ -16,7 +16,7 @@ test.afterEach(async ({ request }) => {
 });
 
 const dock = (page: Page) => page.getByRole('complementary', { name: 'Chat' });
-const chips = (where: Locator) => where.getByRole('group', { name: 'Narrative proposals in this chat' });
+const chips = (where: Page | Locator) => where.getByRole('group', { name: 'Narrative proposals in this chat' });
 
 /** Asks about Durham from the Bids list (its Ask button), as a person would, and returns the open chat. */
 async function askAboutDurham(page: Page): Promise<Locator> {

@@ -40,18 +40,18 @@ function callLine(e: LogEvent, label: string | undefined): string {
   return `${label ?? String(e.purpose)}: ${asked} · ${String(e.messages)} messages sent`;
 }
 
+/** What each kind of event says in a line; a kind not listed says nothing. */
+const EVENT_WORDS: Record<string, (e: LogEvent, label?: string) => string> = {
+  user_message: (e) => clip(String(e.text ?? ''), 160),
+  assistant_message: (e) => clip(String(e.text ?? ''), 160),
+  tool: (e) => `${String(e.name)}: ${String(e.summary ?? '')}`,
+  llm_call: callLine,
+  fault: (e) => `${faultName(String(e.kind))}: ${String(e.detail ?? '')}`,
+  plan: (e) => clip(`${Array.isArray(e.steps) ? e.steps.length : 0} steps. ${String(e.findings ?? '')}`, 160),
+};
+
 /** One event of a chat session in a line: what was said, which tool ran with what result, which model call this was. */
-export function eventWords(e: LogEvent, label?: string): string {
-  switch (e.event) {
-    case 'user_message':
-    case 'assistant_message': return clip(String(e.text ?? ''), 160);
-    case 'tool': return `${String(e.name)}: ${String(e.summary ?? '')}`;
-    case 'llm_call': return callLine(e, label);
-    case 'fault': return `${faultName(String(e.kind))}: ${String(e.detail ?? '')}`;
-    case 'plan': return clip(`${Array.isArray(e.steps) ? e.steps.length : 0} steps. ${String(e.findings ?? '')}`, 160);
-    default: return '';
-  }
-}
+export const eventWords = (e: LogEvent, label?: string): string => (Object.hasOwn(EVENT_WORDS, e.event) ? EVENT_WORDS[e.event](e, label) : '');
 
 /** The faults the chat flags in its own turns (chat/faults.py), in words. A flag is a pointer to look at, not a verdict. */
 const FAULT_NAMES: Record<string, string> = {
