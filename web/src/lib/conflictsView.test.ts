@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Conflict } from '../api/types';
-import { answerOf, answerState, askedTag, cardsActive, cardsText, clashBetween, continueMessage, filterConflicts, isOpen, keepPolling, leadOf, needsAnswer, openCount, originCounts, originLabel, runActive, runProblem, runText, sameWords, talkChoice, talkMessage, togglePick, wouldClash } from './conflictsView';
+import { answerOf, answerState, askedTag, cardsActive, cardsText, clashBetween, continueMessage, filterConflicts, isOpen, keepPolling, leadOf, needsAnswer, openCount, originCounts, originLabel, pickShown, runActive, runProblem, runText, sameWords, talkChoice, talkMessage, togglePick, wouldClash } from './conflictsView';
 
 const c = (origin: string, status: string): Conflict => ({ id: `${origin}${status}`, origin, status, kind: '', title: '', fact_ids: [], options: [] }) as unknown as Conflict;
 const list = [c('check', 'open'), c('check', 'resolved'), c('key', 'open'), c('ladder', 'resolved')];
@@ -166,4 +166,13 @@ describe('sameWords', () => {
     expect(sameWords('The fee is £5', 'The fee is £6')).toBe(false);
     expect(sameWords('Due 5.5 days', 'Due 55 days')).toBe(false);
   });
+});
+
+describe('pickShown', () => {
+  const rows = ['a', 'b', 'c'].map((id) => ({ id }) as unknown as Conflict);
+  it('shows the one named', () => expect(pickShown(rows, 'b', 0)?.id).toBe('b'));
+  it('shows the first when nothing was shown before', () => expect(pickShown(rows, '', 0)?.id).toBe('a'));
+  it('shows the row that took the place of one that left', () => expect(pickShown(rows, 'gone', 1)?.id).toBe('b'));
+  it('clamps to the last row', () => expect(pickShown(rows, 'gone', 5)?.id).toBe('c'));
+  it('shows nothing when there are no rows', () => expect(pickShown([], 'a', 0)).toBeUndefined());
 });

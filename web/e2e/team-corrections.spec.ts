@@ -50,6 +50,7 @@ test('a team value under review: keep ours, reopen, then use the document, and t
 
   // Reopen, then use the document: the addendum's value holds, and the team's is in the history.
   await page.goto('/bids/tidewater/conflicts?status=all');
+  await page.getByRole('navigation', { name: 'Conflicts' }).getByRole('button', { name: TITLE }).click();
   await conflict.getByRole('button', { name: 'Reopen' }).click();
   await expect(conflict.getByRole('button', { name: 'Keep ours' })).toBeVisible();
   await choose(page, 'Use the document');
@@ -94,6 +95,7 @@ test('setting a value under review again keeps the team\'s value and closes its 
 
   // Its conflict is resolved as Keep ours, and the Changes page lists that choice with the reason typed.
   await page.goto('/bids/tidewater/conflicts?status=all');
+  await page.getByRole('navigation', { name: 'Conflicts' }).getByRole('button', { name: TITLE }).click();
   await expect(page.getByRole('article', { name: TITLE })).toContainText('Resolved: Keep ours.');
   await page.goto('/bids/tidewater/changes');
   const kept = page.getByRole('listitem', { name: /^Resolved a conflict/ }).filter({ hasText: 'Chosen: Keep ours' });

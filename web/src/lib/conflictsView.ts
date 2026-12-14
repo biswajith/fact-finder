@@ -39,6 +39,14 @@ export function filterConflicts(list: Conflict[], f: ConflictFilters): Conflict[
   return kept.map((c, i) => [rank(c), i, c] as const).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, , c]) => c);
 }
 
+/** The conflict the Conflicts page shows: the one `id` names; when it is not in the rows (an answered one that left the open list),
+ *  the row now at the place the last shown one held (clamped to the end); with nothing shown yet, the first. Undefined when no rows. */
+export function pickShown(rows: Conflict[], id: string, lastIndex: number): Conflict | undefined {
+  const named = rows.find((c) => c.id === id);
+  if (named || rows.length === 0) return named;
+  return rows[Math.max(0, Math.min(lastIndex, rows.length - 1))];
+}
+
 /** How many conflicts each origin has, among those with this status. */
 export function originCounts(list: Conflict[], status: StatusFilter): Record<string, number> {
   const counts: Record<string, number> = {};

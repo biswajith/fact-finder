@@ -15,7 +15,7 @@ import type { DeckApi } from '../ui/QuestionDeck';
 import { ConflictRun } from './ConflictRun';
 import styles from './ConflictAsk.module.css';
 
-interface Props { bid: string; c: Conflict; labels: Map<number, string>; focus?: boolean; link?: boolean; deck?: DeckApi }
+interface Props { bid: string; c: Conflict; labels: Map<number, string>; link?: boolean; deck?: DeckApi }
 
 /** One source: the fact, where it is stated (document, page), the quote when it says more than the fact, and who said it. */
 function Source({ bid, s, labels }: { bid: string; s: Conflict['sources'][number]; labels: Map<number, string> }) {
@@ -146,12 +146,12 @@ function Resolved({ bid, c }: { bid: string; c: Conflict }) {
 }
 
 /** A conflict as a question: its title, the question card to answer it (inside a deck, `deck` moves it on), and where each fact is stated, folded. */
-export function ConflictAsk({ bid, c, labels, focus = false, link = false, deck }: Props) {
+export function ConflictAsk({ bid, c, labels, link = false, deck }: Props) {
   const open = isOpen(c);
   // The card's question is the title when nothing else was asked: the title shows once.
   const repeats = conflictQuestion(c, { internal: false, title: c.title }) === c.title;
   return (
-    <article className={`${styles.card} ${focus ? styles.focus : ''}`} id={c.id} aria-label={c.title}>
+    <article className={styles.card} id={c.id} aria-label={c.title}>
       {c.title && <h3 className={styles.title}>{c.title}</h3>}
       <Head c={c} />
       {!open && <p className={styles.reason}>{leadOf(c)}</p>}

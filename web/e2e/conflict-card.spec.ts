@@ -27,14 +27,14 @@ test('on the Conflicts page a conflict is answered by choosing a side on its car
   const c = (await openConflicts(request)).find((x) => !x.options[0].question && x.options[0].changes.length === 0)!;
   const [side] = c.options;
   try {
-    await page.goto('/bids/durham/conflicts');
+    await page.goto(`/bids/durham/conflicts?id=${encodeURIComponent(c.id)}&status=open`);
     const card = page.getByRole('article', { name: c.title }).getByRole('group', { name: questionOf(c) });
     await expect(card).toContainText('Conflict');
     const row = card.getByRole('button', { name: rowName(side) });
     await expect(row).toHaveAccessibleDescription(side.text && side.citation ? `${side.label} · ${side.effect}` : side.effect);
     await row.click();
     await expect(page.getByRole('article', { name: c.title })).toHaveCount(0); // it left the open list
-    await page.goto('/bids/durham/conflicts?status=resolved');
+    await page.goto(`/bids/durham/conflicts?id=${encodeURIComponent(c.id)}&status=resolved`);
     await expect(page.getByRole('article', { name: c.title })).toContainText(`Resolved: ${side.label}`);
   } finally {
     await reopen(request, c.id);
@@ -49,7 +49,7 @@ test('"Something else" on a conflict card sends the typed words as the answer, w
     sent = route.request().postDataJSON();
     await route.fulfill({ status: 500, json: { detail: 'not answered in this test' } });
   });
-  await page.goto('/bids/durham/conflicts');
+  await page.goto(`/bids/durham/conflicts?id=${encodeURIComponent(c.id)}`);
   const card = page.getByRole('article', { name: c.title }).getByRole('group', { name: questionOf(c) });
   await card.getByRole('button', { name: 'Something else' }).click();
   await card.getByRole('textbox', { name: 'Your own answer' }).fill(words);
@@ -71,7 +71,7 @@ test('answers that can stand together are given together from "Give several answ
     sent = route.request().postDataJSON();
     await route.fulfill({ status: 500, json: { detail: 'not answered in this test' } });
   });
-  await page.goto('/bids/durham/conflicts');
+  await page.goto(`/bids/durham/conflicts?id=${encodeURIComponent(together.id)}`);
   const card = page.getByRole('article', { name: together.title });
   await card.getByRole('button', { name: 'Give several answers together' }).click();
   await card.getByRole('switch', { name: together.options[0].label }).check();
@@ -83,7 +83,7 @@ test('answers that can stand together are given together from "Give several answ
 
 test('in "Give several answers together" a pair that clashes says why and cannot be sent', async ({ page, request }) => {
   const clashing = (await openConflicts(request)).find((x) => x.clashes.some((k) => !x.options[k.a].question && !x.options[k.b].question))!;
-  await page.goto('/bids/durham/conflicts');
+  await page.goto(`/bids/durham/conflicts?id=${encodeURIComponent(clashing.id)}`);
   const other = page.getByRole('article', { name: clashing.title });
   const { a, b } = clashing.clashes.find((k) => !clashing.options[k.a].question && !clashing.options[k.b].question)!;
   await other.getByRole('button', { name: 'Give several answers together' }).click();
@@ -141,7 +141,7 @@ interface WithSources extends Conflict { sources: Source[] }
 test('an open conflict shows its title as a heading, and where it is stated is folded until opened', async ({ page, request }) => {
   const [c] = (await openConflicts(request)) as WithSources[];
   expect(c.sources.length, 'the conflict has sources').toBeGreaterThan(0);
-  await page.goto('/bids/durham/conflicts');
+  await page.goto(`/bids/durham/conflicts?id=${encodeURIComponent(c.id)}`);
   const article = page.getByRole('article', { name: c.title });
   await expect(article.getByRole('heading', { name: c.title })).toBeVisible();
   await expect(article.getByRole('group', { name: questionOf(c) })).toBeVisible();
@@ -167,7 +167,7 @@ test('a source whose quote is the fact\'s own words shows them once; a quote tha
     const list = (await (await route.fetch()).json()) as WithSources[];
     await route.fulfill({ json: list.map((x) => (x.id === c.id ? { ...x, sources: edited } : x)) });
   });
-  await page.goto('/bids/durham/conflicts');
+  await page.goto(`/bids/durham/conflicts?id=${encodeURIComponent(c.id)}`);
   const article = page.getByRole('article', { name: c.title });
   await article.getByRole('button', { name: /^Where it is stated/ }).click();
   const list = article.getByRole('list', { name: 'Where it is stated' });

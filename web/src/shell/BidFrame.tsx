@@ -21,13 +21,18 @@ function PageChat({ bid, open }: { bid: string; open: boolean }) {
   return <ChatDock bid={bid} onClose={close} />;
 }
 
+/** Whether the page lays out its own scrolling (the facts and conflicts pages: a list and the chosen one beside it), so the frame does not scroll it. */
+function useLaysOutItself(): boolean {
+  const section = useMatch('/bids/:bid/:section')?.params.section;
+  return section === 'facts' || section === 'conflicts';
+}
+
 /** The shell of a bid: the header, the left nav, and the page the URL names. The page and the docked chat share one chat stream. */
 export function BidFrame() {
   const { bid: bidId = '' } = useParams();
   const bid = useBid(bidId);
   const chatOpen = useChatOpen();
-  // The facts page lays out its own scrolling (the list or fact, and the chat beside it), so the frame does not scroll it.
-  const bare = useMatch('/bids/:bid/facts') !== null;
+  const bare = useLaysOutItself();
   const facts = useBids().data?.find((b) => b.bid_id === bidId)?.facts;
   return (
     <div className={styles.app}>

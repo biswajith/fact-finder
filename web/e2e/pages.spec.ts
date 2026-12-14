@@ -119,7 +119,7 @@ test('a conflict is answered with an option, shown as resolved, and reopened', a
   const c = conflicts.find((x) => x.status === 'open' && !x.options[0].question && !x.options[0].citation && x.options[0].changes.length === 0)!;
   const { title } = c;
   const [keep] = c.options;
-  await page.goto('/bids/durham/conflicts');
+  await page.goto(`/bids/durham/conflicts?id=${encodeURIComponent(c.id)}&status=open`);
   await expect(page.getByRole('heading', { name: 'Conflicts', level: 1 })).toBeVisible();
   const card = page.getByRole('article', { name: title });
   // the server's words for what the option changes

@@ -40,6 +40,7 @@ test('the questions-due date the addendum did not restate is still current on th
 
 test('a conflict says the buyer said the call\'s fact, and says nothing of the RFP\'s', async ({ page }) => {
   await page.goto('/bids/harbor/conflicts');
+  await page.getByRole('navigation', { name: 'Conflicts' }).getByRole('button', { name: /initial contract term/i }).click();
   const conflict = page.getByRole('article', { name: /initial contract term/i });
   await conflict.getByRole('button', { name: /^Where it is stated/ }).click();
 
