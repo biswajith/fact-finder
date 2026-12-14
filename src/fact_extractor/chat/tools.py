@@ -25,6 +25,7 @@ from .guards import check_listed, check_offered, check_phase
 from .schema import schema_of
 from .tools_ask import ASK_CUSTOMER, ask_customer_tool
 from .tools_matrix import answer_matrix_rows_tool, exclude_matrix_rows_tool, get_matrix_tool, place_matrix_rows_tool
+from .tools_rules import get_company_rules_tool
 from .tools_plan import propose_plan_tool, update_plan_tool
 from .tools_read import (
     about_tool, get_bid_tool, get_fact_tool, get_values_tool, list_conflicts_tool, search_tool,
@@ -124,6 +125,8 @@ TOOLS: tuple[Tool, ...] = (
     tool("get_bid", A.GetBidArgs, get_bid_tool, description=T.GET_BID, label="Read the bid's record"),
     tool("plan_outline", A.PlanOutlineArgs, plan_outline_tool, description=T.PLAN_OUTLINE, changes=_OUTLINES,
          label="Set the outline's owners, reviewers, pages, dates or status"),
+    # Read only: it shows the company's rules, and cards of this bid's conflicts about them; the rules are written on the Company rules page.
+    tool("get_company_rules", A.GetCompanyRulesArgs, get_company_rules_tool, description=T.GET_COMPANY_RULES, label="Read the company rules"),
 )
 
 # Offered with the plan only, so they are not in TOOLS (the tool list every turn without a plan sends, and caches): propose_plan is

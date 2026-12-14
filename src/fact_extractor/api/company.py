@@ -1,13 +1,20 @@
-"""The company's rules: the list, and adding, changing and deleting one. One list for every bid (`company/rules.py`)."""
+"""The company's rules: the list, and adding, changing and deleting one. One list for every bid (`company/rules.py`). And the exceptions
+waiting for a role to approve, across every bid."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from typing import Annotated
 
+from fastapi import APIRouter, Query
+
+from ..bid.manifest import Bid, list_bids
+from ..chat.rulesread import approver_is, waits_for_approver
 from ..company import Rule, RuleBook, RuleNotFound
+from ..domain.records import text
 from ..ledger import NotFound
-from .deps import Svc
-from .wire import ApproverView, Ok, RuleIn, RulesView, RuleView
+from .conflicts import conflict_view, latest_runs
+from .deps import Svc, being_read
+from .wire import ApprovalView, ApproverView, Ok, RuleIn, RulesView, RuleView
 
 router = APIRouter()
 
@@ -45,3 +52,19 @@ async def delete_rule(svc: Svc, rule_id: str) -> Ok:
     except RuleNotFound as e:
         raise NotFound(str(e)) from e
     return Ok()
+
+
+@router.get("/api/company/approvals")
+async def approvals(svc: Svc, role: Annotated[str, Query()] = "") -> list[ApprovalView]:
+    """The open company-rule conflicts, across every bid, whose rule's approver is `role` (any letter case): not answered, not asked of
+    the buyer, in the bids' order. An unknown role, or none, gives an empty list; a bid being read is left out (its conflicts are not final)."""
+    found: list[ApprovalView] = []
+    for row in list_bids(svc.layout) if role.strip() else []:
+        bid = Bid(svc.layout, str(row["bid_id"]))
+        if being_read(svc, bid):
+            continue
+        ledger = svc.ledgers.of(bid)
+        latest = latest_runs(ledger)
+        found += [ApprovalView(bid_id=bid.bid_id, bid_name=text(row, "name"), conflict=conflict_view(svc, ledger, c, latest_run=latest))
+                  for c in ledger.state().conflicts if waits_for_approver(c) and approver_is(c, role)]
+    return found

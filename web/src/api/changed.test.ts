@@ -46,12 +46,12 @@ describe('kindsOf', () => {
 });
 
 describe('changed', () => {
-  it('invalidates each kind under the bid, the layout with the overview, and the bids list', async () => {
+  it('invalidates each kind under the bid, the layout with the overview, the bids list and the approvers\' lists', async () => {
     const qc = new QueryClient();
     const spy = vi.spyOn(qc, 'invalidateQueries');
     await changed(qc, 'b', ['outline', 'overview']);
     const keys = spy.mock.calls.map((c) => c[0]?.queryKey);
-    expect(keys).toEqual([['bid', 'b', 'outline'], ['bid', 'b', 'overview'], ['bid', 'b', 'overview-layout'], ['bids']]);
+    expect(keys).toEqual([['bid', 'b', 'outline'], ['bid', 'b', 'overview'], ['bid', 'b', 'overview-layout'], ['bids'], ['company', 'approvals']]);
     expect(keys).not.toContainEqual(['bid', 'b', 'facts']);
   });
 });

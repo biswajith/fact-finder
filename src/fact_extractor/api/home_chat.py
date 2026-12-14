@@ -8,6 +8,7 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
 from ..bid.manifest import Bid, list_bids
+from ..company import RuleBook
 from ..chat.holder import ModelHolder
 from ..chat.home import MAX_CONTEXT, HomeAgent, HomeBid, HomeStore, home_chat
 from ..ledger import BadRequest, Conflict, Ledger, NotFound
@@ -57,7 +58,7 @@ def _agent(svc: Services, settings: Config) -> HomeAgent:
         return [HomeBid(str(r["bid_id"]), str(r["name"]), str(r["customer"]),
                         int(str(r["documents"])), int(str(r["facts"]))) for r in list_bids(svc.layout)]
 
-    return HomeAgent(HomeStore(svc.layout), svc.chat, ledger_of, holder_of, reading, all_bids, svc.checker, settings, svc.vectors)
+    return HomeAgent(HomeStore(svc.layout), svc.chat, ledger_of, holder_of, reading, all_bids, RuleBook(svc.layout).view, svc.checker, settings, svc.vectors)
 
 
 @router.get("/api/chat")

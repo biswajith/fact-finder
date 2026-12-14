@@ -1,6 +1,6 @@
 """`list_bids`, the one tool of the Bids page's chat with no bid in context: what is known of each bid without reading its
 documents. It only reads. It is not in the bid chat's tool list (`tools.TOOLS`) and never will be: that list is cached and
-offers tools that change things."""
+offers tools that change things. (`get_company_rules` is in both chats: `ruletool.py` here, `tools_rules.py` there.)"""
 
 from __future__ import annotations
 
@@ -12,18 +12,18 @@ from ..bidrecord import Due, bid_due, counts
 from ...domain.types import Json
 from ...domain.keys import STANDARD_KEYS
 from ...llm import ToolSpec
-from ...text.templates import fill, load_sections
+from ...text.templates import fill
 from .args import ListBidsArgs
 from ..badargs import bad_arguments
 from ..schema import schema_of
 from .agent import HomeAgent, HomeBid
+from .toolwords import TEXTS
 
-TEXT = load_sections("fact_extractor.chat", "prompts/home-tools.md", names=("LIST_BIDS",), slots={"LIST_BIDS": ("keys",)})["LIST_BIDS"]
+TEXT = TEXTS["LIST_BIDS"]
 
 LIST_BIDS_SPEC: ToolSpec = {"type": "function", "function": {
     "name": "list_bids", "description": fill(TEXT, keys=", ".join(STANDARD_KEYS)),
     "parameters": {**schema_of(ListBidsArgs)}}}
-HOME_TOOL_SPECS: list[ToolSpec] = [LIST_BIDS_SPEC]
 
 
 def _day(raw: str | None) -> date | None:

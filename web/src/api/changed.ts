@@ -1,6 +1,7 @@
 // What a write touches. A write names the kinds of data it changed; each one is invalidated, so the pages that show it refetch
 // and the rest are only marked out of date.
 import type { QueryClient } from '@tanstack/react-query';
+import { companyKeys } from './companyQueries';
 import { keys } from './queries';
 import type { ChatEvent } from '../lib/chatEvents';
 
@@ -36,5 +37,6 @@ export function changed(qc: QueryClient, bid: string, kinds: readonly Kind[] = E
     ...kinds.map((k) => qc.invalidateQueries({ queryKey: ['bid', bid, k] })),
     ...(kinds.includes('overview') ? [qc.invalidateQueries({ queryKey: keys.overviewLayout(bid) })] : []), // the layout sits beside the overview's counts
     qc.invalidateQueries({ queryKey: keys.bids }),
+    qc.invalidateQueries({ queryKey: companyKeys.approvals }), // the exceptions a role has to approve, across bids
   ]);
 }

@@ -31,7 +31,7 @@ class Proposal:
 class Ctx:
     ledger: Ledger
     holder: ModelHolder
-    conflict_ids: list[str] = field(default_factory=list)  # conflicts raised this turn
+    conflict_ids: list[str] = field(default_factory=list)  # conflicts raised this turn, and open ones a read showed (the reply carries them as cards)
     plan: list[Step] | None = None  # the plan being carried out
     sent: set[str] = field(default_factory=set)  # fact and unit IDs search already returned in full this turn
     checker: Checker | None = None  # checks added facts against existing ones

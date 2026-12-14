@@ -10,6 +10,7 @@ import { currentLine } from '../lib/chatStream';
 import { dividerBefore, startersFor, workLine, type HomeStep } from '../lib/homeChatView';
 import { InlineError } from '../ui/InlineError';
 import chat from '../chat/Chat.module.css';
+import { Approvals } from './Approvals';
 import { useHomeChatState } from './HomeChatContext';
 import { HomeComposer } from './HomeComposer';
 import { HomeMarkdown } from './HomeMarkdown';
@@ -124,6 +125,7 @@ export function HomeChatPanel() {
           <ActionButton isQuiet aria-label="Close the chat" onPress={() => setOpen(false)}><Close /></ActionButton>
         </div>
       </header>
+      <Approvals />
       <Conversation noKey={noKey} />
       <HomeComposer />
     </aside>

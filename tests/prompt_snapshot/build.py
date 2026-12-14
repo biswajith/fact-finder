@@ -301,14 +301,14 @@ def _outline(out: dict[str, str]) -> None:
 
 
 def _home(out: dict[str, str]) -> None:
-    """The Bids-page chat's prompts and its one tool (chat/home)."""
-    from fact_extractor.chat.home import bidtool, combine, lookups, portfolio
+    """The Bids-page chat's prompts and its two tools (chat/home)."""
+    from fact_extractor.chat.home import combine, lookups, portfolio
 
     out["home/system"] = combine.HOME_SYSTEM
     out["home/portfolio"] = portfolio.PORTFOLIO
     out["home/combine"] = combine.COMBINE
     out["home/bid-note"] = lookups.BID_NOTE
-    out["home/tool-specs"] = _json(bidtool.HOME_TOOL_SPECS)
+    out["home/tool-specs"] = _json(portfolio.HOME_TOOL_SPECS)
 
 
 def _hashes(out: dict[str, str]) -> None:

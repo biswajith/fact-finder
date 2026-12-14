@@ -83,5 +83,6 @@ export type SessionRow = S['SessionRowView'];
 export type CardCost = S['DevCardRow'];
 
 export type CompanyRule = S['RuleView'];
+export type Approval = S['ApprovalView'];
 export type CompanyRules = S['RulesView'];
 export type CompanyRuleBody = S['RuleIn'];

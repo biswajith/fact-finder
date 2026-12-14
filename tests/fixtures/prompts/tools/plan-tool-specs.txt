@@ -372,7 +372,7 @@
   "type": "function",
   "function": {
    "name": "list_conflicts",
-   "description": "List conflicts with their options, optionally only open or resolved ones.",
+   "description": "List conflicts with their options, optionally only open or resolved ones (status) or only those of one origin (origin; policy is a company rule). Each shows its origin and, for a company rule, the rule (id, name, approver or no_exceptions). \"Which approvals are still needed?\" is origin policy with status open: group them by the rule's approver, and leave out the ones whose asked is set (the buyer was asked, nobody approves).",
    "parameters": {
     "type": "object",
     "properties": {
@@ -382,6 +382,22 @@
        "open",
        "resolved"
       ]
+     },
+     "origin": {
+      "type": "string",
+      "enum": [
+       "check",
+       "xref",
+       "relate",
+       "ladder",
+       "pair",
+       "consistency",
+       "key",
+       "raised",
+       "team",
+       "policy"
+      ],
+      "description": "only conflicts of this origin; policy is a company rule"
      }
     },
     "required": []
@@ -1184,6 +1200,34 @@
     "required": [
      "sections"
     ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "get_company_rules",
+   "description": "Read the company's own rules: what we allow and may agree to, and who must approve an exception. Call it for any question about what we allow, may agree to, accept or promise, whether a buyer's term is acceptable to us, or who must approve something, and before you say that something is or is not allowed. It gives each rule's id, name, words, approver (a role) or no_exceptions true (no one can approve an exception), and on. All arguments are optional: with none you get every rule that is switched on; rule_ids gives only those rules (an ID that does not exist is refused, and the error lists the IDs there are); approver gives only the rules that role approves (a role no rule uses is refused, and the error lists the roles); include_off true also gives rules switched off (a rule that is off is not checked against the bids). Under each rule, in this bid, it gives the bid's conflicts about it: conflict_id, title, status, answer (label, who and when, once answered) and asked_buyer true when the buyer was asked. Naming rule_ids also shows this bid's open conflicts for those rules as cards under your reply, so do not retell them; say that a card is there. It only reads. Rules are added, changed, switched on or off and deleted only on the Company rules page, never here: when asked to change a rule, say so and point there. A company-rule conflict is answered only by a person's click on its card: never answer it, approve it or decline it yourself, never call resolve_conflict for one, and when asked to approve one say that the person must click the card as the role that approves.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "rule_ids": {
+      "type": "array",
+      "description": "only these company rules, by ID as the tool lists them (r1, r2)",
+      "items": {
+       "type": "string"
+      }
+     },
+     "approver": {
+      "type": "string",
+      "description": "only the rules this role approves exceptions to, in any letter case"
+     },
+     "include_off": {
+      "type": "boolean",
+      "description": "also the rules that are switched off; default false"
+     }
+    },
+    "required": []
    }
   }
  },

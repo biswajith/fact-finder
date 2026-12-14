@@ -9,14 +9,14 @@ from ..bid.keys import SEVERAL
 from ..domain import names as N
 from ..domain.categories import CATEGORIES, FLAGS
 from ..domain import words
-from ..domain.records import Rec, rec_of, recs, rec_list, strs, text
+from ..domain.records import Rec, rec_of, recs, rec_list, strs, sub, text
 from ..domain.types import Json
 from ..ledger import Ledger, State, document_order
 from ..matrix import MatrixService
 from ..summaries import from_picture
 from ..text import search_terms
 from . import points
-from .args import CONFLICT_STATUSES, FACT_STATUSES, AboutArgs, GetBidArgs, GetFactArgs, GetValuesArgs, ListConflictsArgs, SearchArgs
+from .args import CONFLICT_ORIGINS, CONFLICT_STATUSES, FACT_STATUSES, AboutArgs, GetBidArgs, GetFactArgs, GetValuesArgs, ListConflictsArgs, SearchArgs
 from .bidrecord import bid_record
 from .contents import place_parts
 from .ctx import Ctx
@@ -434,14 +434,21 @@ def conflict_view(c: Rec) -> Rec:
     options: list[Json] = [{"index": i, "label": o["label"], "text": o["text"], "changes": o["changes"],
                             "effect": words.option_effect(o)}
                            for i, o in enumerate(rec_list(c["options"]))]
-    return {"conflict_id": c["id"], "kind": c["kind"], "title": c["title"], "description": c["description"],
-            "fact_ids": c["fact_ids"], "status": c["status"], "resolution": c["resolution"], "asked": c.get("asked"),
-            "options": options}
+    out: Rec = {"conflict_id": c["id"], "kind": c["kind"], "title": c["title"], "description": c["description"],
+                "fact_ids": c["fact_ids"], "status": c["status"], "resolution": c["resolution"], "asked": c.get("asked"),
+                "options": options}
+    out["origin"] = c["origin"]
+    rule = sub(c, "rule")
+    if rule:
+        out["rule"] = {k: rule[k] for k in ("id", "name", "approver", "no_exceptions") if k in rule}
+    return out
 
 
 async def list_conflicts_tool(ctx: Ctx, a: ListConflictsArgs) -> Rec:
     _one_of("status", a.status, CONFLICT_STATUSES)
-    found: list[Json] = [conflict_view(c) for c in ctx.ledger.state().conflicts if not a.status or c["status"] == a.status]
+    _one_of("origin", a.origin, CONFLICT_ORIGINS)
+    found: list[Json] = [conflict_view(c) for c in ctx.ledger.state().conflicts
+                         if (not a.status or c["status"] == a.status) and (not a.origin or c["origin"] == a.origin)]
     return {"conflicts": found}
 
 

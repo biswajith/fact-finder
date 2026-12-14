@@ -1543,3 +1543,11 @@ class RulesView(Wire):
     rules: list[RuleView]
     approvers: list[ApproverView]
     changed_at: str
+
+
+class ApprovalView(Wire):
+    """A company-rule conflict waiting for a role to answer it, with the bid it is in."""
+
+    bid_id: str
+    bid_name: str
+    conflict: ConflictView

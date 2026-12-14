@@ -1294,6 +1294,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/company/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Approvals
+         * @description The open company-rule conflicts, across every bid, whose rule's approver is `role` (any letter case): not answered, not asked of
+         *     the buyer, in the bids' order. An unknown role, or none, gives an empty list; a bid being read is left out (its conflicts are not final).
+         */
+        get: operations["approvals_api_company_approvals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/company/rules": {
         parameters: {
             query?: never;
@@ -1415,6 +1436,17 @@ export interface components {
             options: number[];
             /** Text */
             text?: string | null;
+        };
+        /**
+         * ApprovalView
+         * @description A company-rule conflict waiting for a role to answer it, with the bid it is in.
+         */
+        ApprovalView: {
+            /** Bid Id */
+            bid_id: string;
+            /** Bid Name */
+            bid_name: string;
+            conflict: components["schemas"]["ConflictView"];
         };
         /** ApproverView */
         ApproverView: {
@@ -7278,6 +7310,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    approvals_api_company_approvals_get: {
+        parameters: {
+            query?: {
+                role?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalView"][];
                 };
             };
             /** @description Refused: the reason is in `detail` */

@@ -1,9 +1,9 @@
-// The company's rules (one list for every bid): reading them, saving one, deleting one.
+// The company's rules (one list for every bid): reading them, saving one, deleting one; and the exceptions waiting for a role.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getJson, writeJson } from './http';
-import type { CompanyRule, CompanyRuleBody, CompanyRules } from './types';
+import type { Approval, CompanyRule, CompanyRuleBody, CompanyRules } from './types';
 
-export const companyKeys = { rules: ['company', 'rules'] as const };
+export const companyKeys = { rules: ['company', 'rules'] as const, approvals: ['company', 'approvals'] as const };
 
 export const useRules = () => useQuery({ queryKey: companyKeys.rules, queryFn: () => getJson<CompanyRules>('/company/rules') });
 
@@ -24,3 +24,10 @@ export function useDeleteRule() {
     onSuccess: () => qc.invalidateQueries({ queryKey: companyKeys.rules }),
   });
 }
+
+/** The open company-rule conflicts, across every bid, that this role approves; not asked while no role is picked. */
+export const useApprovals = (role: string | null) =>
+  useQuery({
+    queryKey: [...companyKeys.approvals, role] as const, enabled: role !== null,
+    queryFn: () => getJson<Approval[]>(`/company/approvals?role=${encodeURIComponent(role ?? '')}`),
+  });

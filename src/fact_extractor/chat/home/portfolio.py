@@ -6,14 +6,18 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 
 from ...domain.records import Rec, recs, strs
-from ...llm import ChatMessage, ToolCall
+from ...llm import ChatMessage, ToolCall, ToolSpec
 from ...text.templates import load
 from ..calls import CallPlan, assistant_calls, parsed_args, stream_logged, system_msg, tool_msg, user_msg
 from ..turn import as_messages
 from ..tools import parse_arguments
-from .bidtool import HOME_TOOL_SPECS, list_bids
+from ..errors import ToolError
+from .bidtool import LIST_BIDS_SPEC, list_bids
 from .combine import HOME_SYSTEM
+from .ruletool import COMPANY_RULES_SPEC, get_company_rules
 from .state import HomeTurn
+
+HOME_TOOL_SPECS: list[ToolSpec] = [LIST_BIDS_SPEC, COMPANY_RULES_SPEC]
 
 ROUNDS = 4  # rounds with the tool; one more call, with it switched off, writes the answer
 PORTFOLIO = load("fact_extractor.chat", "prompts/home-portfolio.md")
@@ -29,19 +33,31 @@ def fact_ids_by_bid(result: Rec) -> dict[str, set[str]]:
     return out
 
 
+LABELS = {"list_bids": "Listed the narrative proposals", "get_company_rules": "Read the company rules"}
+
+
+def _call(t: HomeTurn, c: ToolCall) -> Rec:
+    """What one tool call of the model is told: its result, or `{"error": ...}` (not even JSON, bad arguments, an unknown tool)."""
+    names = [s["function"]["name"] for s in HOME_TOOL_SPECS]
+    if c.name not in names:
+        return {"error": f"unknown tool {c.name}; the tools are: {', '.join(names)}"}
+    try:
+        args = parse_arguments(c.arguments)
+        return list_bids(t.agent, args) if c.name == "list_bids" else get_company_rules(t.agent, args)
+    except ToolError as e:  # back to the model, as the bid chat's tools do
+        return {"error": str(e)}
+
+
+def _summary(result: Rec) -> str:
+    return f"{len(recs(result, 'bids'))} bids" if "bids" in result else f"{len(recs(result, 'rules'))} rules"
+
+
 def _run(t: HomeTurn, c: ToolCall, round_no: int) -> tuple[Rec, Rec]:
     """One tool call of the model: what it is told, and the event the page shows."""
-    if c.name != "list_bids":
-        result: Rec = {"error": f"unknown tool {c.name}; the only tool is list_bids"}
-    else:
-        try:
-            result = list_bids(t.agent, parse_arguments(c.arguments))
-        except Exception as e:  # not even JSON: back to the model, as the bid chat's tools do
-            result = {"error": str(e)}
+    result = _call(t, c)
     ok = "error" not in result
-    label = "Listed the narrative proposals" if ok else f"{c.name} failed: {result['error']}"
-    t.tlog.tool(name=c.name, round_no=round_no, args=parsed_args(c), ok=ok, summary="" if not ok else f"{len(recs(result, 'bids'))} bids",
-              seconds=0.0)
+    label = LABELS[c.name] if ok else f"{c.name} failed: {result['error']}"
+    t.tlog.tool(name=c.name, round_no=round_no, args=parsed_args(c), ok=ok, summary="" if not ok else _summary(result), seconds=0.0)
     return result, {"type": "tool", "name": c.name, "label": label, "ok": ok}
 
 

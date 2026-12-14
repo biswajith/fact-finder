@@ -29,6 +29,7 @@ from pathlib import Path
 
 from ..bid.manifest import Bid, list_bids
 from ..chat.home import HomeAgent, HomeBid, HomeStore, home_chat
+from ..company import RuleBook
 from ..domain.records import Rec, items, rec_of, strs, sub, text
 from ..domain.types import Json
 from ..ledger import Ledger
@@ -166,7 +167,7 @@ def agent_over(layout: Layout, models: Models, settings: Settings) -> HomeAgent:
                 for r in list_bids(layout)]
 
     return HomeAgent(HomeStore(layout), models.model, ledger_of, lambda _id: models.holder, lambda _id: False, all_bids,
-                     models.checker, settings, models.vectors)
+                     RuleBook(layout).view, models.checker, settings, models.vectors)
 
 
 async def play(case: Case, layout: Layout, bids: Sequence[str], *, models: Models, settings: Settings) -> Result:

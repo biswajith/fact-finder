@@ -20,12 +20,12 @@ def stored(h: Home) -> list[dict]:
 # --- no bid in context ------------------------------------------------------------------------------
 
 
-async def test_with_no_bid_only_list_bids_is_offered_and_the_home_prompt_is_used(tmp_path):
+async def test_with_no_bid_the_two_home_tools_are_offered_and_the_home_prompt_is_used(tmp_path):
     model = ScriptedChat([call("list_bids", keys=["proposal.due"])],
                          ["Alpha is due March 3 2027.\n[[source:alpha/f_a2]]\n[[source:beta/f_zz]]\n[[timeline:f_a2,f_b2]]"])
     h = two_bids(tmp_path, model)
     events = await run(h, "What is due when?")
-    assert model.tools == [["list_bids"], ["list_bids"]]
+    assert model.tools == [["list_bids", "get_company_rules"]] * 2
     first = model.seen[0]
     assert "Bids page" in first[0]["content"] and "list_bids" in first[1]["content"] and first[-1]["content"] == "What is due when?"
     tool_result = next(m for m in model.seen[1] if m["role"] == "tool")["content"]

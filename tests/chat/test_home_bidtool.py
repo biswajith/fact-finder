@@ -6,7 +6,8 @@ import pytest
 from chatkit import ScriptedChat
 from homekit import Home, ALPHA, BETA, two_bids
 
-from fact_extractor.chat.home.bidtool import HOME_TOOL_SPECS, list_bids
+from fact_extractor.chat.home.bidtool import LIST_BIDS_SPEC, list_bids
+from fact_extractor.chat.home.portfolio import HOME_TOOL_SPECS
 from fact_extractor.chat.tools import BY_NAME, PLAN_TOOL_SPECS, TOOL_SPECS
 
 
@@ -61,11 +62,11 @@ def test_arguments_that_do_not_fit_are_refused_and_say_what_to_send(tmp_path, ar
 
 
 def test_the_tool_is_offered_only_to_the_bids_page_chat():
-    assert [t["function"]["name"] for t in HOME_TOOL_SPECS] == ["list_bids"]
+    assert [t["function"]["name"] for t in HOME_TOOL_SPECS] == ["list_bids", "get_company_rules"]
     assert "list_bids" not in BY_NAME
     assert "list_bids" not in [t["function"]["name"] for t in [*TOOL_SPECS, *PLAN_TOOL_SPECS]]
-    props = HOME_TOOL_SPECS[0]["function"]["parameters"]["properties"]
-    assert set(props) == {"names", "status", "due_before", "keys"} and "proposal.due" in HOME_TOOL_SPECS[0]["function"]["description"]
+    props = LIST_BIDS_SPEC["function"]["parameters"]["properties"]
+    assert set(props) == {"names", "status", "due_before", "keys"} and "proposal.due" in LIST_BIDS_SPEC["function"]["description"]
 
 
 def undated(tmp_path):

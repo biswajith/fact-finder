@@ -39,6 +39,30 @@
         "title": "AnswerIn",
         "type": "object"
       },
+      "ApprovalView": {
+        "additionalProperties": false,
+        "description": "A company-rule conflict waiting for a role to answer it, with the bid it is in.",
+        "properties": {
+          "bid_id": {
+            "title": "Bid Id",
+            "type": "string"
+          },
+          "bid_name": {
+            "title": "Bid Name",
+            "type": "string"
+          },
+          "conflict": {
+            "$ref": "#/components/schemas/ConflictView"
+          }
+        },
+        "required": [
+          "bid_id",
+          "bid_name",
+          "conflict"
+        ],
+        "title": "ApprovalView",
+        "type": "object"
+      },
       "ApproverView": {
         "additionalProperties": false,
         "properties": {
@@ -11910,6 +11934,51 @@
           }
         },
         "summary": "Post Home Chat"
+      }
+    },
+    "/api/company/approvals": {
+      "get": {
+        "description": "The open company-rule conflicts, across every bid, whose rule's approver is `role` (any letter case): not answered, not asked of\nthe buyer, in the bids' order. An unknown role, or none, gives an empty list; a bid being read is left out (its conflicts are not final).",
+        "operationId": "approvals_api_company_approvals_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Role",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ApprovalView"
+                  },
+                  "title": "Response Approvals Api Company Approvals Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Refused: the reason is in `detail`"
+          }
+        },
+        "summary": "Approvals"
       }
     },
     "/api/company/rules": {

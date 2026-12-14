@@ -9,6 +9,7 @@ from chatkit import call
 from ledger_kit import cite, fact, make_bid
 
 from fact_extractor.bid.manifest import Bid
+from fact_extractor.company import RuleBook
 from fact_extractor.chat.home import HomeAgent, HomeBid, HomeStore
 from fact_extractor.domain.records import Rec
 from fact_extractor.ledger import Ledger
@@ -47,7 +48,7 @@ class Home:
             self.rows.append(HomeBid(bid.bid_id, name, m.customer, int(extra.get("documents", 1)), len(facts)))
         self.model = model
         self.agent = HomeAgent(HomeStore(self.layout), model, self.ledger_of, lambda _id: ModelHolder(Scripted()),
-                               lambda i: i in self.reading_ids, lambda: list(self.rows), settings=QUIET)
+                               lambda i: i in self.reading_ids, lambda: list(self.rows), RuleBook(self.layout).view, settings=QUIET)
 
     def ledger_of(self, bid_id: str) -> Ledger:
         return Ledger(Bid(self.layout, bid_id))

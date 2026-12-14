@@ -1,0 +1,81 @@
+import { type APIRequestContext, type Page, expect, test } from '@playwright/test';
+import { addRule, clearRules, makeReadBid, removeBid } from './helpers';
+
+// The approver's list in the Bids-page chat (docs/company-rules-plan.md, step 4): the app, not the model, writes how many exceptions wait for the
+// role in "Acting as" and shows each as the card of the Conflicts page. Two copies of the small made-up bid are checked against two rules
+// (scripted model, web/e2e/server.py: a statement breaks a rule when it holds a word of five letters or more of the rule's name): the VP of Sales
+// approves "Contract length" (the RFP's term and the call's plan: 2 cards in each bid), the CFO "References count" (the addendum's: 1 in each).
+
+const ONE = { id: 'approvals-one', name: 'Approvals one' };
+const TWO = { id: 'approvals-two', name: 'Approvals two' };
+const TERM = 'Contract length: RFP goes beyond our rule';
+
+async function setUp(request: APIRequestContext): Promise<void> {
+  await clearRules(request);
+  await addRule(request, { name: 'Contract length', words: 'Initial contract terms run at most two years.', approver: 'VP of Sales' });
+  await addRule(request, { name: 'References count', words: 'We never promise more than two customer references.', approver: 'CFO' });
+  for (const bid of [ONE, TWO]) {
+    await makeReadBid(request, bid.id, bid.name);
+    expect((await request.post(`/api/bids/${bid.id}/policy/check`)).ok(), `checking ${bid.name} against the rules`).toBeTruthy();
+  }
+}
+
+test.beforeEach(async ({ request }) => {
+  await setUp(request);
+});
+
+test.afterEach(async ({ request }) => {
+  await clearRules(request);
+  for (const bid of [ONE, TWO]) await removeBid(request, bid.id);
+});
+
+const chat = (page: Page) => page.getByRole('complementary', { name: 'Chat' });
+const fromApp = (page: Page) => chat(page).getByRole('region', { name: 'From the app' });
+const inBid = (page: Page, name: string) => fromApp(page).getByRole('listitem').filter({ hasText: name });
+
+async function actAs(page: Page, role: string): Promise<void> {
+  await page.getByRole('button', { name: /Acting as/ }).click();
+  await page.getByRole('option', { name: role }).click();
+  await expect(page.getByRole('button', { name: /Acting as/ })).toContainText(role);
+}
+
+test('with no role the app says how to pick one; a role shows its count and the cards of every bid', async ({ page }) => {
+  await page.goto('/bids?chat=1');
+  await expect(fromApp(page)).toContainText("Pick a role under Acting as and I'll show the exceptions waiting for that role.");
+  await expect(fromApp(page).getByRole('article')).toHaveCount(0);
+  await actAs(page, 'VP of Sales');
+  await expect(fromApp(page)).toContainText('You have 4 exceptions to approve across 2 bids.');
+  await expect(fromApp(page).getByRole('article')).toHaveCount(4);
+  for (const bid of [ONE, TWO]) {
+    await expect(inBid(page, bid.name).getByRole('article', { name: TERM })).toBeVisible();
+    await expect(inBid(page, bid.name).getByRole('link', { name: 'Open in Conflicts' }).first()).toHaveAttribute('href', new RegExp(`^/bids/${bid.id}/conflicts\\?id=`));
+  }
+});
+
+test('approving a card as the role takes it off the list and the count drops', async ({ page, request }) => {
+  await page.goto('/bids?chat=1');
+  await actAs(page, 'VP of Sales');
+  await expect(fromApp(page)).toContainText('You have 4 exceptions to approve across 2 bids.');
+  await inBid(page, ONE.name).getByRole('article', { name: TERM }).getByRole('button', { name: 'Approved by VP of Sales' }).click();
+  await expect(fromApp(page)).toContainText('You have 3 exceptions to approve across 2 bids.');
+  await expect(inBid(page, ONE.name).getByRole('article', { name: TERM })).toHaveCount(0);
+  await expect(inBid(page, TWO.name).getByRole('article', { name: TERM })).toBeVisible();
+  const done = (await (await request.get(`/api/bids/${ONE.id}/conflicts`)).json()) as { title: string; resolution: { label: string; acting_as?: string } | null }[];
+  expect(done.find((c) => c.title === TERM)?.resolution).toMatchObject({ label: 'Approved by VP of Sales', acting_as: 'VP of Sales' });
+});
+
+test('switching the role shows the other role\'s list, and a role with nothing waiting says so', async ({ page }) => {
+  await page.goto('/bids?chat=1');
+  await actAs(page, 'VP of Sales');
+  await expect(fromApp(page)).toContainText('You have 4 exceptions to approve across 2 bids.');
+  await actAs(page, 'CFO');
+  await expect(fromApp(page)).toContainText('You have 2 exceptions to approve across 2 bids.');
+  await expect(fromApp(page).getByRole('article')).toHaveCount(2);
+  await expect(fromApp(page).getByRole('article', { name: TERM })).toHaveCount(0);
+  await expect(inBid(page, ONE.name).getByRole('article', { name: 'References count: Addendum 1 goes beyond our rule' })).toBeVisible();
+  await inBid(page, TWO.name).getByRole('article').getByRole('button', { name: 'Declined by CFO: follow our rule' }).click();
+  await expect(fromApp(page)).toContainText('You have 1 exception to approve across 1 bid.');
+  await inBid(page, ONE.name).getByRole('article').getByRole('button', { name: 'Approved by CFO' }).click();
+  await expect(fromApp(page)).toContainText('Nothing is waiting for the CFO.');
+  await expect(fromApp(page).getByRole('article')).toHaveCount(0);
+});

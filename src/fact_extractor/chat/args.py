@@ -8,12 +8,13 @@ the tool never needed (`reason`) is accepted without it (`soft_required`).
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 from pydantic_core import PydanticCustomError
 
 from ..domain.categories import CATEGORIES, FLAGS
+from ..domain.facts import ConflictOrigin
 from ..ledger.entries import VALUE_KINDS
 from ..matrix import ANSWERS
 from .planprompts import MAX_STEP_IDS, MAX_STEPS
@@ -38,6 +39,7 @@ def soft_required(*names: str) -> ConfigDict:
 
 FACT_STATUSES = ("valid", "needs_review", "conflict")
 CONFLICT_STATUSES = ("open", "resolved")
+CONFLICT_ORIGINS: tuple[str, ...] = get_args(ConflictOrigin)
 FactId = Annotated[str, Field(description="a fact ID such as f_0123456789")]
 Category = Annotated[str, Field(json_schema_extra=choice(list(CATEGORIES)))]
 Flag = Annotated[str, Field(json_schema_extra=choice(FLAGS))]
@@ -83,6 +85,16 @@ class AboutArgs(Args):
 
 class ListConflictsArgs(Args):
     status: Annotated[str | None, Field(json_schema_extra=choice(CONFLICT_STATUSES))] = None
+    origin: Annotated[str | None, Field(description="only conflicts of this origin; policy is a company rule", json_schema_extra=choice(CONFLICT_ORIGINS))] = None
+
+
+MAX_RULE_IDS = 50
+
+
+class GetCompanyRulesArgs(Args):
+    rule_ids: Annotated[list[str] | None, Field(description="only these company rules, by ID as the tool lists them (r1, r2)", min_length=1, max_length=MAX_RULE_IDS)] = None
+    approver: Annotated[str | None, Field(description="only the rules this role approves exceptions to, in any letter case")] = None
+    include_off: Annotated[bool, Field(description="also the rules that are switched off; default false")] = False
 
 
 class SummariseArgs(Args):

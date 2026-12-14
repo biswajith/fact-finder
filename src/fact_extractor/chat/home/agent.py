@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from ...company import RulesView
 from ...ledger import Checker, Ledger
 from ...llm import ChatClient
 from ...settings import Settings
@@ -34,6 +35,7 @@ class HomeAgent:
     holder_of: Callable[[str], ModelHolder]
     reading: Callable[[str], bool]  # the bid's documents are being read now
     all_bids: Callable[[], list[HomeBid]]  # every bid there is, for `list_bids`
+    rules: Callable[[], RulesView]  # the company's rules, for `get_company_rules`
     checker: Checker | None = None
     settings: Settings | None = None  # read from the environment at each turn when not given
     vectors: Vectors | None = None  # the search by meaning, shared by every turn; None: words only

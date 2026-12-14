@@ -52,5 +52,5 @@ async def test_get_bid_refuses_arguments_by_name(durham):
 
 
 def test_get_bid_is_a_read_tool_that_changes_nothing_and_plan_outline_comes_after_it():
-    assert [t.name for t in TOOLS][-2:] == ["get_bid", "plan_outline"] and "get_bid" in READ_TOOLS
+    assert [t.name for t in TOOLS][-3:] == ["get_bid", "plan_outline", "get_company_rules"] and "get_bid" in READ_TOOLS
     assert BY_NAME["get_bid"].changes == ()

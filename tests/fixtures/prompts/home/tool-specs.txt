@@ -69,5 +69,33 @@
     "required": []
    }
   }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "get_company_rules",
+   "description": "Read the company's own rules: what we allow and may agree to, and who must approve an exception. Call it for any question about what we allow, may agree to or accept, or who must approve something, and before you say that something is or is not allowed. It gives each rule's id, name, words, approver (a role) or no_exceptions true (no one can approve an exception), and on. All arguments are optional: with none you get every rule that is switched on; rule_ids gives only those rules (an ID that does not exist is refused, and the error lists the IDs there are); approver gives only the rules that role approves (a role no rule uses is refused, and the error lists the roles); include_off true also gives rules switched off. Under each rule it gives bids: the narrative proposals with an open conflict about that rule (bid_id, bid_name, conflict_id, title, and asked_buyer true when the buyer was asked), and still_reading lists the narrative proposals whose documents are being read, which cannot be listed yet. It only reads. Rules are added, changed, switched on or off and deleted only on the Company rules page, never here: when asked to change a rule, say so and point there. A company-rule conflict is answered only by a person's click on its card on the Conflicts page of its narrative proposal: never say you approved or declined one, and when asked to approve one say that the person must open it and click the card as the role that approves.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "rule_ids": {
+      "type": "array",
+      "description": "only these company rules, by ID as the tool lists them (r1, r2)",
+      "items": {
+       "type": "string"
+      }
+     },
+     "approver": {
+      "type": "string",
+      "description": "only the rules this role approves exceptions to, in any letter case"
+     },
+     "include_off": {
+      "type": "boolean",
+      "description": "also the rules that are switched off; default false"
+     }
+    },
+    "required": []
+   }
+  }
  }
 ]

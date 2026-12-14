@@ -1214,7 +1214,7 @@ def with_example_and_review(turn: dict) -> dict:
 
 
 GONE_TOOLS = ("get_summary", "facts_not_in_summary", "generate_summary")  # removed by F8 WP5a: the cards write themselves
-OVERVIEW_TOOLS = ("get_overview", "change_overview", "get_bid", "plan_outline")  # get_bid (DECISIONS 9.53): the bid's own record; plan_outline last (9.58): code-only planning fields
+OVERVIEW_TOOLS = ("get_overview", "change_overview", "get_bid", "plan_outline", "get_company_rules")  # get_bid (DECISIONS 9.53): the bid's own record; plan_outline (9.58): code-only planning fields; get_company_rules last (company rules, step 4)
 _RULE23 = "\n23. " + prompt.SYSTEM_PROMPT.split("\n23. ", 1)[1].split("\n", 1)[0]  # the bid itself
 # rule 8 and rule 15 after F8 (owner's answer 24), and the lookups the explore prompt names, without the removed tools
 _AFTER_F8 = (
@@ -1232,7 +1232,7 @@ def _with_overview(obj):
     if isinstance(obj, dict):
         return {k: _with_overview(v) for k, v in obj.items()}
     if isinstance(obj, str):
-        text = obj.replace("calendar, get_outline, table); a tool that changes", "calendar, get_outline, table, get_overview, get_bid); a tool that changes").replace(
+        text = obj.replace("calendar, get_outline, table); a tool that changes", "calendar, get_outline, table, get_overview, get_bid, get_company_rules); a tool that changes").replace(
             "\n\nFact categories:", _RULE23 + "\n\nFact categories:")
         for old, new in _AFTER_F8:
             text = text.replace(old, new)
@@ -1240,6 +1240,8 @@ def _with_overview(obj):
     if not isinstance(obj, list):
         return obj
     out = [_with_overview(v) for v in obj if (v.get("function", {}).get("name") if isinstance(v, dict) else v) not in GONE_TOOLS]
+    # list_conflicts gained `origin` (company rules, step 4): its recorded spec is the one of today
+    out = [tools.spec_of(tools.BY_NAME["list_conflicts"]) if isinstance(v, dict) and v.get("function", {}).get("name") == "list_conflicts" else v for v in out]
     names = [v.get("function", {}).get("name") if isinstance(v, dict) else v for v in out]
     if "ask_customer" in names and "get_overview" not in names:
         at = names.index("ask_customer") + 1
