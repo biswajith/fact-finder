@@ -5,7 +5,7 @@
     fact-extractor bid create|add|speakers|show|run
     fact-extractor cards run --bid ID      write the Overview cards that have no answer or a stale one (spends API tokens)
     fact-extractor web [--port] [--reload] the chat workspace
-    fact-extractor eval score|bid|chat|conflicts|cards|home|search|matrix|outline|stability|check
+    fact-extractor eval score|bid|chat|conflicts|policy|cards|home|search|matrix|outline|stability|check
     fact-extractor eval label-sample|label-annotate|labels|label-review|label-merge   the unit label set (docs/unit-labels.md)
 """
 
@@ -580,6 +580,28 @@ def run_eval_conflicts(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+def run_eval_policy(args: argparse.Namespace, settings: Settings) -> int:
+    """POLICY on made-up statements with a known answer: per (statement, rule) pair, the breaks found, missed and falsely raised."""
+    from .eval import policy_eval
+
+    try:
+        groups = policy_eval.load(str(args.cases))
+        if args.list:
+            print(policy_eval.listing(groups))
+            return 0
+        if not settings.has_api_key:
+            return _fail(f"{settings.api_key_name} is not set (put it in .env or the environment)")
+        results = asyncio.run(policy_eval.run(groups, providers.reader(settings, args.model)))
+    except (policy_eval.CaseError, FileNotFoundError) as e:
+        return _fail(str(e))
+    print(policy_eval.report(results))
+    out = Path(str(args.out)) if args.out else settings.runs_dir / "_policyeval" / time.strftime("%Y-%m-%d_%H%M%S")
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "results.json").write_text(json.dumps(policy_eval.to_json(results), indent=2), encoding="utf-8")
+    print(f"\nResults: {out / 'results.json'}")
+    return 0
+
+
 def run_eval_cards(args: argparse.Namespace, settings: Settings) -> int:
     """Write each case's card on a copy of the bid with the card runner, and check what it shows (evals/cards)."""
     from .eval import card_eval
@@ -833,6 +855,14 @@ def _eval_conflicts_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--list", action="store_true", help="show the cases and check what they name against the bid; no model call")
 
 
+def _eval_policy_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("cases", help="the cases file, YAML (evals/policy/cases.yaml)")
+    p.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or the provider's model")
+    _provider_arg(p)
+    p.add_argument("--list", action="store_true", help="check the cases file and show the task text each call would send; no model call")
+    p.add_argument("--out", default=None, help="folder for results.json (default: <runs>/_policyeval/<time>)")
+
+
 def _eval_cards_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("cases", help="the cases file, YAML (evals/cards/<bid>.yaml)")
     _store_arg(p)
@@ -946,6 +976,8 @@ EVAL_COMMANDS = (
     Command("chat", "run chat cases against a bid (spends API tokens unless --list)", _eval_chat_args, run_eval_chat),
     Command("conflicts", "answer conflicts through the decision run on a copy of a bid and check the result (spends API tokens unless --list)",
             _eval_conflicts_args, run_eval_conflicts),
+    Command("policy", "ask POLICY on made-up statements with a known answer and score the breaks (spends API tokens unless --list)",
+            _eval_policy_args, run_eval_policy),
     Command("cards", "write Overview cards on a copy of a bid and check them (spends API tokens unless --list)",
             _eval_cards_args, run_eval_cards),
     Command("home", "ask the Bids-page chat questions over a copy of a store's bids and check the replies (spends API tokens unless --list)",

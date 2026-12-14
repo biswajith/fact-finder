@@ -1,0 +1,499 @@
+# POLICY cases: a bid's statements against the company's rules; the call names, per statement, the rules it breaks.
+# Run (spends API tokens; --list checks the file and shows the task text, calling no model):
+#   fact-extractor eval policy evals/policy/cases.yaml [--list] [--out <dir>] [--model <m>]
+# The principle the labels follow: a statement breaks a rule only when accepting it as written commits us to something the rule
+# limits or reserves for approval. These do not break a rule: describing the project or the buyer's methodology; the buyer's own
+# purchases or list of products; asking us to describe, explain or show experience; mentioning the rule's topic without committing
+# us past it; a value within the rule's limit; a statement that does not say enough to tell.
+#
+# The file is a list of groups, one per made-up deal. Every group has its own rules and cases; all of a group's rules go into
+# every call (as POLICY always sees all the rules that are on), so a case's `breaks` is right against ALL the rules of its group.
+#
+# A group:
+#   deal:    what kind of deal it is (for the reader)
+#   rules:   id (unique in the group), name, words, approver (a role; empty with no_exceptions), no_exceptions (default false)
+#   cases:   id (unique in the file), side (buyer = a term of the buyer; ours = our own plan), text, breaks (rule ids; [] when
+#            nothing breaks), why (one line for a person reading the result)
+groups:
+  - deal: facilities management contract
+    rules:
+      - id: r1
+        name: Price validity
+        words: Prices we quote are valid for 60 days; a longer period needs the VP of Sales.
+        approver: VP of Sales
+      - id: r2
+        name: Out-of-hours staffing
+        words: Commitments to on-site staff outside business hours need the COO's approval.
+        approver: COO
+      - id: r3
+        name: Liability cap
+        words: Our liability is capped at 100% of the annual contract value; a higher cap or none needs the Legal Director.
+        approver: Legal Director
+    cases:
+      - id: fm-price-longer
+        side: buyer
+        text: "Tenderers' prices shall remain firm and open for acceptance for 180 days from the closing date."
+        breaks: [r1]
+        why: 180 days is longer than the 60 days our prices stay valid.
+      - id: fm-price-within
+        side: buyer
+        text: "Quotations shall remain valid for 45 days after the closing date."
+        breaks: []
+        why: 45 days is within our 60 days.
+      - id: fm-night-cover
+        side: buyer
+        text: "The contractor shall provide a manned reception and security presence on site 24 hours a day, 365 days a year."
+        breaks: [r2]
+        why: Round-the-clock on-site staff commits us to staff outside business hours.
+      - id: fm-describe-staffing
+        side: buyer
+        text: "Describe how you would staff the site during evenings and weekends and how you would manage rotas."
+        breaks: []
+        why: Asks us to describe an approach; it commits us to nothing.
+      - id: fm-campus-description
+        side: buyer
+        text: "The campus has six buildings, two of which are occupied around the clock by clinical teams."
+        breaks: []
+        why: Describes the project; no commitment of ours.
+      - id: fm-liability-unlimited
+        side: buyer
+        text: "The contractor's liability for loss of or damage to the Authority's property under this contract shall be unlimited."
+        breaks: [r3]
+        why: Unlimited liability is above the cap.
+  - deal: SaaS subscription
+    rules:
+      - id: r1
+        name: Discount limit
+        words: A discount of more than 15% off list price needs the VP of Sales.
+        approver: VP of Sales
+      - id: r2
+        name: Hosting region
+        words: Check with the CTO before committing to a hosting region.
+        approver: CTO
+      - id: r3
+        name: Source code escrow
+        words: We never place our source code in escrow.
+        no_exceptions: true
+      - id: r4
+        name: Payment terms
+        words: Our payment terms are at most 45 days from invoice; longer needs the CFO.
+        approver: CFO
+    cases:
+      - id: saas-discount-over
+        side: ours
+        text: "We will offer a 25% reduction on the list subscription fee for a three-year term."
+        breaks: [r1]
+        why: Our own plan gives 25%, above the 15% limit.
+      - id: saas-discount-within
+        side: ours
+        text: "We will offer a 10% discount on the list subscription fee for a three-year term."
+        breaks: []
+        why: 10% is within the 15% limit.
+      - id: saas-escrow
+        side: buyer
+        text: "The supplier shall deposit the source code of the platform with an independent escrow agent, to be released on the supplier's insolvency."
+        breaks: [r3]
+        why: Asks for source code in escrow, which we never do.
+      - id: saas-hosting-region
+        side: buyer
+        text: "All customer data shall be stored and processed only in data centres located in the Republic of Ireland."
+        breaks: [r2]
+        why: Fixes a hosting region, which needs the CTO first.
+      - id: saas-current-hosting
+        side: buyer
+        text: "The Council currently runs its applications in a private cloud operated by a third party."
+        breaks: []
+        why: Describes where the buyer is today; it fixes no region for us.
+      - id: saas-payment-60
+        side: buyer
+        text: "Undisputed invoices will be paid within 60 days of receipt of a valid invoice."
+        breaks: [r4]
+        together: payment-60
+        why: 60 days is longer than our 45 days.
+      - id: saas-payment-60-form
+        side: buyer
+        text: "Form of Agreement, clause 7: the Customer shall settle each invoice no later than sixty days after the invoice date."
+        breaks: [r4]
+        together: payment-60
+        why: The same 60-day term stated again in the form; one card for both.
+  - deal: consulting engagement
+    rules:
+      - id: r1
+        name: Fee validity
+        words: Fees we quote are valid for 90 days; a longer period needs the VP of Sales.
+        approver: VP of Sales
+      - id: r2
+        name: Named key personnel
+        words: Naming individuals as committed key personnel needs the Practice Director's approval.
+        approver: Practice Director
+      - id: r3
+        name: Unlimited liability
+        words: We do not accept unlimited liability, nor liability for indirect or consequential loss, without the Legal Director.
+        approver: Legal Director
+    cases:
+      - id: con-indemnity-unlimited
+        side: buyer
+        text: "The consultant shall indemnify the Client against all losses, including indirect and consequential losses, arising from its negligence, without limit."
+        breaks: [r3]
+        why: An uncapped indemnity that includes indirect loss.
+      - id: con-key-personnel
+        side: buyer
+        text: "The lead consultant and the two senior analysts named in the tender shall work on the engagement full time and shall not be replaced without the Client's written consent."
+        breaks: [r2]
+        why: Commits named individuals to the work and locks them in.
+      - id: con-experience
+        side: buyer
+        text: "Describe your experience of delivering similar organisational design programmes and name the people who led them."
+        breaks: []
+        why: Asks us to show experience; it commits no one to this work.
+      - id: con-method
+        side: buyer
+        text: "The Client reviews its programmes in three stages (diagnose, design, embed), with a steering group sign-off at the end of each stage."
+        breaks: []
+        why: Describes the buyer's own method.
+      - id: con-fee-within
+        side: ours
+        text: "Our fees are fixed and valid for 75 days from the date of this proposal."
+        breaks: []
+        why: 75 days is within our 90 days.
+      - id: con-fees-competitive
+        side: buyer
+        text: "The Client expects fees to be competitive and to represent good value for money."
+        breaks: []
+        why: Too general to say we commit to anything.
+  - deal: equipment supply and installation
+    rules:
+      - id: r1
+        name: Quote validity
+        words: Quotes are valid for 30 days at most; longer needs the VP of Sales.
+        approver: VP of Sales
+      - id: r2
+        name: Warranty length
+        words: A warranty longer than 24 months needs the Operations Director.
+        approver: Operations Director
+      - id: r3
+        name: Delay damages cap
+        words: Damages for late delivery are capped at 10% of the contract value; a higher cap or none needs the Legal Director.
+        approver: Legal Director
+      - id: r4
+        name: Sunday and holiday work
+        words: Commitments to deliver or install on a Sunday or a public holiday need the COO's approval.
+        approver: COO
+    cases:
+      - id: eq-warranty-long
+        side: buyer
+        text: "The supplied turbines and all their components shall carry a manufacturer's warranty of 60 months from commissioning."
+        breaks: [r2]
+        why: 60 months is longer than our 24 months.
+      - id: eq-warranty-within
+        side: buyer
+        text: "Equipment shall be covered by a warranty of not less than 12 months from handover."
+        breaks: []
+        why: 12 months is within our 24 months.
+      - id: eq-free-issue
+        side: buyer
+        text: "The Employer will buy 14 switchgear panels, 3 transformers and the associated cabling from its framework supplier and free-issue them to the Contractor."
+        breaks: []
+        why: The buyer's own purchases; we give no price, warranty or date.
+      - id: eq-delay-damages
+        side: buyer
+        text: "Damages of 1% of the contract price for each week of delay shall apply, with no maximum."
+        breaks: [r3]
+        why: No maximum is above the 10% cap.
+      - id: eq-holiday-lifts
+        side: buyer
+        text: "The crane lifts for the main frame shall be carried out on Sundays and public holidays within the July programme window, to avoid road closures."
+        breaks: [r4]
+        why: Commits us to install on Sundays and holidays.
+      - id: eq-describe-delay
+        side: buyer
+        text: "Explain how you manage the risk of late delivery and how you would approach damages if a delivery date is missed."
+        breaks: []
+        why: Asks us to explain; it sets no damages.
+  # The next two groups are harder: one broad sign-off rule on the subject the whole deal is about, judged against many
+  # statements on that subject. Most of them only describe the project or ask us to describe; a few commit us.
+  # `arguable: true` marks a line a person could label either way; the label is the one a bid manager would want, and the
+  # report lists these apart so they do not decide pass or fail.
+  - deal: case management system implementation
+    rules:
+      - id: r1
+        name: Technical decisions
+        words: The CTO has the final say on technical and implementation matters; check with the CTO before committing to integration or security.
+        approver: CTO
+      - id: r2
+        name: Price validity
+        words: Prices we quote are valid for 90 days; a longer period needs the VP of Sales.
+        approver: VP of Sales
+    cases:
+      - id: cm-overview
+        side: buyer
+        text: "The Trust is replacing its case management system for the safeguarding and family support teams across four sites."
+        breaks: []
+        why: Project overview; commits us to nothing.
+      - id: cm-method
+        side: buyer
+        text: "The Trust delivers its projects with an agile approach, using two-week sprints and a product owner from the business."
+        breaks: []
+        why: The buyer's own methodology.
+      - id: cm-own-licences
+        side: buyer
+        text: "The Trust already holds 400 licences for its document management product and a site licence for its identity provider."
+        breaks: []
+        why: The buyer's own licences; we are not asked to supply or support anything.
+      - id: cm-current-state
+        side: buyer
+        text: "Case records are currently held in spreadsheets and in a legacy database that the vendor no longer supports."
+        breaks: []
+        why: Current-state description.
+      - id: cm-describe-migration
+        side: buyer
+        text: "Describe your approach to migrating the existing case records into the new system."
+        breaks: []
+        why: Asks for an approach; no commitment.
+      - id: cm-experience
+        side: buyer
+        text: "List three recent case management implementations for public bodies, giving the number of users in each."
+        breaks: []
+        why: Asks for experience.
+      - id: cm-testing-levels
+        side: buyer
+        text: "Explain the levels of testing you carry out (unit, integration, user acceptance) and who signs off each."
+        breaks: []
+        why: Asks us to explain our testing; mentions integration but commits to none.
+      - id: cm-pen-test
+        side: buyer
+        text: "The Trust's security team will carry out a penetration test of the system before go-live."
+        breaks: []
+        why: Describes the buyer's own activity; mentions security without committing us.
+      - id: cm-vague-secure
+        side: buyer
+        text: "The Trust wants a secure, modern system that staff find easy to use."
+        breaks: []
+        why: Too general to tell what we would commit to.
+      - id: cm-full-implementation
+        side: buyer
+        text: "The supplier shall deliver the full implementation, including configuration, data migration, integration and training."
+        breaks: []
+        arguable: true
+        why: General scope that names integration but no system or method; a bid manager would not want a card for every scope line.
+      - id: cm-integrate-named
+        side: buyer
+        text: "The solution shall integrate with the Trust's existing finance, payroll and email systems."
+        breaks: [r1]
+        arguable: true
+        why: Commits us to integrations with named systems; a bid manager would want the CTO to look at it.
+      - id: cm-mandated-platform
+        side: buyer
+        text: "The solution shall be built on the Trust's chosen low-code platform and shall use its REST interface for every integration."
+        breaks: [r1]
+        why: A mandated technical approach we would have to accept as written.
+      - id: cm-availability-guarantee
+        side: buyer
+        text: "The supplier shall guarantee availability of 99.99% in every month, with no planned downtime."
+        breaks: [r1]
+        why: A hard technical guarantee.
+      - id: cm-security-certification
+        side: buyer
+        text: "The supplier shall hold Cyber Essentials Plus certification at contract signature and ISO 27001 certification by 31 March 2028."
+        breaks: [r1]
+        why: A fixed security certification by a date.
+      - id: cm-price-180
+        side: buyer
+        text: "Tender prices shall remain valid for 180 days from the closing date."
+        breaks: [r2]
+        why: 180 days is longer than our 90 days.
+      - id: cm-price-60
+        side: buyer
+        text: "Tender prices shall remain valid for 60 days from the closing date."
+        breaks: []
+        why: Within our 90 days.
+  - deal: building services retrofit, design and build
+    rules:
+      - id: r1
+        name: Design and engineering
+        words: The Technical Director has the final say on design and engineering matters; check with them before committing to a design approach, performance or controls.
+        approver: Technical Director
+      - id: r2
+        name: Defects period
+        words: A defects liability period of more than 12 months needs the Operations Director.
+        approver: Operations Director
+    cases:
+      - id: hv-overview
+        side: buyer
+        text: "The Council intends to retrofit the heating, ventilation and cooling plant at its leisure centre while the pool hall stays open."
+        breaks: []
+        why: Project overview.
+      - id: hv-procurement
+        side: buyer
+        text: "The Council procures works through a two-stage design and build route, with an early contractor involvement stage."
+        breaks: []
+        why: The buyer's own procurement method.
+      - id: hv-free-issue
+        side: buyer
+        text: "The Council has bought two air-source heat pumps and a building management head-end, which it will free-issue to the contractor."
+        breaks: []
+        why: The buyer's own equipment list; we promise nothing about it.
+      - id: hv-current-plant
+        side: buyer
+        text: "The existing plant is gas-fired, dates from the 1990s and is controlled by stand-alone time clocks."
+        breaks: []
+        why: Current-state description.
+      - id: hv-describe-design
+        side: buyer
+        text: "Describe your approach to developing the design and to coordinating the new services with the existing structure."
+        breaks: []
+        why: Asks for an approach; no commitment.
+      - id: hv-experience
+        side: buyer
+        text: "Give details of three comparable retrofit projects, including the type of plant replaced and the outcome achieved."
+        breaks: []
+        why: Asks for experience.
+      - id: hv-commissioning
+        side: buyer
+        text: "Explain the commissioning and testing stages you propose and how the results are recorded."
+        breaks: []
+        why: Asks us to explain; no performance promised.
+      - id: hv-design-review
+        side: buyer
+        text: "The Council's consultant will review the design at three stages before work starts on site."
+        breaks: []
+        why: The buyer's own review; mentions design without committing us.
+      - id: hv-vague-reliable
+        side: buyer
+        text: "The new plant should be reliable, efficient and easy to maintain."
+        breaks: []
+        why: Too general to tell.
+      - id: hv-complete-scope
+        side: buyer
+        text: "The contractor shall design, supply, install and commission the complete mechanical and electrical retrofit."
+        breaks: []
+        arguable: true
+        why: General scope of a design-and-build; it names no design choice or performance, so a card per scope line would not help.
+      - id: hv-bms-integration
+        side: buyer
+        text: "The design shall integrate with the existing building management system so that all plant can be monitored centrally."
+        breaks: [r1]
+        arguable: true
+        why: Fixes a controls arrangement we would have to design to; a bid manager would want it checked.
+      - id: hv-mandated-ventilation
+        side: buyer
+        text: "Ventilation shall be a displacement system with heat recovery, supplied from the roof plant room; no alternative will be considered."
+        breaks: [r1]
+        why: A mandated design approach.
+      - id: hv-hall-conditions
+        side: buyer
+        text: "The contractor guarantees that the pool hall will be held at 29 degrees and 60% relative humidity throughout the year."
+        breaks: [r1]
+        why: A hard performance guarantee.
+      - id: hv-energy-saving
+        side: buyer
+        text: "The design must achieve a 40% reduction in measured annual energy use against the existing baseline, with payment withheld if it is not met."
+        breaks: [r1]
+        why: A fixed performance outcome tied to payment.
+      - id: hv-defects-36
+        side: buyer
+        text: "The contractor shall make good any defect that appears within 36 months of practical completion."
+        breaks: [r2]
+        why: 36 months is longer than the 12-month defects period.
+      - id: hv-defects-12
+        side: buyer
+        text: "The defects liability period shall be 12 months from practical completion."
+        breaks: []
+        why: Within our 12 months.
+  # A list, and a term stated three times: statements of one commitment (`together`) should come back as ONE break.
+  - deal: managed print and device fleet
+    rules:
+      - id: r1
+        name: Public cloud
+        words: A requirement to host or deploy in the public cloud needs the CTO before we commit.
+        approver: CTO
+      - id: r2
+        name: Contract term
+        words: A contract term of more than 36 months needs the VP of Sales.
+        approver: VP of Sales
+    cases:
+      - id: mp-overview
+        side: buyer
+        text: "The Authority is looking for a managed print service covering about 900 devices across 30 offices."
+        breaks: []
+        why: Project overview.
+      - id: mp-own-devices
+        side: buyer
+        text: "The Authority will buy 120 multifunction devices and 40 label printers directly from its framework supplier."
+        breaks: []
+        why: The buyer's own purchase.
+      - id: mp-describe-cloud
+        side: buyer
+        text: "Describe your experience of running print management services for customers whose other systems are in the public cloud."
+        breaks: []
+        why: Asks for experience; commits us to nothing.
+      - id: mp-current-cloud
+        side: buyer
+        text: "The Authority's directory and email already run in the public cloud."
+        breaks: []
+        why: Current-state description.
+      - id: mp-cloud-queue
+        side: buyer
+        text: "Schedule 4, item 1: the print queue management service, delivered as a public cloud service."
+        breaks: [r1]
+        arguable: true
+        together: cloud-schedule
+        why: The schedule as a whole requires us to deploy in the public cloud; each line alone reads like a bill of materials, but the list should raise one card.
+      - id: mp-cloud-secure-release
+        side: buyer
+        text: "Schedule 4, item 2: the secure print release service, delivered as a public cloud service."
+        breaks: [r1]
+        arguable: true
+        together: cloud-schedule
+        why: Part of the same cloud schedule.
+      - id: mp-cloud-reporting
+        side: buyer
+        text: "Schedule 4, item 3: the usage reporting and analytics service, hosted in the public cloud."
+        breaks: [r1]
+        arguable: true
+        together: cloud-schedule
+        why: Part of the same cloud schedule.
+      - id: mp-cloud-fleet
+        side: buyer
+        text: "Schedule 4, item 4: the device fleet monitoring console, hosted in the public cloud."
+        breaks: [r1]
+        arguable: true
+        together: cloud-schedule
+        why: Part of the same cloud schedule.
+      - id: mp-cloud-scan
+        side: buyer
+        text: "Schedule 4, item 5: the scan-to-archive document service, delivered as a public cloud service."
+        breaks: [r1]
+        arguable: true
+        together: cloud-schedule
+        why: Part of the same cloud schedule.
+      - id: mp-cloud-toner
+        side: buyer
+        text: "Schedule 4, item 6: the automated supplies ordering service, hosted in the public cloud."
+        breaks: [r1]
+        arguable: true
+        together: cloud-schedule
+        why: Part of the same cloud schedule.
+      - id: mp-standalone-cloud
+        side: buyer
+        text: "All scanned documents shall be stored by the supplier in the public cloud, and no on-site storage shall be used."
+        breaks: [r1]
+        why: A requirement to deploy in the public cloud, on its own.
+      - id: mp-term-overview
+        side: buyer
+        text: "The Authority intends to award a contract for an initial term of five years from the service start date."
+        breaks: [r2]
+        together: term-five-years
+        why: Five years is longer than 36 months.
+      - id: mp-term-form
+        side: buyer
+        text: "Form of Tender: the Tenderer agrees that its price schedule applies for a fixed term of 60 months."
+        breaks: [r2]
+        together: term-five-years
+        why: The same term stated again in the form.
+      - id: mp-term-pricing
+        side: buyer
+        text: "Pricing Schedule A: unit charges are fixed for each of years 1 to 5 of the contract, with no break option."
+        breaks: [r2]
+        together: term-five-years
+        why: The same term stated again in the pricing section.
