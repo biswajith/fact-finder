@@ -13,7 +13,7 @@ for a scripted one (`llm/scripted.py`), so no test calls a model.
 
 | Client | File | Shape | Used by |
 | --- | --- | --- | --- |
-| `OpenAIClient` (`LLMClient`) | `llm/openai_client.py` | Streamed text completion of a `Request`, retried by `llm/retry.py`, logged by `llm/calllog.py` | Extraction rounds, RELATE, GROUP, RULES, CLASSIFY, WHO |
+| `OpenAIClient` (`LLMClient`) | `llm/openai_client.py` | Streamed text completion of a `Request`, retried by `llm/retry.py`, logged by `llm/calllog.py` | Extraction rounds, RELATE, GROUP, RULES, POLICY, CLASSIFY, WHO |
 | `OpenAIPicture` (`PictureClient`) | `llm/picture.py` | One image and a task, strict JSON schema, not streamed, retried by `llm/retry.py`. The only call that sends an image | PICTURE |
 | `OpenAICompletion` (`CompletionClient`) | `llm/completion.py` | A plain answer to a system prompt and a user message, no tools | Write-ups and tables of the chat (`summarise`, `table`), the matrix, the outline |
 | `OpenAIChat` (`ChatClient`) | `llm/chat.py` | Streamed turn with tools: text pieces, then complete tool calls, then token counts | The chat loop and compose call |
@@ -56,6 +56,7 @@ regenerated.
 | GROUP (once per bid, per category) | Which facts state the same point, and which are items of one list | A "same" group whose figures differ stays separate. Stored in `answers/groups.json` (`bid/group.py`) |
 | Pair check (Decisions) | For each pair code listed as possibly disagreeing ("depends", and "related" or "old value" pairs keys do not settle): do they give different values or rules for the same thing? | 0.7 or more becomes a conflict of origin `pair`; 0.5 to 0.7 is "may conflict". Stored in `answers/pairs.json` (`bid/pairs.py`) |
 | RULES (once per bid, after the pair check) | Which of our plans (current facts of levels 3 and 4: our side of a call, the deal notes; up to 120) break which of the buyer's rules (gates and rules of conduct, levels 1 and 2; up to 80), whichever document came first | Lines `P<n>\|R<n>,R<n>`; a number out of range is dropped. Each pair becomes a "breaks a rule" conflict, its ID fixed by its two facts so a breach RELATE also found shows once; a pair whose relation the team rejected is skipped. Stored in `answers/breaches.json` with the prompt it was asked with; asked again only when the plans, the rules or the wording change, and a failed call keeps the stored answer (`bid/breaches.py`, `bid/prompts/rules-system.md`). Same client as RELATE |
+| POLICY (once per bid, after RULES) | Which of the bid's statements break which of our company rules (the rules that are on, `C<n>\|name\|words`). Statements: the buyer's current facts of levels 1 and 2 in the categories contract, gate, disqualifier, requirement and submission, and our own of levels 3 and 4 (`S<n>\|buyer or ours\|source\|text`), in batches of 150 | Lines `S<n>\|C<n>,C<n>`, then `END\|n`; a number out of range is dropped. Each statement and rule becomes a "company rule" conflict naming the rule's approver, its ID fixed by the fact and the rule. Stored in `answers/policy.json` with the rules and statements it was asked with; asked again only when they or the wording change. When the rules changed since, the Conflicts page offers "Check again" (`bid/policy.py`, `bid/prompts/policy-system.md`). Same client as RELATE |
 
 Keyed values (`bid/keys.py`) are settled in code, not by a model.
 

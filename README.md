@@ -24,7 +24,8 @@ file -> units (code cuts sentences, headings, list items, table rows, pictures; 
           label every unit (3 votes) | state every unit | find contradictions | find cross-references
      -> majority vote -> facts (the model never writes the fact list)
 documents of a bid, in issue order -> what a later document does to an earlier one (RELATE),
-     the priority ladder, one GROUP, pair check and RULES check (our plans against the buyer's rules) for the bid -> the bid's facts and conflicts
+     the priority ladder, one GROUP, pair check, RULES check (our plans against the buyer's rules) and POLICY check
+     (the buyer's terms and our plans against our company rules) for the bid -> the bid's facts and conflicts
      -> the Overview laid out in code, its cards written by the card runner (`cards run`) -> your changes on top (the ledger)
 on request: the chat (plans, then reads and changes facts through tools), the compliance matrix, write-ups
 ```
@@ -79,7 +80,7 @@ Every step of `start.sh` is skipped when it is already done. By hand: `uv sync`,
 | `bid add BID FILE... [--type T] [--number N] [--date YYYY-MM-DD] [--yes]` | Adds files and shows what each looks like. Nothing is read until you confirm (`--yes`) | a small call proposes the type, if a key is set |
 | `bid speakers BID NO [NAME=buyer\|ours\|other\|unknown ...]` | Shows or sets who is on which side in a call | no |
 | `bid show BID` | The documents in issue order and what each still needs | no |
-| `bid run BID [--votes N] [--model]` | Reads every ready document, relates, groups, checks pairs, checks our plans against the buyer's rules (RULES), builds and lays the Overview out; it writes no card | yes |
+| `bid run BID [--votes N] [--model]` | Reads every ready document, relates, groups, checks pairs, checks our plans against the buyer's rules (RULES) and the bid against our company rules (POLICY), builds and lays the Overview out; it writes no card | yes |
 | `cards run --bid ID [--runs DIR]` | Writes the Overview cards that have no answer, a failed one or a stale one, one headless chat turn each (3 at once), and prints each card's state and cost; run again it writes none (docs/DECISIONS.md 10.13 to 10.16) | yes |
 | `web [--runs DIR] [--port N] [--reload]` | Starts the chat workspace | when you chat or read |
 | `eval score GOLD... --facts FILE [--show N] [--json FILE]` | Recall against a reference list, by source ID | no |
@@ -140,6 +141,7 @@ place the environment is read) and `models.py` (the names the harness imports) a
 | `playbooks` | One markdown playbook for each document type, and its parser | `text` |
 | `llm` | The one place that talks to a model: the text, picture, completion, chat and Decisions clients, retry, prices, call log, a scripted fake | `domain`, `settings` |
 | `store` | The runs folder: layout, atomic writes, stored results | `domain`, `read` |
+| `company` | The company's own rules (one list for every bid: words, approver, on or off), kept in `runs/_company` | `domain`, `store` |
 | `extract` | One document: reading its pictures, the calls, votes, facts, cross-references, speakers, document type | `domain`, `text`, `read`, `playbooks`, `llm`, `store` |
 | `bid` | A bid: manifest, issue order, intake, RELATE, the ladder, reissues, GROUP, pair check, keyed values, the build, jobs | `extract`, `store`, and those above |
 | `structure` | The map of a document from its units alone: sections, lists, tables | `bid`, `domain` |

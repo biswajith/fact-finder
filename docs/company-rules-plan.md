@@ -1,5 +1,8 @@
 # Company rules: plan (2026-12-13)
 
+**Status:** steps 1-5 built and pushed on 2026-12-13 (DECISIONS 7.39, 9.59, 14.20). Not yet run on a model; what is left
+is in docs/todo.md, R1.
+
 A bid team works within its company's own rules: "prices are valid for 90 days; longer needs the VP of Sales". The app
 checks the buyer's terms and our own plans against those rules and raises a card for each one broken, naming who must
 approve.
