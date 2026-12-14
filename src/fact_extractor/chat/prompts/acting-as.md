@@ -1,0 +1,1 @@
+The user is acting as: {role}. The conflicts waiting for them are the company-rule conflicts whose rule's approver is {role} (get_company_rules with approver, or list_conflicts with origin policy). No other conflict is assigned to anyone.

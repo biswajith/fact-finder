@@ -17,8 +17,8 @@ export function useClearHomeChat() {
   });
 }
 
-/** Send one message about `context` (bid IDs, none for all) and call `onEvent` for each event of the reply as it arrives. A refusal
+/** Send one message about `context` (bid IDs, none for all), with the role picked under "Acting as" ("" for none), and call `onEvent` for each event of the reply as it arrives. A refusal
  *  (400, 404, 409) throws with the server's own words. Resolves when the stream ends. */
-export async function streamHomeChat(message: string, context: string[], onEvent: (e: ChatEvent) => void, signal: AbortSignal): Promise<void> {
-  await readEventStream(await openStream('/chat', signal, { message, context }), onEvent);
+export async function streamHomeChat(message: string, context: string[], actingAs: string, onEvent: (e: ChatEvent) => void, signal: AbortSignal): Promise<void> {
+  await readEventStream(await openStream('/chat', signal, { message, context, acting_as: actingAs }), onEvent);
 }

@@ -72,8 +72,8 @@ async def clear_home_chat(svc: Svc) -> Ok:
     return Ok()
 
 
-async def _events(agent: HomeAgent, message: str, context: list[str]) -> AsyncIterator[str]:
-    async for ev in home_chat(agent, message, context):
+async def _events(agent: HomeAgent, message: str, context: list[str], *, acting_as: str) -> AsyncIterator[str]:
+    async for ev in home_chat(agent, message, context, acting_as=acting_as):
         yield sse(ev)
 
 
@@ -83,5 +83,5 @@ async def post_home_chat(svc: Svc, settings: Config, body: HomeChatIn) -> Stream
     The reply is a `text/event-stream` of the bid chat's events (text, tool, progress, error, done), read only. 400 for an empty
     message or a bad context, 404 for an unknown bid, 409 for a bid still being read."""
     message = _checked(svc, body)
-    return StreamingResponse(_events(_agent(svc, settings), message, body.context), media_type="text/event-stream",
+    return StreamingResponse(_events(_agent(svc, settings), message, body.context, acting_as=body.acting_as), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

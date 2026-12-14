@@ -212,6 +212,7 @@ class ChatIn(Wire):
     choice: ChoiceIn | None = None
     outline_choice: OutlineChoiceIn | None = None  # not together with `choice`
     conflict_choice: ConflictChoiceIn | None = None  # not together with the others
+    acting_as: str = ""  # the role picked under "Acting as"; "" when none
 
 
 class HomeChatIn(Wire):
@@ -219,6 +220,7 @@ class HomeChatIn(Wire):
 
     message: str
     context: list[str] = []
+    acting_as: str = ""  # the role picked under "Acting as"; "" when none
 
 
 # --- responses --------------------------------------------------------------------------------------

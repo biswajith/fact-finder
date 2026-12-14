@@ -8,6 +8,7 @@ from collections.abc import AsyncIterator
 from ...domain.records import Rec, recs, strs
 from ...llm import ChatMessage, ToolCall, ToolSpec
 from ...text.templates import load
+from ..actingas import acting_as_note
 from ..calls import CallPlan, assistant_calls, parsed_args, stream_logged, system_msg, tool_msg, user_msg
 from ..turn import as_messages
 from ..tools import parse_arguments
@@ -63,7 +64,8 @@ def _run(t: HomeTurn, c: ToolCall, round_no: int) -> tuple[Rec, Rec]:
 
 async def portfolio(t: HomeTurn) -> AsyncIterator[Rec]:
     """Answer a message with no bid in context. Yields `text` and `tool` events; the fact IDs the tool showed go into `t.seen`."""
-    ask: list[ChatMessage] = [system_msg(HOME_SYSTEM), system_msg(PORTFOLIO), *as_messages(t.history), user_msg(t.text)]
+    ask: list[ChatMessage] = [system_msg(HOME_SYSTEM), system_msg(PORTFOLIO), *as_messages(t.history),
+                              system_msg(acting_as_note(t.acting_as)), user_msg(t.text)]
     for round_no in range(1, ROUNDS + 2):
         last = round_no > ROUNDS
         calls: list[ToolCall] = []

@@ -7,14 +7,18 @@ import type { ChatMessage } from '../lib/chatEvents';
 import { renderHook, testClient } from '../test/render';
 import { eventStream } from '../test/sse';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.localStorage.removeItem('actingAs');
+});
 
 const answer: ChatMessage = { id: 'a1', role: 'assistant', at: '2026-01-01T00:00:00Z', text: 'Hello there' };
 
 /** A fetch that answers every call with a live stream the test feeds; `streams[i].signal` is the signal of call i. */
 function stubStreams() {
   const streams: { signal: AbortSignal | null | undefined; feed: ReturnType<typeof eventStream> }[] = [];
-  const fn = vi.fn(async (_url: string, init?: RequestInit) => {
+  const fn = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/company/rules')) return Response.json({ rules: [], approvers: [{ role: 'CFO', rules: 1 }] }); // the header's role needs the rules
     const feed = eventStream(init?.signal);
     streams.push({ signal: init?.signal, feed });
     return new Response(feed.body, { status: 200 });
@@ -34,6 +38,20 @@ async function start(bid = 'b') {
 }
 
 describe('useChatStream', () => {
+  it('sends the role picked under Acting as with the message, and an empty role when none is picked', async () => {
+    const { fn } = stubStreams();
+    const posted = () => fn.mock.calls.filter(([u]) => !u.endsWith('/company/rules')).map(([, init]) => JSON.parse(String(init?.body)));
+    const none = await start();
+    await act(async () => { void none.result.current!.send('mine?'); });
+    expect(posted()[0]).toMatchObject({ message: 'mine?', acting_as: '' });
+    await none.unmount();
+    window.localStorage.setItem('actingAs', 'CFO');
+    const picked = await start();
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    await act(async () => { void picked.result.current!.send('mine?'); });
+    expect(posted()[1]).toMatchObject({ message: 'mine?', acting_as: 'CFO' });
+  });
+
   it('a turn shows its answer as it arrives and, when it ends, writes it into the history and reloads the chat and the outlines', async () => {
     const { streams } = stubStreams();
     const { result, qc, spy } = await start();

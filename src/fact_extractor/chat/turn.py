@@ -46,6 +46,7 @@ from .faults import of_turn, stored_ids, without_raw_codes
 from .explore import explore, take, write_plan
 from .fastpath import answers_now, carried_ids
 from .history import cache_key, model_history
+from .actingas import acting_as_note
 from .onscreen import on_screen, outline_edits_of
 from .log import TurnLog
 from .plan import (
@@ -125,8 +126,10 @@ def _report_ids(reply: Rec) -> Rec:
 class Turn:
     """One customer message, from START to DONE. `trace` lists the stages it went through."""
 
-    def __init__(self, agent: Agent, user_text: str, choice: card.Choice | card.OutlineChoice | card.ConflictChoice | None = None) -> None:
+    def __init__(self, agent: Agent, user_text: str, choice: card.Choice | card.OutlineChoice | card.ConflictChoice | None = None,
+                 *, acting_as: str = "") -> None:
         self.agent = agent
+        self.acting_as = acting_as  # the role the customer picked under "Acting as"; "" when none
         self.user_text = user_text
         self.choice = choice  # the button of the chat's own card (or of an outline's open question) this message clicks
         self.stage = Stage.START
@@ -159,7 +162,7 @@ class Turn:
         outline_note = self._outline_click(tlog)  # before the message is stored: a bad click stores nothing
         ids: Rec = {"session_id": tlog.session_id, "turn_id": tlog.turn_id}
         store.append_message({**message("user", self.user_text), **ids})
-        tlog.log("user_message", text=self.user_text)
+        tlog.log("user_message", text=self.user_text, acting_as=self.acting_as)
         state_text = state_message(a.ledger.state())
         said = " ".join([m["content"] for m in history if m["role"] == "user"][-4:] + [self.user_text])
         ctx = Ctx(a.ledger, a.holder, checker=a.checker, tlog=tlog, said=said, log_start=len(a.ledger.log()), vectors=a.vectors,
@@ -171,7 +174,8 @@ class Turn:
         # static prefix (system prompt, the contents page, then history) first, volatile state and the new message last
         shown = on_screen(a.ledger.bid.paths, stored)  # what the customer is looking at: after the state, so the cached prefix is whole
         messages = [system_msg(system_prompt()), *([system_msg(contents)] if contents else []), *as_messages(history),
-                    system_msg(state_text), *([system_msg(shown)] if shown else []), user_msg(self.user_text)]
+                    system_msg(state_text), *([system_msg(shown)] if shown else []),
+                    system_msg(acting_as_note(self.acting_as)), user_msg(self.user_text)]
         if picked is not None:
             ask, option = picked
             tlog.log("choice", ask_id=text(ask, "ask_id"), option=text(option, "id"))
@@ -469,8 +473,9 @@ class Turn:
         yield {"type": "done", "message": reply}
 
 
-async def chat(agent: Agent, user_text: str, choice: card.Choice | card.OutlineChoice | card.ConflictChoice | None = None) -> AsyncIterator[Rec]:
+async def chat(agent: Agent, user_text: str, choice: card.Choice | card.OutlineChoice | card.ConflictChoice | None = None,
+               *, acting_as: str = "") -> AsyncIterator[Rec]:
     """Handle one customer message (a click on a card's button, when `choice` is given); yield the stream events (text, tool,
     progress, outline_build, plan, changed, conflict, error, done)."""
-    async for event in Turn(agent, user_text, choice).events():
+    async for event in Turn(agent, user_text, choice, acting_as=acting_as).events():
         yield event

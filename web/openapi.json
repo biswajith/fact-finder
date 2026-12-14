@@ -1303,6 +1303,11 @@
       "ChatIn": {
         "additionalProperties": false,
         "properties": {
+          "acting_as": {
+            "default": "",
+            "title": "Acting As",
+            "type": "string"
+          },
           "choice": {
             "anyOf": [
               {
@@ -3510,6 +3515,11 @@
         "additionalProperties": false,
         "description": "A message to the Bids-page chat: the bids it is about (at most five) are the context; none is a question about all of them.",
         "properties": {
+          "acting_as": {
+            "default": "",
+            "title": "Acting As",
+            "type": "string"
+          },
           "context": {
             "default": [],
             "items": {

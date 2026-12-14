@@ -5,6 +5,7 @@ from apikit_facts import events_of
 from chatkit import ScriptedChat, call, ctx_of, summaries, timed_session, use
 
 from fact_extractor.bid.manifest import Bid
+from fact_extractor.chat.actingas import NO_ROLE, acting_as_note
 from fact_extractor.chat import ChatStore
 from fact_extractor.llm import ModelUnavailable
 from fact_extractor.store import Layout
@@ -380,3 +381,11 @@ async def test_a_message_without_a_choice_is_still_handled_as_before(root):
         await asked(c)
         await say(c, "The first one")
     assert not any("The customer picked" in str(m) for m in model.seen[1])
+
+
+async def test_the_role_picked_under_acting_as_reaches_the_model_and_none_means_no_role(root):
+    app, model = app_with(root, ["One."], ["Two."])
+    async with client(app) as c:
+        await c.post(f"{BID}/chat", json={"message": "mine?", "acting_as": "CFO"})
+        await c.post(f"{BID}/chat", json={"message": "mine?"})
+    assert [call[-2]["content"] for call in model.seen] == [acting_as_note("CFO"), NO_ROLE]

@@ -17,6 +17,7 @@ from ...matrix import MatrixService
 from ...text.templates import load
 from ..agent import Agent
 from ..calls import system_msg, user_msg
+from ..actingas import acting_as_note
 from ..contents import contents_text, maps_of, places_of, purposes_of
 from ..bidrecord import BidRecord, bid_record
 from ..ctx import Ctx
@@ -56,7 +57,8 @@ def _state(t: HomeTurn, bid_id: str) -> TurnState:
     ctx.places = places_of(maps)
     contents = contents_text(maps, documents_of(ledger), purposes_of(ledger, maps))
     ask: list[ChatMessage] = [system_msg(system_prompt()), *([system_msg(contents)] if contents else []), *as_messages(t.history),
-                              system_msg(state_message(ledger.state())), system_msg(BID_NOTE), user_msg(text)]
+                              system_msg(state_message(ledger.state())), system_msg(BID_NOTE),
+                              system_msg(acting_as_note(t.acting_as)), user_msg(text)]
     return TurnState(inner, agent.store, tlog, ctx, text, t.history, "", cache_key(ledger.bid.folder), {}, ask, None)
 
 

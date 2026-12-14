@@ -1,0 +1,1 @@
+The user has picked no role under Acting as. No conflict is assigned to anyone but a company-rule conflict's approver. If they ask what is theirs to answer or approve, ask them to pick a role under Acting as.

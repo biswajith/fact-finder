@@ -6,6 +6,7 @@ from chatkit import ScriptedChat
 from ledger_kit import MORE, make_bid
 
 from fact_extractor.bid.manifest import Bid
+from fact_extractor.chat.actingas import NO_ROLE, acting_as_note
 from fact_extractor.store import Layout
 
 ROOT_ONLY = "/api/chat"
@@ -106,3 +107,11 @@ async def test_a_bid_with_a_running_job_is_409(tmp_path):
     finally:
         release.set()
     assert model.chat_calls == []
+
+
+async def test_the_role_picked_under_acting_as_reaches_the_model_and_none_means_no_role(tmp_path):
+    app, model, _ = app_with(tmp_path, ["One."], ["Two."])
+    async with client(app) as c:
+        await c.post(ROOT_ONLY, json={"message": "mine?", "acting_as": "CFO"})
+        await c.post(ROOT_ONLY, json={"message": "mine?"})
+    assert [call[-2]["content"] for call in model.seen] == [acting_as_note("CFO"), NO_ROLE]

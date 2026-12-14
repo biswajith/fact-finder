@@ -36,15 +36,15 @@ def _key() -> str:
     return "fxhome-" + hashlib.sha256((HOME_SYSTEM + COMBINE).encode()).hexdigest()[:24]
 
 
-def _begin(agent: HomeAgent, text: str, ids: list[str]) -> HomeTurn:
+def _begin(agent: HomeAgent, text: str, ids: list[str], *, acting_as: str) -> HomeTurn:
     """Store the user's message first (a dropped connection loses nothing) and set the turn up."""
     store = agent.store
     history = home_history(store.messages(), ids)
     tlog = TurnLog(store, store.session())
     t = HomeTurn(agent, tlog, text, ids, history, _key(), (agent.settings or Settings.load()).compose_effort,
-                 {"session_id": tlog.session_id, "turn_id": tlog.turn_id})
+                 {"session_id": tlog.session_id, "turn_id": tlog.turn_id}, acting_as=acting_as)
     store.append_message({**message("user", text), **t.ids, "context": [*ids]})
-    tlog.log("user_message", text=text, context=[*ids])
+    tlog.log("user_message", text=text, context=[*ids], acting_as=acting_as)
     return t
 
 
@@ -93,12 +93,12 @@ def _finish(t: HomeTurn) -> Rec:
     return {"type": "done", "message": reply}
 
 
-async def home_chat(agent: HomeAgent, text: str, context: Sequence[str]) -> AsyncIterator[Rec]:
+async def home_chat(agent: HomeAgent, text: str, context: Sequence[str], *, acting_as: str = "") -> AsyncIterator[Rec]:
     """Handle one message of the Bids page, with `context` the IDs of the bids it is about (0 to `MAX_CONTEXT`, each once, which the
     caller checked). Yields the stream events; the last is always `done`."""
     ids = [*dict.fromkeys(context)]
     try:
-        t = _begin(agent, text, ids)
+        t = _begin(agent, text, ids, acting_as=acting_as)
     except Exception as e:  # not even the message could be kept: say so, and end the stream
         error = f"{type(e).__name__}: {e}"
         yield {"type": "error", "message": error}

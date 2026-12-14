@@ -1980,6 +1980,11 @@ export interface components {
         };
         /** ChatIn */
         ChatIn: {
+            /**
+             * Acting As
+             * @default
+             */
+            acting_as: string;
             choice?: components["schemas"]["ChoiceIn"] | null;
             conflict_choice?: components["schemas"]["ConflictChoiceIn"] | null;
             /** Message */
@@ -2920,6 +2925,11 @@ export interface components {
          * @description A message to the Bids-page chat: the bids it is about (at most five) are the context; none is a question about all of them.
          */
         HomeChatIn: {
+            /**
+             * Acting As
+             * @default
+             */
+            acting_as: string;
             /**
              * Context
              * @default []

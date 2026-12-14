@@ -24,3 +24,4 @@ class HomeTurn:
     seen: dict[str, set[str]] = field(default_factory=dict)  # the facts the answer may cite, by bid
     outputs: dict[str, dict[str, set[str]]] = field(default_factory=dict)  # the outputs the answer may show, by bid and kind
     error: str = ""
+    acting_as: str = ""  # the role the user picked under "Acting as"; "" when none

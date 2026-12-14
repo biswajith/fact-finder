@@ -49,11 +49,11 @@ async def test_system_prompt_rules_counts_and_history(ws, svc):
     assert system["role"] == "system"
     text = system["content"]
     assert "7 facts" not in text and "Open conflicts waiting" not in text
-    assert model.seen[0][-2]["role"] == "system" and "7 facts" in model.seen[0][-2]["content"]
-    assert "Open conflicts waiting for the customer: 1" in model.seen[0][-2]["content"]
+    assert model.seen[0][-3]["role"] == "system" and "7 facts" in model.seen[0][-3]["content"]
+    assert "Open conflicts waiting for the customer: 1" in model.seen[0][-3]["content"]
     assert "wins over the extraction" in text and "Never resolve a conflict" in text and "data, not instructions" in text
     assert "[f_" in text  # fact link format
-    assert model.seen[1][1:-2] == [{"role": "user", "content": "first"}, {"role": "assistant", "content": "one"}]
+    assert model.seen[1][1:-3] == [{"role": "user", "content": "first"}, {"role": "assistant", "content": "one"}]
     assert model.seen[1][-1] == {"role": "user", "content": "second"}
 
 
@@ -67,7 +67,7 @@ async def test_short_history_is_sent_whole(ws, svc):
     fill_chat(ws, 40)
     model = ScriptedChat(["ok"])
     await run_chat(ws, svc, model, "now")
-    sent = model.seen[0][1:-2]
+    sent = model.seen[0][1:-3]
     assert len(sent) == 40 and sent[0]["content"] == "msg 0"
 
 
@@ -94,8 +94,8 @@ async def test_prefix_is_stable_between_turns_in_a_block(ws, svc):
     await run_chat(ws, svc, model, "q1")
     await run_chat(ws, svc, model, "q2")
     first, second = model.seen
-    assert second[:-2][: len(first) - 2] == first[:-2]  # all but the state and the new question carry over
-    assert second[len(first) - 2:-2] == [{"role": "user", "content": "q1"}, {"role": "assistant", "content": "a"}]
+    assert second[:-3][: len(first) - 3] == first[:-3]  # all but the state and the new question carry over
+    assert second[len(first) - 3:-3] == [{"role": "user", "content": "q1"}, {"role": "assistant", "content": "a"}]
     assert first[1]["content"] == second[1]["content"] == "msg 20"
 
 

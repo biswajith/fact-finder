@@ -17,9 +17,9 @@ export function useClearChat(bid: string) {
   });
 }
 
-/** Send one message (with the `pick` it makes on a card, if it does) and call `onEvent` for each event of the reply as it arrives. Resolves when the stream ends. */
-export async function streamChat(bid: string, message: string, pick: Pick | undefined, onEvent: (e: ChatEvent) => void, signal: AbortSignal): Promise<void> {
-  await readEventStream(await openStream(`/bids/${bid}/chat`, signal, { message, ...pick }), onEvent);
+/** Send one message (with the `pick` it makes on a card, if it does, and the role picked under "Acting as", "" for none) and call `onEvent` for each event of the reply as it arrives. Resolves when the stream ends. */
+export async function streamChat(bid: string, message: string, pick: Pick | undefined, actingAs: string, onEvent: (e: ChatEvent) => void, signal: AbortSignal): Promise<void> {
+  await readEventStream(await openStream(`/bids/${bid}/chat`, signal, { message, ...pick, acting_as: actingAs }), onEvent);
 }
 
 /** A summary the chat wrote, as the server checked and stored it (DECISIONS 9.36). A stored write-up never changes. */

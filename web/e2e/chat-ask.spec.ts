@@ -44,7 +44,7 @@ test('a click sends the choice, the date it names changes, and the card shows it
 
   const sent = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/bids/durham/chat'));
   await card.getByRole('button', { name: GO_LIVE }).click();
-  expect((await sent).postDataJSON()).toEqual({ message: GO_LIVE, choice: { ask_id: askId, option: 'payroll.go-live.date' } });
+  expect((await sent).postDataJSON()).toEqual({ message: GO_LIVE, acting_as: '', choice: { ask_id: askId, option: 'payroll.go-live.date' } });
 
   await expect(chat.getByText('The payroll go-live date is now 2027-01-02.')).toBeVisible();
   const { values } = (await (await request.get('/api/bids/durham/values')).json()) as { values: { key: string; value: string }[] };
@@ -71,7 +71,7 @@ test('"Something else" shows a field, Send sends the typed words as the customer
   await field.fill('When is go-live?');
   const sent = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/bids/durham/chat'));
   await card.getByRole('button', { name: 'Send' }).click();
-  expect((await sent).postDataJSON()).toEqual({ message: 'When is go-live?' });
+  expect((await sent).postDataJSON()).toEqual({ message: 'When is go-live?', acting_as: '' });
 
   await expect(chat.getByRole('log').getByText('When is go-live?', { exact: true })).toBeVisible();
   await expect(card.getByRole('button', { name: GO_LIVE })).toBeDisabled(); // the question has been answered in words: its rows are off

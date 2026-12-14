@@ -7,6 +7,7 @@ from collections.abc import AsyncIterator, Sequence
 
 from ...domain.records import Rec
 from ...text.templates import load
+from ..actingas import acting_as_note
 from ..calls import CallPlan, stream_logged, system_msg, user_msg
 from ..turn import as_messages
 from .lookups import Found, render
@@ -26,7 +27,7 @@ def blocks_text(found: Sequence[Found]) -> str:
 async def combine(t: HomeTurn, found: Sequence[Found]) -> AsyncIterator[Rec]:
     """Write the answer from the blocks; yields `text` events."""
     ask = [system_msg(HOME_SYSTEM), system_msg(COMBINE), *as_messages(t.history),
-           system_msg(blocks_text(found)), user_msg(t.text)]
+           system_msg(blocks_text(found)), system_msg(acting_as_note(t.acting_as)), user_msg(t.text)]
     effort = t.effort
     plan = CallPlan("home_compose", None, t.key, effort=effort, extra={"compose": True, "effort": effort} if effort else {})
     async for item in stream_logged(t.agent.model, ask, [], tlog=t.tlog, plan=plan):

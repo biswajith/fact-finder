@@ -35,6 +35,7 @@ import load  # noqa: E402  (tests/fixtures/golden/load.py)
 from conftest import ScriptedClient, sample_pages, task_name, who_answer  # noqa: E402
 
 from fact_extractor import playbooks  # noqa: E402
+from fact_extractor.chat.actingas import NO_ROLE  # noqa: E402
 from fact_extractor.chat.prompt import COMPOSE_SHAPE_CHANGE  # noqa: E402
 from fact_extractor.read import source_units  # noqa: E402
 from fact_extractor.bid import group as bid_group  # noqa: E402
@@ -1269,8 +1270,15 @@ def without_message_kind(data):
             without_message_kind(value)
 
 
+def without_acting_as_note(turn: dict) -> None:
+    """The turn as recorded before every message was sent with the note of the role under Acting as (no role, here)."""
+    for call in turn["model_calls"]:
+        call["messages"] = [m for m in call["messages"] if m != {"role": "system", "content": NO_ROLE}]
+
+
 def test_scripted_chat_turn_matches():
     now = without_speaker_names(produce_chat_turn())
+    without_acting_as_note(now)
     # Since DECISIONS 9.31 the reply carries a report of what the chat changed, built by code; the recording has none.
     for report in (now["reply"].pop("report"), now["events"][-1]["message"].pop("report")):
         assert [(c["op"], c["fact_id"]) for c in report["changed"]] == [("edit", now["input"]["target"])]

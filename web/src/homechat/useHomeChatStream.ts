@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { homeChatKey, streamHomeChat } from '../api/homeChatQueries';
+import { useActingAs } from '../shell/useActingAs';
 import type { HomeMessage } from '../api/types';
 import type { ChatMessage } from '../lib/chatEvents';
 import { appendTurn, applyEvent, startPending, type Pending } from '../lib/chatStream';
@@ -12,6 +13,7 @@ export interface HomePending { turn: Pending; context: string[]; steps: HomeStep
 /** Sending a message of the Bids-page chat: the answer as it arrives, and what went wrong. The stored messages are read again when the turn ends. */
 export function useHomeChatStream() {
   const qc = useQueryClient();
+  const [role] = useActingAs(); // the header's role goes with every message
   const [pending, setPending] = useState<HomePending | null>(null);
   const [error, setError] = useState('');
   const abort = useRef<AbortController | null>(null);
@@ -27,7 +29,7 @@ export function useHomeChatStream() {
     show();
     setError('');
     try {
-      await streamHomeChat(message, context, (e) => {
+      await streamHomeChat(message, context, role ?? '', (e) => {
         turn = applyEvent(turn, e);
         if (e.type === 'tool') steps = [...steps, { name: e.name, label: e.label, ok: e.ok, bid: e.bid }];
         if (e.type === 'done') final = e.message;
@@ -46,7 +48,7 @@ export function useHomeChatStream() {
     setError(turn.error);
     setPending(null);
     await qc.invalidateQueries({ queryKey: homeChatKey });
-  }, [qc]);
+  }, [qc, role]);
 
   return { pending, error, send, sending: pending !== null, dismiss: () => setError('') };
 }

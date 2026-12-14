@@ -97,8 +97,8 @@ async def delete_sessions(bid: BidDep) -> SessionsDeleted:
     return SessionsDeleted.model_validate(ChatStore(bid).delete_all())
 
 
-async def _events(agent: Agent, message: str, choice: Choice | OutlineChoice | ConflictChoice | None) -> AsyncIterator[str]:
-    async for ev in chat(agent, message, choice):
+async def _events(agent: Agent, message: str, choice: Choice | OutlineChoice | ConflictChoice | None, *, acting_as: str) -> AsyncIterator[str]:
+    async for ev in chat(agent, message, choice, acting_as=acting_as):
         yield sse(ev)
 
 
@@ -193,5 +193,5 @@ async def post_chat(bid: BidDep, ledger: LedgerDep, svc: Svc, *, settings: Confi
     choice = _checked_click(ledger, ChatStore(bid), body)
     agent = Agent(ledger, svc.holder, svc.chat, svc.planning, svc.checker, settings, vectors=svc.vectors,
                   cards=svc.cards, reading=being_read(svc, bid))
-    return StreamingResponse(_events(agent, message, choice), media_type="text/event-stream",
+    return StreamingResponse(_events(agent, message, choice, acting_as=body.acting_as), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

@@ -17,6 +17,7 @@ from test_chat_outline_edit import MOVE, WORDS, MadeUpMatrix, stored_plain  # no
 from test_chat_plan import edit, records_ws  # noqa: E402
 
 from fact_extractor.chat import AWAITING, ChatStore  # noqa: E402
+from fact_extractor.chat.actingas import NO_ROLE  # noqa: E402
 from fact_extractor.chat.holder import ModelHolder  # noqa: E402
 from fact_extractor.chat.onscreen import MAX_CHANGES, changed_by, on_screen, outline_edits_of  # noqa: E402
 from fact_extractor.chat.plan import pending_plan  # noqa: E402
@@ -237,7 +238,7 @@ async def test_the_note_goes_to_the_model_after_the_state_and_before_the_message
     sent = model.seen[0]
     at = next(i for i, m in enumerate(sent) if m["content"] == state_message(ledger.state()))
     assert sent[at + 1] == {"role": "system", "content": on_screen(ledger.bid.paths, ChatStore(ledger.bid).messages()[:1])}
-    assert sent[at + 2] == {"role": "user", "content": "what is part 2"}
+    assert sent[at + 2] == {"role": "system", "content": NO_ROLE} and sent[at + 3] == {"role": "user", "content": "what is part 2"}
     assert sent[0]["content"] == model.seen[0][0]["content"] and all(old["id"] not in m["content"] for m in sent[:at])  # the cached prefix has none of it
 
 
@@ -279,7 +280,7 @@ async def test_the_last_turn_block_is_sent_alone_on_a_bid_with_no_outline_after_
     await run_chat(ws, svc, model, "No wait, not that one")
     sent = model.seen[0]
     at = next(i for i, m in enumerate(sent) if m["content"] == state_message(ws.state()))
-    assert sent[at + 1] == {"role": "system", "content": note} and sent[at + 2] == {"role": "user", "content": "No wait, not that one"}
+    assert sent[at + 1] == {"role": "system", "content": note} and sent[at + 3] == {"role": "user", "content": "No wait, not that one"}
 
 
 async def test_no_block_after_a_turn_that_changed_nothing_and_none_with_no_turn(ws, svc):
