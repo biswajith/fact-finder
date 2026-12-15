@@ -43,3 +43,8 @@ export function useSharedChatStream(): ChatStream {
   if (!stream) throw new Error('useSharedChatStream is used outside a ChatStreamProvider');
   return stream;
 }
+
+/** The chat stream of the bid frame, or null outside one (the home chat). */
+export function useOptionalChatStream(): ChatStream | null {
+  return useContext(ChatStreamContext);
+}

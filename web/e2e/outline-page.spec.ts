@@ -447,7 +447,7 @@ test('each instruction shows its state, the reason one was not applied and what 
   await row('I4').getByRole('button', { name: 'Withdraw I4' }).click();
 
   await expect(chatLog(page).getByText('Noted.')).toBeVisible();
-  expect(sent).toEqual([{ message: 'Withdraw my instruction I4 ("put the case studies last").' }]);
+  expect(sent).toEqual([{ message: 'Withdraw my instruction I4 ("put the case studies last").', acting_as: '' }]);
 });
 
 test('a bid with no outline says so, and Make the outline asks the chat for one', async ({ page, request }) => {
@@ -459,7 +459,7 @@ test('a bid with no outline says so, and Make the outline asks the chat for one'
   await expect(page.getByRole('main').getByText('No proposal outline has been made for this bid yet.')).toBeVisible();
   await page.getByRole('button', { name: 'Make the outline' }).click();
   await expect(page.getByRole('complementary', { name: 'Chat' }).getByRole('log').getByText('Noted.')).toBeVisible();
-  expect(sent).toEqual([{ message: 'Make an outline of the whole response.' }]);
+  expect(sent).toEqual([{ message: 'Make an outline of the whole response.', acting_as: '' }]);
 });
 
 test('the outline card in the chat links to the outline page', async ({ page, request }) => {
@@ -487,7 +487,7 @@ test('an open question on the page is drawn as on the card, and a click sends th
   await question.getByRole('button', { name: 'Only in the pricing form' }).click();
 
   await expect(page.getByRole('complementary', { name: 'Chat' }).getByRole('log').getByText('Noted.')).toBeVisible();
-  expect(sent).toEqual([{ message: 'Only in the pricing form', outline_choice: { outline_id: id, finding: 'M1-c0ffee', option: '1' } }]);
+  expect(sent).toEqual([{ message: 'Only in the pricing form', outline_choice: { outline_id: id, finding: 'M1-c0ffee', option: '1' }, acting_as: '' }]);
   await expect(pane(page).getByText('2 of 4')).toBeVisible();
 });
 
@@ -502,5 +502,5 @@ test('"Something else" on an open question sends the typed words to the chat as 
   await question.getByRole('textbox', { name: 'Your own answer' }).fill('Price them in the annex');
   await question.getByRole('button', { name: 'Send' }).click();
   await expect(page.getByRole('complementary', { name: 'Chat' }).getByRole('log').getByText('Noted.')).toBeVisible();
-  expect(sent).toEqual([{ message: 'Price them in the annex' }]);
+  expect(sent).toEqual([{ message: 'Price them in the annex', acting_as: '' }]);
 });

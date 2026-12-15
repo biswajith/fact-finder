@@ -25,7 +25,7 @@ from ..domain.records import Rec, is_example, is_q, is_replaced, number, rec_lis
 from ..domain.types import Json
 from ..extract import CallSpec, Config, Executor
 from ..llm import LLMClient
-from ..text.clip import clip
+from ..text.clip import flat
 from ..text.templates import load
 from .conflicts import breach_relation_id, document_conflict, option, replace_change
 from .relate import RULE_CODES
@@ -146,10 +146,10 @@ def conflicts(facts: Sequence[Rec], stored: Mapping[str, Json], names: Mapping[s
             ptext, rtext = text(plan, "text"), text(rule, "text")
             out.append(document_conflict(
                 "ladder", REASON, text(plan, "doc_id"), fact_ids=[rid, text(plan, "fact_id")],
-                title=f"{pname} plan \"{clip(ptext, 80)}\" breaks a rule of {rname}: {clip(rtext, 80)}",
-                description=f"{pname} says \"{clip(ptext, 120)}\"; {rname} says \"{clip(rtext, 120)}\".",
-                options=[option("Follow the rule (mark the plan replaced)", clip(rtext), [replace_change(plan)]),
-                         option("It does not break the rule", clip(ptext)),
+                title=f"{pname} plan \"{flat(ptext)}\" breaks a rule of {rname}: {flat(rtext)}",
+                description=f"{pname} says \"{flat(ptext)}\"; {rname} says \"{flat(rtext)}\".",
+                options=[option("Follow the rule (mark the plan replaced)", flat(rtext), [replace_change(plan)]),
+                         option("It does not break the rule", flat(ptext)),
                          option("Ask the buyer", question=True)]))
     return out
 

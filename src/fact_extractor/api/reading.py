@@ -11,6 +11,7 @@ import logging
 from ..bid import process as BP
 from ..bid.manifest import Bid
 from ..extract.pictures import PictureReader
+from ..ledger.brief import open_briefs
 from ..ledger import Ledger
 from ..llm import CallLog, DecisionsClient
 from ..matrix import MatrixService
@@ -43,6 +44,6 @@ async def read_bid(bid: Bid, ledger: Ledger, models: Models, *, opts: BP.Options
             lay_out(bid)
 
     client = models.pictures(opts.model, calls)
-    full = dataclasses.replace(opts, log=calls, after_build=after_build, purposes=MatrixService(models.completion(calls)).roles,
+    full = dataclasses.replace(opts, log=calls, after_build=after_build, briefs=lambda: open_briefs(ledger), purposes=MatrixService(models.completion(calls)).roles,
                                pictures=PictureReader(client, store.layout) if client is not None else None)
     return await BP.Reader(bid, models.reader(opts.model), store, opts=full).run(decisions)

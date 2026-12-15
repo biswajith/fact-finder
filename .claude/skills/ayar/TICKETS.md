@@ -15,7 +15,7 @@ A fact's unit is `citations[].id`; its document is `doc_no`.
    run `fact-extractor tag` on the upload in `files/`.
    - Not in any unit, and the page has the words only as an image: **NOT APP: scanned page** (E14). Text PDFs only
      (`src/fact_extractor/read/pdf.py:3-4` `Scanned pages (no text layer)`). A fully scanned file fails with "the
-     document has no text" (`src/fact_extractor/bid/process.py:333-333` `the document has no text`). A partly scanned
+     document has no text" (`src/fact_extractor/bid/process.py:334-334` `the document has no text`). A partly scanned
      one just has no units on those pages: compare `pages` (in `bid.json`, and in `meta.json` once it is read) with
      the pages that have units. An empty `tag` output with exit 0 is the evidence that a PDF has no text layer. Nothing warns
      about it (G7). Owner: the user, who needs an OCR'd file.
@@ -169,7 +169,7 @@ facts that line cites (D 10.9).
      - First rule out the two paths the guard does not cover. `add`, `raise` and `set_value` need no entry in `changes`
        (`src/fact_extractor/chat/plan.py:43` `CHANGE_OPS`). And a turn whose plan could not be written runs with no
        plan and no guard; its `route` or `plan` event has the note "ran without a plan"
-       (`src/fact_extractor/chat/turn.py:324` `ran without a plan`; D 9.33): **APP (known, unmeasured)**.
+       (`src/fact_extractor/chat/turn.py:328` `ran without a plan`; D 9.33): **APP (known, unmeasured)**.
    - A corrected value changed in one fact but not in another that states it: a known weakness, 1 run in 5 (D 9.20).
      A keyed value should go through `set_value` (D 9.2). **APP (known, measured).** Owner: `chat`.
    - The chat refused an edit (`ok: false`, then perhaps a second try that ran): a fact in an open conflict is sent
@@ -220,7 +220,7 @@ A reading is a job in the server's memory. The manifest holds only each document
    - Any other message, such as a Python error: **APP: bug.** Owner: by the message (`read`, `extract`, `bid`).
    - A model call that fails does **not** fail the document. A rate limit, an API error or a timeout marks that call
      `failed` in `report.json` and its units get one vote fewer (D 2.13). Look in `failed_calls` and the call's `log`.
-3. **`extracting`.** Written when a read starts (`src/fact_extractor/bid/process.py:329` `status="extracting"`),
+3. **`extracting`.** Written when a read starts (`src/fact_extractor/bid/process.py:330` `status="extracting"`),
    replaced when it ends, and released at the next server start. So `extracting` on disk means one of three things.
    Ask question 7 of the intake, and check `GET /api/status` on the user's server (do not start one on the real folder).
    - A job is reading it now: `GET /api/jobs/{job}` (the UI has the job ID) shows `status: running` and recent steps.

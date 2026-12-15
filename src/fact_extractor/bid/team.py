@@ -29,7 +29,7 @@ from ..domain.facts import Conflict, ConflictOption
 from ..domain.ledger import live_entries
 from ..domain.records import Rec, flag, is_replaced, rec_list, recs, strs, sub, text
 from ..domain.types import Json
-from ..text.clip import clip
+from ..text.clip import flat
 from . import keys
 from .conflicts import document_conflict, option, replace_change
 from .labels import name_of
@@ -256,7 +256,7 @@ def _use_documents(w: _Value, change: Rec) -> ConflictOption:
     """Row 11: the documents give the key more than one value, so no one document's value is offered. Choosing retires the
     team's value (by "the documents", not one of them): the value follows the documents, whose own conflict stays open to
     choose between them, or which list them as several values."""
-    values = " or ".join(clip(v, 60) for v in _split_values(w))
+    values = " or ".join(flat(v) for v in _split_values(w))
     then = ("Their own conflict stays open to choose between them." if text(w.value, "status") == "needs_review"
             else "The value follows the documents, which list them as several values.")
     return option("Use the documents", f"The documents give more than one value: {values}. {then}",
@@ -288,8 +288,8 @@ def _value_conflict(w: _Value, docs: _Docs) -> Conflict:
     options = [use, option("Keep ours", team), option("Ask the buyer", question=True)]
     return document_conflict(
         "team", PREFIX + text(w.entry, "id"), w.doc_id, fact_ids=[text(f, "fact_id") for f in w.facts],
-        title=f"{label} gives {what} as {clip(theirs, 60)}; the bid team set {clip(team, 60)}",
-        description=f"{label} gives the {what} as {clip(theirs, 120)}; the bid team set {clip(team, 120)}. "
+        title=f"{label} gives {what} as {flat(theirs)}; the bid team set {flat(team)}",
+        description=f"{label} gives the {what} as {flat(theirs)}; the bid team set {flat(team)}. "
                     + _about(w.entry, when, up),
         options=options)
 
@@ -321,10 +321,10 @@ def _edit_conflict(fact: Rec, st: Rec, e: Rec, *, docs: _Docs) -> Conflict:
     ids = [text(fact, "fact_id"), *([text(st, "fact_id")] if text(st, "fact_id") else [])]
     return document_conflict(
         "team", PREFIX + text(e, "id"), text(st, "doc_id"), fact_ids=ids,
-        title=f"{label} replaces a fact the bid team edited: {clip(ours)}",
-        description=f"{label} says \"{clip(text(st, 'text'), 120)}\", which replaces a fact the bid team edited to "
-                    f"\"{clip(ours, 120)}\". " + _about(e, when, up),
-        options=[option("Use the document", clip(text(st, "text")), [replace_change(fact)]), option("Keep ours", clip(ours)),
+        title=f"{label} replaces a fact the bid team edited: {flat(ours)}",
+        description=f"{label} says \"{flat(text(st, 'text'))}\", which replaces a fact the bid team edited to "
+                    f"\"{flat(ours)}\". " + _about(e, when, up),
+        options=[option("Use the document", flat(text(st, "text")), [replace_change(fact)]), option("Keep ours", flat(ours)),
                  option("Ask the buyer", question=True)])
 
 

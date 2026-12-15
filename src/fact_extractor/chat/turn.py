@@ -50,7 +50,7 @@ from .actingas import acting_as_note
 from .onscreen import on_screen, outline_edits_of
 from .log import TurnLog
 from .plan import (
-    ASKED, AWAITING, Route, asked_prompt, asked_route, ask_text, change_ids, taking_text, execute_prompt, conflict_picked_prompt, outline_picked_prompt, pending_plan, picked_prompt,
+    ASKED, AWAITING, Route, asked_prompt, asked_route, ask_text, change_ids, taking_text, execute_prompt, conflict_picked_prompt, conflict_talk_prompt, outline_picked_prompt, pending_plan, picked_prompt,
     shown_plan,
 )
 from .planprompts import ANSWER_NOW, APPROVED_PROMPT, CANCELLED, NO_PLAN, PLANNING_OVER, REVISE_PROMPT
@@ -126,7 +126,7 @@ def _report_ids(reply: Rec) -> Rec:
 class Turn:
     """One customer message, from START to DONE. `trace` lists the stages it went through."""
 
-    def __init__(self, agent: Agent, user_text: str, choice: card.Choice | card.OutlineChoice | card.ConflictChoice | None = None,
+    def __init__(self, agent: Agent, user_text: str, choice: card.Choice | card.OutlineChoice | card.ConflictChoice | card.ConflictTalk | None = None,
                  *, acting_as: str = "") -> None:
         self.agent = agent
         self.acting_as = acting_as  # the role the customer picked under "Acting as"; "" when none
@@ -195,6 +195,10 @@ class Turn:
             conflict, clashes = card.conflict_clash(self.agent.ledger.state(), click)
             tlog.log("conflict_choice", conflict_id=click.conflict_id, options=list(click.options))
             return [system_msg(conflict_picked_prompt(conflict, click.options, clashes, words=click.words))]
+        if isinstance(click, card.ConflictTalk):
+            conflict, made, suggestions = card.conflict_talk(self.agent.ledger, click)
+            tlog.log("conflict_talk", conflict_id=click.conflict_id, suggestion=click.suggestion)
+            return [system_msg(conflict_talk_prompt(conflict, made, suggestions=suggestions, clicked=click.suggestion))]
         if not isinstance(click, card.OutlineChoice):
             return []
         question, option = clicked(self.agent.ledger.bid.paths, click)
@@ -473,7 +477,7 @@ class Turn:
         yield {"type": "done", "message": reply}
 
 
-async def chat(agent: Agent, user_text: str, choice: card.Choice | card.OutlineChoice | card.ConflictChoice | None = None,
+async def chat(agent: Agent, user_text: str, choice: card.Choice | card.OutlineChoice | card.ConflictChoice | card.ConflictTalk | None = None,
                *, acting_as: str = "") -> AsyncIterator[Rec]:
     """Handle one customer message (a click on a card's button, when `choice` is given); yield the stream events (text, tool,
     progress, outline_build, plan, changed, conflict, error, done)."""

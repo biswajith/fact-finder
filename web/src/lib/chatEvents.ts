@@ -23,8 +23,11 @@ export type OutlineChoice = components['schemas']['OutlineChoiceIn'];
 /** The picks of a conflict that clash, handed to the chat to talk through (nothing is recorded). */
 export type ConflictChoice = components['schemas']['ConflictChoiceIn'];
 
-/** What a click on a card sends with its message: the card's own choice, an outline question's, or clashing picks of a conflict. Only one. */
-export type Pick = { choice: Choice } | { outline_choice: OutlineChoice } | { conflict_choice: ConflictChoice };
+/** What a click on a card sends with its message: the card's own choice, an outline question's, clashing picks of a conflict, or a conflict to talk through. Only one. */
+/** A conflict handed to the chat to decide: `suggestion` is the index of the suggestion clicked, null for the user's own words. */
+export interface ConflictTalk { conflict_id: string; suggestion: number | null }
+
+export type Pick = { choice: Choice } | { outline_choice: OutlineChoice } | { conflict_choice: ConflictChoice } | { conflict_talk: ConflictTalk };
 
 export type ChatMessage = components['schemas']['ChatMessageView'];
 

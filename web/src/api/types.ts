@@ -23,6 +23,8 @@ export type TeamMember = S['TeamMember'];
 export type Status = S['StatusView'];
 export type Labels = S['LabelsView'];
 export type Conflict = S['ConflictView'];
+/** An answer the assistant suggests for a conflict: what to say (`label`, sent as the message when picked) and why. */
+export type ConflictSuggestion = S['SuggestionView'];
 
 export type Fact = S['FactView'];
 export type CheckedFact = S['CheckedFactView'];

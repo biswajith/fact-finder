@@ -10,7 +10,7 @@ from fastapi.responses import Response, StreamingResponse
 
 from ..chat import Agent, ChatStore, chat
 from ..chat import timing
-from ..chat.ask import Choice, ConflictChoice, OutlineChoice, conflict_clash, find_choice
+from ..chat.ask import Choice, ConflictChoice, ConflictTalk, OutlineChoice, conflict_clash, conflict_talk, find_choice
 from ..chat.calendars import stored_calendar
 from ..chat.charts import stored_chart
 from ..chat.faults import call_states
@@ -97,7 +97,7 @@ async def delete_sessions(bid: BidDep) -> SessionsDeleted:
     return SessionsDeleted.model_validate(ChatStore(bid).delete_all())
 
 
-async def _events(agent: Agent, message: str, choice: Choice | OutlineChoice | ConflictChoice | None, *, acting_as: str) -> AsyncIterator[str]:
+async def _events(agent: Agent, message: str, choice: Choice | OutlineChoice | ConflictChoice | ConflictTalk | None, *, acting_as: str) -> AsyncIterator[str]:
     async for ev in chat(agent, message, choice, acting_as=acting_as):
         yield sse(ev)
 
@@ -158,14 +158,15 @@ async def calendar_file(bid: BidDep, *, calendar_id: str) -> Response:
                     headers={"Content-Disposition": f'attachment; filename="{ics_name(found)}"'})
 
 
-def _checked_click(ledger: Ledger, store: ChatStore, body: ChatIn) -> Choice | OutlineChoice | ConflictChoice | None:
+def _checked_click(ledger: Ledger, store: ChatStore, body: ChatIn) -> Choice | OutlineChoice | ConflictChoice | ConflictTalk | None:
     """The button the message clicks, when it does: it must answer the card the last reply ends with, an open question of the bid's
     latest outline that can be answered with that option, or be picks of an open conflict that clash. BadRequest otherwise, and when
     more than one kind of click is given."""
-    given = [n for n, c in (("choice", body.choice), ("outline_choice", body.outline_choice), ("conflict_choice", body.conflict_choice))
+    given = [n for n, c in (("choice", body.choice), ("outline_choice", body.outline_choice), ("conflict_choice", body.conflict_choice),
+                                  ("conflict_talk", body.conflict_talk))
              if c is not None]
     if len(given) > 1:
-        raise BadRequest(f"send {' or '.join(given)}, not both" if len(given) == 2 else "send only one of choice, outline_choice and conflict_choice")
+        raise BadRequest(f"send {' or '.join(given)}, not both" if len(given) == 2 else "send only one of choice, outline_choice, conflict_choice and conflict_talk")
     if body.choice is not None:
         choice = Choice(body.choice.ask_id, body.choice.option)
         find_choice(store.messages(), choice)
@@ -174,6 +175,10 @@ def _checked_click(ledger: Ledger, store: ChatStore, body: ChatIn) -> Choice | O
         pick = ConflictChoice(body.conflict_choice.conflict_id, tuple(body.conflict_choice.options), body.conflict_choice.text)
         conflict_clash(ledger.state(), pick)
         return pick
+    if body.conflict_talk is not None:
+        talk = ConflictTalk(body.conflict_talk.conflict_id, body.conflict_talk.suggestion)
+        conflict_talk(ledger, talk)
+        return talk
     if body.outline_choice is None:
         return None
     click = OutlineChoice(body.outline_choice.outline_id, body.outline_choice.finding, body.outline_choice.option)
@@ -186,7 +191,7 @@ async def post_chat(bid: BidDep, ledger: LedgerDep, svc: Svc, *, settings: Confi
     """One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, progress, outline_build,
     plan, changed, conflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); `outline_choice` is a click on
     an option of an open question of the bid's latest outline; `conflict_choice` hands over picks of an open conflict that clash (the conflict, the
-    option indexes, own words if any) to talk through: nothing is recorded. A click on anything else is refused with 400, and so are two kinds together."""
+    option indexes, own words if any) to talk through: nothing is recorded; `conflict_talk` (the conflict, the index of the suggested answer clicked or none) talks about an open conflict: the message is what the customer said and the model gets the conflict in full. A click on anything else is refused with 400, and so are two kinds together."""
     message = body.message.strip()
     if not message:
         raise BadRequest("message must not be empty")

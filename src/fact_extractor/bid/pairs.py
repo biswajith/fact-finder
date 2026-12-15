@@ -30,7 +30,7 @@ from ..domain.records import Rec, flag, is_example, is_q, is_replaced, number, s
 from ..domain.types import Json
 from ..llm import DecisionCall, DecisionsClient
 from ..text import MONTHS, values
-from ..text.clip import clip
+from ..text.clip import flat
 from ..text.templates import fill, load
 from .conflicts import document_conflict, flag_change, option, replace_change
 from .ladder import outcome, says_old
@@ -257,11 +257,11 @@ def _named(labels: Mapping[str, str], fact: Rec) -> str:
 
 
 def _depends(holder: Rec, new: Rec, labels: Mapping[str, str]) -> Conflict:
-    h_doc, n_doc, h_text = _named(labels, holder), _named(labels, new), clip(text(holder, "text"), 70)
+    h_doc, n_doc, h_text = _named(labels, holder), _named(labels, new), flat(text(holder, "text"))
     return document_conflict(
         "pair", "depends on changed value", text(new, "doc_id"), fact_ids=[text(holder, "fact_id"), text(new, "fact_id")],
         title=f"May depend on a changed value: {h_text}",
-        description=f"{n_doc} says \"{clip(text(new, 'text'), 120)}\", which changes a value. \"{clip(text(holder, 'text'), 120)}\" "
+        description=f"{n_doc} says \"{flat(text(new, 'text'))}\", which changes a value. \"{flat(text(holder, 'text'))}\" "
         f"({h_doc}) may rest on the old one.",
         options=[option("Still correct", h_text), option("Mark for review", h_text, [flag_change(holder, "unclear")])])
 
@@ -272,27 +272,27 @@ def _levels_disagree(holder: Rec, new: Rec, labels: Mapping[str, str]) -> Confli
     high, low = (holder, new) if lh < ln else (new, holder) if ln < lh else (holder, new)
     return document_conflict(
         "pair", "levels disagree", text(new, "doc_id"), fact_ids=[text(holder, "fact_id"), text(new, "fact_id")],
-        title=f"{n_doc} disagrees with {h_doc}: {clip(text(holder, 'text'), 70)}",
-        description=f"{n_doc} says \"{clip(text(new, 'text'), 120)}\"; {h_doc} says \"{clip(text(holder, 'text'), 120)}\". Both are kept until you choose.",
-        options=[option(f"Keep the {_named(labels, high)} fact", clip(text(high, "text"))),
-                 option(f"Rely on {_named(labels, low)} (mark the {_named(labels, high)} fact replaced)", clip(text(low, "text")),
+        title=f"{n_doc} disagrees with {h_doc}: {flat(text(holder, 'text'))}",
+        description=f"{n_doc} says \"{flat(text(new, 'text'))}\"; {h_doc} says \"{flat(text(holder, 'text'))}\". Both are kept until you choose.",
+        options=[option(f"Keep the {_named(labels, high)} fact", flat(text(high, "text"))),
+                 option(f"Rely on {_named(labels, low)} (mark the {_named(labels, high)} fact replaced)", flat(text(low, "text")),
                         [replace_change(high)]),
                  option("Ask the buyer", question=True)])
 
 
 def _old_value(holder: Rec, new: Rec, replaced_text: str, *, labels: Mapping[str, str]) -> Conflict:
-    h_doc, n_doc, h_text = _named(labels, holder), _named(labels, new), clip(text(holder, "text"), 70)
+    h_doc, n_doc, h_text = _named(labels, holder), _named(labels, new), flat(text(holder, "text"))
     options = []
     swap = _update(holder, new, replaced_text or text(holder, "text"))
     if swap:
         updated, value = swap
-        options.append(option(f"Update to {value}", clip(updated),
+        options.append(option(f"Update to {value}", flat(updated),
                               [{"op": "edit", "fact_id": text(holder, "fact_id"), "fields": {"text": updated}}]))
     options += [option("Mark it replaced", h_text, [replace_change(holder)]), option("Keep it as it is", h_text)]
     return document_conflict(
         "pair", "old value elsewhere", text(new, "doc_id"), fact_ids=[text(holder, "fact_id"), text(new, "fact_id")],
         title=f"Old value elsewhere: {h_text}",
-        description=f"{n_doc} says \"{clip(text(new, 'text'), 120)}\"; {h_doc} still says \"{clip(text(holder, 'text'), 120)}\".",
+        description=f"{n_doc} says \"{flat(text(new, 'text'))}\"; {h_doc} still says \"{flat(text(holder, 'text'))}\".",
         options=options)
 
 

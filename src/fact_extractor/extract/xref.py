@@ -36,6 +36,7 @@ from dataclasses import dataclass, field
 from ..domain.types import Json, UnitId
 from ..domain.units import Tagged, Unit
 from ..text import STOP, clip_words
+from ..text.clip import flat
 from ..text.templates import load
 
 KINDS = ("section", "attachment", "external")
@@ -218,7 +219,7 @@ class Result:
 
 
 def _label(r: Ref) -> str:
-    return f'"{clip_words(r.text, 8)}"'
+    return f'"{flat(r.text)}"'
 
 
 def _subject(r: Ref) -> str:
@@ -326,7 +327,7 @@ def _wrong_title(doc: Tagged, r: Ref, t: Unit) -> Problem | None:
         return None
     mine, theirs = tokens(want), tokens(t.text)
     if mine and theirs and overlap(mine, theirs) < TITLE_OVERLAP:
-        return Problem("title", f"{page_of(doc, r.unit)} refers to {_label(r)}, but the part it points to ({page_of(doc, t.id)}) is titled \"{clip_words(t.text, 10)}\".", (r.unit, t.id), (r.text,))
+        return Problem("title", f"{page_of(doc, r.unit)} refers to {_label(r)}, but the part it points to ({page_of(doc, t.id)}) is titled \"{flat(t.text)}\".", (r.unit, t.id), (r.text,))
     return None
 
 
@@ -354,7 +355,7 @@ def _one(doc: Tagged, r: Ref, order: Mapping[str, int]) -> Problem | None:
     if t is None:  # a
         return Problem("missing", f"{page_of(doc, r.unit)} refers to {_label(r)}, but the document has no such part.", (r.unit,), (r.text,), r.kind)
     if is_blank(t.text):  # b
-        return Problem("blank", f"{page_of(doc, r.unit)} refers to {_label(r)}, but that part ({page_of(doc, t.id)}) is blank: it reads \"{clip_words(t.text, 8)}\".", (r.unit, t.id), (r.text,))
+        return Problem("blank", f"{page_of(doc, r.unit)} refers to {_label(r)}, but that part ({page_of(doc, t.id)}) is blank: it reads \"{flat(t.text)}\".", (r.unit, t.id), (r.text,))
     return _wrong_title(doc, r, t) or _wrong_direction(doc, r, t, order=order)
 
 

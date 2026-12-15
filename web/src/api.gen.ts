@@ -200,7 +200,7 @@ export interface paths {
          * @description One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, progress, outline_build,
          *     plan, changed, conflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); `outline_choice` is a click on
          *     an option of an open question of the bid's latest outline; `conflict_choice` hands over picks of an open conflict that clash (the conflict, the
-         *     option indexes, own words if any) to talk through: nothing is recorded. A click on anything else is refused with 400, and so are two kinds together.
+         *     option indexes, own words if any) to talk through: nothing is recorded; `conflict_talk` (the conflict, the index of the suggested answer clicked or none) talks about an open conflict: the message is what the customer said and the model gets the conflict in full. A click on anything else is refused with 400, and so are two kinds together.
          */
         post: operations["post_chat_api_bids__bid__chat_post"];
         /** Clear Chat */
@@ -1516,7 +1516,7 @@ export interface components {
              * Suggestions
              * @default []
              */
-            suggestions: components["schemas"]["SuggestionView"][];
+            suggestions: components["schemas"]["fact_extractor__api__wire_overview__SuggestionView"][];
             /**
              * Why
              * @default []
@@ -1987,6 +1987,7 @@ export interface components {
             acting_as: string;
             choice?: components["schemas"]["ChoiceIn"] | null;
             conflict_choice?: components["schemas"]["ConflictChoiceIn"] | null;
+            conflict_talk?: components["schemas"]["ConflictTalkIn"] | null;
             /** Message */
             message: string;
             outline_choice?: components["schemas"]["OutlineChoiceIn"] | null;
@@ -2421,6 +2422,17 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * ConflictTalkIn
+         * @description A conflict the customer talks over with the chat, with their own words or a suggested answer: the message is what they said. `suggestion` is the
+         *     index in the conflict's `suggestions` when they clicked one.
+         */
+        ConflictTalkIn: {
+            /** Conflict Id */
+            conflict_id: string;
+            /** Suggestion */
+            suggestion?: number | null;
+        };
         /** ConflictView */
         ConflictView: {
             asked?: components["schemas"]["ConflictAnswerView"] | null;
@@ -2484,6 +2496,11 @@ export interface components {
             sources: components["schemas"]["ConflictSourceView"][];
             /** Status */
             status: string;
+            /**
+             * Suggestions
+             * @default []
+             */
+            suggestions: components["schemas"]["fact_extractor__api__wire__SuggestionView"][];
             /** Title */
             title: string;
             /**
@@ -4223,25 +4240,6 @@ export interface components {
             /** Accept */
             accept: boolean;
         };
-        /**
-         * SuggestionView
-         * @description What the assistant would do now, derived from the bid as it is: show a card left off, or add one for a document read.
-         */
-        SuggestionView: {
-            /** Id */
-            id: string;
-            /** Key */
-            key: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "show" | "add";
-            /** Text */
-            text: string;
-            /** Title */
-            title: string;
-        };
         /** TableRowView */
         TableRowView: {
             /** Cells */
@@ -4611,6 +4609,35 @@ export interface components {
             title: string;
             /** Uncovered */
             uncovered: components["schemas"]["WrittenTableFactView"][];
+        };
+        /**
+         * SuggestionView
+         * @description One answer the model suggests for a conflict: the answer in plain words and one sentence on what it rests on.
+         */
+        fact_extractor__api__wire__SuggestionView: {
+            /** Label */
+            label: string;
+            /** Why */
+            why: string;
+        };
+        /**
+         * SuggestionView
+         * @description What the assistant would do now, derived from the bid as it is: show a card left off, or add one for a document read.
+         */
+        fact_extractor__api__wire_overview__SuggestionView: {
+            /** Id */
+            id: string;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "show" | "add";
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
         };
     };
     responses: never;

@@ -33,7 +33,7 @@ from ..domain.facts import Conflict, ConflictOption
 from ..domain.records import Rec, flag, is_replaced, items, number, rec_list, strs, text
 from ..domain.types import Json
 from ..text import values as _values
-from ..text.clip import clip
+from ..text.clip import flat
 from ..text.months import STEMS
 from .conflicts import document_conflict, option
 
@@ -254,8 +254,8 @@ def key_conflict(value: Mapping[str, Json]) -> Conflict | None:
         for v, label in ((now, "The document's value stands"), (then, "The other statement holds"))
     ]
     return document_conflict(
-        "key", f"key {key}", "", fact_ids=ids, title=f"Two values for {what}: {clip(now, 40)} or {clip(then, 40)}",
-        description=f"{text(value, 'reason')} The buyer's sources give {clip(now, 60)} and {clip(then, 60)} for the {what}.",
+        "key", f"key {key}", "", fact_ids=ids, title=f"Two values for {what}: {flat(now)} or {flat(then)}",
+        description=f"{text(value, 'reason')} The buyer's sources give {flat(now)} and {flat(then)} for the {what}.",
         options=[*options, option("Ask the buyer", question=True)])
 
 

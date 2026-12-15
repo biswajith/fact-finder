@@ -93,7 +93,7 @@ function SidePlaces({ bid, c, labels }: { bid: string; c: Conflict; labels: Map<
 }
 
 /** "Read it in the documents": every place the conflict is stated, always open; grouped under the words of each side when the conflict has sides. */
-function Places({ bid, c, labels }: { bid: string; c: Conflict; labels: Map<number, string> }) {
+export function Places({ bid, c, labels }: { bid: string; c: Conflict; labels: Map<number, string> }) {
   const places = readPlaces(c);
   if (readGroups(c).length > 0) return <SidePlaces bid={bid} c={c} labels={labels} />;
   if (places.length === 0 && c.fact_ids.length === 0) return null;

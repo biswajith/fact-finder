@@ -16,7 +16,8 @@ from dataclasses import dataclass
 
 from ..domain.records import Rec, recs, strs, text
 from ..domain.types import Json
-from ..ledger import BadRequest, State, entries
+from ..ledger import BadRequest, Ledger, State, entries
+from ..ledger.brief import brief, stored_suggestions
 from ..ledger.clash import checked_picks, clash_sentence
 from .tools_read import section_of
 
@@ -48,6 +49,30 @@ class ConflictChoice:
     conflict_id: str
     options: tuple[int, ...]
     words: str | None
+
+
+@dataclass(frozen=True)
+class ConflictTalk:
+    """A conflict the customer talks over with the chat: which, and the index of the suggested answer they clicked (none: their own words)."""
+
+    conflict_id: str
+    suggestion: int | None
+
+
+def conflict_talk(ledger: Ledger, click: ConflictTalk) -> tuple[Rec, Rec, list[Rec]]:
+    """A talk about a conflict, checked: the conflict, its brief (every source in full) and the suggestions it has now. BadRequest, with what was
+    wrong, for a conflict that is missing or not open, or a suggestion index outside the suggestions."""
+    state = ledger.state()
+    conflict = state.conflict(click.conflict_id)
+    if conflict is None:
+        raise BadRequest(f"no conflict {click.conflict_id}")
+    if conflict["status"] != "open":
+        raise BadRequest(f"conflict {click.conflict_id} is not open: reopen it to talk about it")
+    made = brief(ledger, conflict)
+    suggestions = stored_suggestions(ledger, made)
+    if click.suggestion is not None and not 0 <= click.suggestion < len(suggestions):
+        raise BadRequest(f"suggestion must be between 0 and {len(suggestions) - 1}" if suggestions else "the conflict has no suggestions")
+    return conflict, made, suggestions
 
 
 def conflict_clash(state: State, click: ConflictChoice) -> tuple[Rec, str]:

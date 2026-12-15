@@ -15,6 +15,11 @@ def clip(text: object, n: int = 70) -> str:
     return one if len(one) <= n else one[: n - 1] + "…"
 
 
+def flat(text: object) -> str:
+    """`text` on one line, whole."""
+    return " ".join(str(text).split())
+
+
 def clip_words(text: str, words: int) -> str:
     """At most `words` words of text, with an ellipsis when cut. Problem texts never carry long raw phrases."""
     w = text.split()

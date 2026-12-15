@@ -1,0 +1,11 @@
+TASK SUGGEST
+
+CONFLICTS:
+K1
+question: Which of these should stand?
+title: Two values
+description: One says 30, the other 45.
+source [Doc A, Terms, page 3]: Notice is 30 days.
+source [Doc B] (Our side said this): Notice is 45 days.
+position: Notice is 30 days.
+  stated in [Doc A, Terms, 3]: Notice is 30 days.

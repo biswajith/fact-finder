@@ -246,7 +246,7 @@ async def test_a_whole_bid_through_the_routes(c, root, model):
     n = len(model.requests)
     job = await process_bid(c, "ulster")
     assert job["status"] == "done" and "reading nothing new" in job["steps"][0]["detail"]
-    assert {s["step"] for s in job["steps"]} == {"plan", "group", "pairs", "rules", "policy", "build", "summaries"}
+    assert {s["step"] for s in job["steps"]} == {"plan", "group", "pairs", "rules", "policy", "build", "suggest", "summaries"}
     assert len(model.requests) >= n
 
 

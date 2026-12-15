@@ -1,7 +1,10 @@
 // What needs the user, one card at a time: what the check asked while drafting, the open questions, the open conflicts, the items left out, and the items not placed.
 import { useNavigate } from 'react-router';
 import { useConflicts } from '../api/conflictQueries';
+import { useFactDocuments } from '../api/factQueries';
+import { Places } from '../conflicts/ConflictAsk';
 import { useAnswerRows } from '../conflicts/answerRows';
+import { docLabels } from '../lib/factsView';
 import { AnsweredQuestions, OutlineQuestionCard } from '../chat/OutlineQuestions';
 import type { OutlineAnswering } from '../chat/outlineAnswering';
 import type { Conflict, OutlineItem } from '../api/types';
@@ -27,17 +30,19 @@ function Asked({ n, api }: { n: Of<'asked'>; api: DeckApi }) {
   );
 }
 
-/** An open conflict: the same rows as its card on the Conflicts page (its own answers, settle it in words, not a real conflict, ask the buyer), and a way into that page. */
+/** An open conflict: every place it is stated, the same rows as its card on the Conflicts page (the assistant's suggestions, or its own answers and settle it in words; not a real conflict; ask the buyer), and a way into that page. */
 function ConflictCard({ n, api }: { n: Of<'conflict'>; api: DeckApi }) {
   const { o, bid } = useO();
   const navigate = useNavigate();
   const found = useConflicts(bid).data?.find((x) => x.id === n.c.id);
+  const labels = docLabels(useFactDocuments(bid).data ?? []);
   // The rows need the conflict as the Conflicts list has it; until it has loaded (or when it is settled) only the way into the page is offered.
   const rows = useAnswerRows(bid, found ?? NONE, api);
   const own = found && isOpen(found) ? rows.options : [];
   const options = [...own, { id: 'open', label: 'Open in Conflicts', detail: 'See where each side is stated' }];
   return (
     <>
+      {found && <Places bid={bid} c={found} labels={labels} />}
       <QuestionCard tag={NEED_TAG.conflict} question={conflictQuestion(found, n.c)} about={conflictLines(n.c, o.parts)}
         options={options} panels={rows.panels} live={rows.live} picked={api.picked}
         onPick={(opt) => { if (opt.id === 'open') navigate(conflictLink(bid, n.c.id)); else rows.onPick(opt); }} />

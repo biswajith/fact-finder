@@ -23,7 +23,7 @@ from .. import playbooks
 from ..domain import ids as _ids
 from ..domain.facts import Conflict
 from ..domain.records import Rec, add_flag, is_q, is_replaced, number, rec_list, text
-from ..text.clip import clip
+from ..text.clip import flat
 from .conflicts import breach_relation_id, document_conflict, option, replace_change
 from . import keys, levels
 from .labels import name_of
@@ -246,20 +246,20 @@ class _Run:
         if breach_relation_id((said.doc_id, said.unit), (tdoc, tunit)) in self.rules.rejected:
             return
         for rule in self._reached(said, _Target(tdoc, tunit, False)):
-            rule_text, sdoc, tname = clip(text(rule, "text")), self.ix.name(st.doc_id), self.ix.name(tdoc)
+            rule_text, sdoc, tname = flat(text(rule, "text")), self.ix.name(st.doc_id), self.ix.name(tdoc)
             plan = [replace_change(st.fact)] if st.fact else []
             self._raise(document_conflict(
-                "ladder", "breaks a rule", st.doc_id, fact_ids=self._ids(st, rule), title=f"{sdoc} plan \"{clip(st.text, 80)}\" breaks a rule of {tname}: {clip(text(rule, 'text'), 80)}",
-                description=f"{sdoc} says \"{clip(st.text, 120)}\"; {tname} says \"{clip(text(rule, 'text'), 120)}\".",
+                "ladder", "breaks a rule", st.doc_id, fact_ids=self._ids(st, rule), title=f"{sdoc} plan \"{flat(st.text)}\" breaks a rule of {tname}: {flat(text(rule, 'text'))}",
+                description=f"{sdoc} says \"{flat(st.text)}\"; {tname} says \"{flat(text(rule, 'text'))}\".",
                 options=[option("Follow the rule (mark the plan replaced)", rule_text, plan),
-                         option("It does not break the rule", clip(st.text)),
+                         option("It does not break the rule", flat(st.text)),
                          option("Ask the buyer", question=True)]))
 
     def _unfound(self, st: _Statement) -> None:
         fid = text(st.fact or {}, "fact_id")
         self._raise(document_conflict(
-            "ladder", "unfound target", st.doc_id, fact_ids=[fid], title=f"Target not found: {clip(st.text)}",
-            description=f"{self.ix.name(st.doc_id)} changes something, but no earlier part could be found for \"{clip(st.text, 120)}\". Nothing was applied.",
+            "ladder", "unfound target", st.doc_id, fact_ids=[fid], title=f"Target not found: {flat(st.text)}",
+            description=f"{self.ix.name(st.doc_id)} changes something, but no earlier part could be found for \"{flat(st.text)}\". Nothing was applied.",
             options=[option("Nothing to change", "The earlier text is not in the bid."), option("Ask the buyer", question=True)]))
 
     def _reached(self, st: _Statement, t: _Target) -> list[Rec]:
@@ -360,21 +360,21 @@ class _Run:
         return not (given and (not t.heading or text(st.fact or {}, "key") == text(tf, "key")))
 
     def _issued_together(self, st: _Statement, tf: Rec, tdoc_id: str) -> None:
-        old_text, new_text = clip(text(tf, "text")), clip(st.text)
+        old_text, new_text = flat(text(tf, "text")), flat(st.text)
         tdoc, sdoc = self.ix.name(tdoc_id), self.ix.name(st.doc_id)
         self._raise(document_conflict(
             "ladder", "issued together", st.doc_id, fact_ids=self._ids(st, tf), title=f"{sdoc} and {tdoc} disagree: {old_text}",
-            description=f"Both were issued together, so neither replaces the other: \"{clip(st.text, 120)}\" against \"{clip(text(tf, 'text'), 120)}\".",
+            description=f"Both were issued together, so neither replaces the other: \"{flat(st.text)}\" against \"{flat(text(tf, 'text'))}\".",
             options=[option(f"Rely on {tdoc}", old_text, [replace_change(st.fact)] if st.fact else []),
                      option(f"Rely on {sdoc}", new_text, [replace_change(tf)]),
                      option("Ask the buyer", question=True)]))
 
     def _levels_disagree(self, st: _Statement, tf: Rec, tdoc_id: str) -> None:
-        old_text, new_text = clip(text(tf, "text")), clip(st.text)
+        old_text, new_text = flat(text(tf, "text")), flat(st.text)
         tdoc, sdoc = self.ix.name(tdoc_id), self.ix.name(st.doc_id)
         self._raise(document_conflict(
             "ladder", "levels disagree", st.doc_id, fact_ids=self._ids(st, tf), title=f"{sdoc} disagrees with {tdoc}: {old_text}",
-            description=f"{sdoc} says \"{clip(st.text, 120)}\"; {tdoc} says \"{clip(text(tf, 'text'), 120)}\". Both are kept until you choose.",
+            description=f"{sdoc} says \"{flat(st.text)}\"; {tdoc} says \"{flat(text(tf, 'text'))}\". Both are kept until you choose.",
             options=[option(f"Keep the {tdoc} fact", old_text),
                      option(f"Rely on {sdoc} (mark the {tdoc} fact replaced)", new_text, [replace_change(tf)]),
                      option("Ask the buyer", question=True)]))

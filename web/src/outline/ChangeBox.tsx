@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router';
 import { useStatus } from '../api/queries';
 import type { Pick } from '../lib/chatEvents';
 import { changeMessage, withChatOpen } from '../lib/outlinePageView';
-import { useSharedChatStream, type ChatStream } from '../chat/ChatStreamContext';
+import { useOptionalChatStream, type ChatStream } from '../chat/ChatStreamContext';
 import styles from './outline.module.css';
 
 /** What the page does with the chat: send a message in the bid's one chat turn and open the docked chat to show it. */
@@ -18,14 +18,23 @@ export interface OutlineChat {
   noKey: boolean;
 }
 
-export function useOutlineChat(): OutlineChat {
-  const { send, sending, pending, error } = useSharedChatStream();
+/** The page's chat, or null outside a bid frame (the home chat has none to dock). */
+export function useOptionalOutlineChat(): OutlineChat | null {
+  const stream = useOptionalChatStream();
   const [, setParams] = useSearchParams();
   const noKey = useStatus().data?.has_key === false;
+  if (!stream) return null;
+  const { send, sending, pending, error } = stream;
   // The address as it is now, not as this render saw it. Open already: no Back step; a message opens it in place.
   const openDock = () => { if (new URLSearchParams(window.location.search).get('chat') !== '1') setParams(() => withChatOpen(window.location.search)); };
   const say = (message: string, pick?: Pick) => { void send(message, pick); setParams(() => withChatOpen(window.location.search), { replace: true }); };
   return { say, openDock, pending, error, sending, noKey };
+}
+
+export function useOutlineChat(): OutlineChat {
+  const chat = useOptionalOutlineChat();
+  if (!chat) throw new Error('useOutlineChat is used outside a ChatStreamProvider');
+  return chat;
 }
 
 const NO_KEY = 'No API key is set on the server, so the assistant cannot change the outline.';

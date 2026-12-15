@@ -207,11 +207,20 @@ class ConflictChoiceIn(Wire):
     text: str | None = None
 
 
+class ConflictTalkIn(Wire):
+    """A conflict the customer talks over with the chat, with their own words or a suggested answer: the message is what they said. `suggestion` is the
+    index in the conflict's `suggestions` when they clicked one."""
+
+    conflict_id: str
+    suggestion: int | None = None
+
+
 class ChatIn(Wire):
     message: str
     choice: ChoiceIn | None = None
     outline_choice: OutlineChoiceIn | None = None  # not together with `choice`
     conflict_choice: ConflictChoiceIn | None = None  # not together with the others
+    conflict_talk: ConflictTalkIn | None = None  # not together with the others
     acting_as: str = ""  # the role picked under "Acting as"; "" when none
 
 
@@ -1049,6 +1058,13 @@ class ConflictRuleView(Wire):
     no_exceptions: bool
 
 
+class SuggestionView(Wire):
+    """One answer the model suggests for a conflict: the answer in plain words and one sentence on what it rests on."""
+
+    label: str
+    why: str
+
+
 class ConflictView(Open):
     id: str
     origin: str  # check, xref, relate, ladder, pair, key, consistency, raised, team (a document against a team correction), policy (a company rule)
@@ -1071,6 +1087,7 @@ class ConflictView(Open):
     picks: list[int] = []  # the options the latest answer picked (the resolution's, or the asked one's)
     run: ConflictRunView | None = None  # the run of the answer in force; none for an answer that needed none, or one taken back
     cards: list[ConflictCardView] = []  # the Overview cards re-run for the latest answer (queued, running or done), by card order
+    suggestions: list[SuggestionView] = []  # answers the model suggests, made for what the conflict says now; empty for a company-rule conflict or none made yet
 
     @model_validator(mode="before")
     @classmethod

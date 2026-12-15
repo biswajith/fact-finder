@@ -16,6 +16,7 @@ from ..domain.records import Rec, sub, text
 from ..summaries import card_results as card_store
 from ..ledger import BadRequest, Ledger, NotFound, buyer_questions
 from ..ledger.clash import all_clashes, exclusive
+from ..ledger.brief import brief_of, stored_suggestions
 from ..ledger.entries import Remark, picks
 from ..ledger.voices import sides, sources
 from .deps import BidDep, LedgerDep, Svc
@@ -57,9 +58,11 @@ def conflict_view(svc: Svc, ledger: Ledger, c: Rec, *, latest_run: dict[str, run
     answer and the cards re-run after it. `latest_run` is `latest_runs(ledger)` when many are listed at once."""
     voices = ledger.voices(c)
     latest = sub(c, "resolution") or sub(c, "asked")
+    state = ledger.state()
+    shown, found_sides = sources(voices, state), sides(c, voices, state)
     found = (latest_run if latest_run is not None else latest_runs(ledger)).get(text(c, "id"))
-    return ConflictView.model_validate({**c, "voices": voices, "sources": sources(voices, ledger.state()),
-                                        "sides": sides(c, voices, ledger.state()),
+    return ConflictView.model_validate({**c, "voices": voices, "sources": shown, "sides": found_sides,
+                                        "suggestions": stored_suggestions(ledger, brief_of(c, shown, found_sides)),
                                         "clashes": [clash_view(x).model_dump() for x in all_clashes(c)], "exclusive": exclusive(c),
                                         "picks": picks(latest), "run": run_view(found).model_dump() if found else None,
                                         "cards": [x.model_dump() for x in rewritten_cards(svc, ledger, c)]})

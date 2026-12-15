@@ -27,7 +27,7 @@ from ..llm import CallLog, DecisionsClient, LLMClient
 from ..read import read_bytes, tag, with_roles
 from ..store import ResultKey, ResultStore, StoredResult, read_json_or, unit_rows, version_of, write_json
 from . import group as group_mod
-from . import breaches, intake, pairs, policy, reissue, relate
+from . import breaches, intake, pairs, policy, reissue, relate, suggest
 from .build import build, counts
 from .levels import apply_levels, with_said_by, with_voices
 from .manifest import Bid, BidDocument, Manifest
@@ -47,6 +47,7 @@ class Options:
     pictures: PictureReader | None = None  # reads each picture unit (DECISIONS 1.15); None (tests) leaves them unread
     purposes: PurposeReader | None = None  # asks what each block of a buyer's base document is for (DECISIONS 9.42); None (tests) asks nothing
     model: str = ""
+    briefs: Callable[[], list[Rec]] | None = None  # the open conflicts of the built bid as SUGGEST is shown them (the ledger's `open_briefs`); None (tests, the CLI) suggests nothing
     after_build: Callable[[], Awaitable[None]] | None = None  # runs when the bid's facts are built (what a later document changed is applied, the Overview laid out)
 
 
@@ -427,7 +428,7 @@ class Reader:
         await self._again(tried, failed)
         for no in incomplete_relations(self.bid):  # units RELATE gave no usable answer for
             await self._try_relate(no, failed, only_incomplete=True)
-        facts = await settle(self.bid, self.client, decisions, say=self.opts.on_step)
+        facts = await settle(self.bid, self.client, decisions, say=self.opts.on_step, briefs=self.opts.briefs)
         if facts and self.opts.after_build is not None:
             await self._summarise(self.opts.after_build)
         return len(facts), failed
@@ -457,13 +458,13 @@ class Reader:
 
 
 async def settle(bid: Bid, client: LLMClient | None, decisions: DecisionsClient | None, *,
-                 say: Listener | None = None) -> list[Rec]:
+                 say: Listener | None = None, briefs: Callable[[], list[Rec]] | None = None) -> list[Rec]:
     """Run the bid-level model calls, store what they answer, and build the fact list again. GROUP runs over the bid's
     facts (a category already answered for the same facts is not asked again), then the pair check over the pairs code lists
     (a pair already answered is not asked again; one that was skipped is). With no client or no checker that part is not
     run (every pair is recorded as skipped). Then RULES: our plans against the buyer's rules, whichever came first (asked
     again only when the plans or the rules change). Steps are reported as document 0, steps `group`, `pairs`, `rules`, `policy` (the buyer's terms and
-    our plans against the company's rules) and `build`."""
+    our plans against the company's rules), `build` and `suggest` (answers to suggest for the open conflicts `briefs` gives; not run without it)."""
     def tell(step: str, status: str, detail: str = "") -> None:
         if say:
             say(StepEvent(0, step, status, detail))
@@ -501,7 +502,26 @@ async def settle(bid: Bid, client: LLMClient | None, decisions: DecisionsClient 
     tell("build", "running")
     facts = build(bid)
     tell("build", "done", f"{len(facts)} facts")
+    if briefs is not None:
+        await _suggest(bid, client, briefs, tell=tell)
     return facts
+
+
+async def _suggest(bid: Bid, client: LLMClient | None, briefs: Callable[[], list[Rec]], *, tell: Callable[[str, str, str], None]) -> None:
+    """SUGGEST over the open conflicts of the build just made (not the company-rule ones): the answers the team could give. A failure here
+    leaves the stored suggestions and does not fail the reading."""
+    tell("suggest", "running", "")
+    try:
+        open_now = briefs()
+        kept = read_json_or(bid.paths.suggestions, {})
+        made = await suggest.check_suggest(open_now, client, stored=kept if isinstance(kept, dict) else {})
+        if made != kept:
+            with bid.lock:
+                write_json(bid.paths.suggestions, made)
+    except Exception as e:
+        tell("suggest", "failed", f"{type(e).__name__}: {e}")
+        return
+    tell("suggest", "done", f"{len(open_now)} open conflicts" + ("" if made.get("asked") else " (stored)"))
 
 
 __all__ = ["Options", "Reader", "config_for", "earlier_documents", "earlier_files", "holds_section_refs", "incomplete_relations", "known_keys", "needs_relate",

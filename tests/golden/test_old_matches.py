@@ -954,6 +954,19 @@ def with_labels(conflicts: list[dict]) -> None:
             o["label"] = _named_by_label(o["label"])
 
 
+def with_whole_texts(stored: object, now: object) -> object:
+    """A conflict's title, description and option texts were cut with "…" when the stored fixture was recorded and are whole now (7.40): a
+    stored string with a cut in it becomes `now`'s when every part around the cuts matches. Anything else is left for the comparison to show."""
+    if isinstance(stored, str) and "…" in stored and isinstance(now, str):
+        pattern = ".*".join(re.escape(part) for part in stored.split("…"))
+        return now if re.fullmatch(pattern, now, re.S) else stored
+    if isinstance(stored, dict) and isinstance(now, dict):
+        return {k: with_whole_texts(v, now.get(k)) for k, v in stored.items()}
+    if isinstance(stored, list) and isinstance(now, list) and len(stored) == len(now):
+        return [with_whole_texts(a, b) for a, b in zip(stored, now, strict=True)]
+    return stored
+
+
 def as_built_now(stored: dict) -> dict:
     """The stored `bid_build` fixture with the allowed differences applied
     (25f8f7c:docs/rewrite/steps/04-bid-ledger.md):
@@ -1150,11 +1163,13 @@ def with_argument_descriptions(data):
 
 
 def test_bid_build_matches():
-    assert produce_bid_build() == as_built_now(load.read("bid_build"))
+    now = produce_bid_build()
+    assert now == {**(old := as_built_now(load.read("bid_build"))), "conflicts": with_whole_texts(old["conflicts"], now["conflicts"])}
 
 
 def test_replay_matches():
-    assert produce_replay() == as_replayed_now(load.read("replay"))
+    now = produce_replay()
+    assert now == {**(old := as_replayed_now(load.read("replay"))), "conflicts": with_whole_texts(old["conflicts"], now["conflicts"])}
 
 
 def test_scripted_extraction_matches():

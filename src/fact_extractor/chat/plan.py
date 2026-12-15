@@ -31,7 +31,7 @@ from ..domain.jsontext import braced_json
 from ..domain.records import Rec, flag, recs, strs, text
 from ..domain.types import Json
 from ..text.templates import fill
-from .planprompts import ASK_APPROVAL, ASKED_PROMPT, ASSUMING, TAKING, CONFLICT_PICKED_PROMPT, EXECUTE_PROMPT, MAX_STEP_IDS, MAX_STEPS, OUTLINE_PICKED_PROMPT, PICKED_PROMPT, READ_FACTS
+from .planprompts import ASK_APPROVAL, ASKED_PROMPT, ASSUMING, TAKING, CONFLICT_PICKED_PROMPT, CONFLICT_TALK_PROMPT, EXECUTE_PROMPT, MAX_STEP_IDS, MAX_STEPS, OUTLINE_PICKED_PROMPT, PICKED_PROMPT, READ_FACTS
 
 VERDICTS = ("approve", "revise", "cancel", "new_request")
 AWAITING = "awaiting_approval"
@@ -262,6 +262,33 @@ def conflict_picked_prompt(conflict: Rec, picks: Sequence[int], clashes: str, *,
     options = recs(conflict, "options")
     return fill(CONFLICT_PICKED_PROMPT, title=text(conflict, "title"), conflict_id=text(conflict, "id"), clashes=clashes,
                 picked="; ".join(text(options[i], "label") for i in picks), words=f' Their own words: "{words}"' if words else "")
+
+
+def _where(s: Rec) -> str:
+    return ", ".join(x for x in (text(s, "doc_label"), text(s, "section"), f"page {text(s, 'page')}" if text(s, "page") else "") if x)
+
+
+def _whole(t: str) -> str:
+    return " ".join(t.split())
+
+
+def conflict_talk_prompt(conflict: Rec, brief: Rec, *, suggestions: Sequence[Rec], clicked: int | None) -> str:
+    """What the answer is sent when the customer talks about an open conflict: the conflict in full (every source with its document and
+    section), the options `resolve_conflict` takes by index, the answers suggested to the customer and which one they clicked, if any."""
+    found: list[str] = []
+    for s in recs(brief, "sources"):
+        said = f" ({text(s, 'said')})" if text(s, "said") else ""
+        found.append(f'- [{_where(s)}]{said} "{_whole(text(s, "text"))}"')
+    for side in recs(brief, "sides"):
+        found.append(f'- position: "{_whole(text(side, "text"))}"')
+        found += [f'    stated in [{_where(p)}]: "{_whole(text(p, "text"))}"' for p in recs(side, "places")]
+    options = [f"{n}: {text(o, 'label')}" + (f" ({_whole(text(o, 'text'))})" if text(o, "text") else "") for n, o in enumerate(recs(conflict, "options"))]
+    shown = [f"{n}. {text(s, 'label')} (why: {text(s, 'why')})" for n, s in enumerate(suggestions, start=1)]
+    said_click = f' They clicked the suggested answer {clicked + 1}: "{text(suggestions[clicked], "label")}".' if clicked is not None else ""
+    return fill(CONFLICT_TALK_PROMPT, title=text(conflict, "title"), conflict_id=text(conflict, "id"), clicked=said_click,
+                question=text(brief, "question"), description=text(brief, "description"),
+                sources="\n".join(found) or "(none left in the bid)", options="\n".join(options) or "(none)",
+                suggestions="\n".join(shown) or "(none)")
 
 
 def is_no_revision(steps: Sequence[Step], done: Sequence[int] | None, revise: Sequence[str] | None) -> bool:

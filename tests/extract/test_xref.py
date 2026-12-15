@@ -441,7 +441,7 @@ def test_text_missing_absent_blank_title_direction():
     (p,) = _problems([_ref("p17.3", "Section 9", "p99.1")], d)
     assert p.text == 'p.17 refers to "Section 9", but the document has no such part.'
     (p,) = _problems([_ref("p17.3", "Section 9 of the full and very long description of everything the bidder must do", None)], d)
-    assert p.text == 'p.17 refers to "Section 9 of the full and very long ...", which is not in the document.'
+    assert p.text == 'p.17 refers to "Section 9 of the full and very long description of everything the bidder must do", which is not in the document.'
     (p,) = _problems([_ref("p17.4", "Section 2 (Publicity)", "p8.h1")], d)
     assert p.text == 'p.17 refers to "Section 2 (Publicity)", but the part it points to (p.8) is titled "5. Payment Terms".'
     (p,) = _problems([_ref("p17.2", "the schedule below", "p8.h1")], d)
