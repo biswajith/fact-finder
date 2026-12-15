@@ -280,6 +280,9 @@ def _breakdown_and_winners(out: dict[str, str]) -> None:
     history = [{"role": "user", "content": "Who is the buyer?"}, {"role": "assistant", "content": "The City."},
                {"role": "user", "content": "When is it due?"}]
     out["breakdown/user.full"] = breakdown.asked_with(turn(values, history))
+    conflict = {"title": "The notes give the start date as June 1; the RFP gives July 1.",
+                "sources": [{"doc_label": "Notes", "text": "Kick-off  June 1."}, {"doc_label": "RFP", "text": "Work starts July 1."}]}
+    out["breakdown/user.conflict"] = breakdown.asked_with(turn(values, history), conflict)
     out["winners/system"] = winners.WINNERS_SYSTEM
     out["winners/note"] = winners.NOTE.format(pairs="[f_a] was replaced by [f_b]", questions="Who is the named contact?; How is it sent?")
     old = {"fact_id": "f_a", "text": "Send the report to the engineer directly."}

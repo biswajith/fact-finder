@@ -21,7 +21,8 @@ import json
 import re
 from collections.abc import AsyncIterator
 
-from ..domain.records import Rec, text
+from ..domain.records import Rec, rec_list, text
+from ..ledger.brief import brief
 from ..llm import ChatMessage, ToolCall
 from ..text.templates import fill, load
 from .calls import CallPlan, assistant_calls, stream_logged, system_msg, tool_msg, user_msg
@@ -53,20 +54,35 @@ def parts_of(raw: str, question: str) -> list[str]:
     return out[:MAX_PARTS]
 
 
-def asked_with(s: TurnState) -> str:
-    """What the call is shown: the bid's value names, the customer's earlier questions in this conversation, the question."""
+def named_conflict(s: TurnState) -> Rec | None:
+    """The brief of the conflict a conflict card's click or words are about (`Ctx.named_conflict`); None for any other message."""
+    found = s.ctx.ledger.state().conflict(s.ctx.named_conflict) if s.ctx.named_conflict else None
+    return brief(s.ctx.ledger, found) if found is not None else None
+
+
+def conflict_block(b: Rec) -> str:
+    """The conflict the question is about, as the call is shown it: its title and every source in full."""
+    said = [f"- {text(x, 'doc_label')}: {' '.join(text(x, 'text').split())}" for x in rec_list(b.get("sources")) if text(x, "text")]
+    return "\n".join([f"The question is about this conflict: {text(b, 'title')}", *(["What its sources say:", *said] if said else [])])
+
+
+def asked_with(s: TurnState, conflict: Rec | None = None) -> str:
+    """What the call is shown: the bid's value names, the customer's earlier questions in this conversation (or, for a message
+    about a conflict, the conflict in their place: earlier questions are about something else), the question."""
     names = ", ".join(sorted({text(v, "key") for v in s.ctx.ledger.state().values if text(v, "key")})[:MAX_VALUE_NAMES])
-    earlier = [m["content"] for m in s.history if m["role"] == "user"][-3:]
+    earlier = [m["content"] for m in s.history if m["role"] == "user"][-3:] if conflict is None else []
     return "\n\n".join(x for x in (
         f"Values the bid records: {names}" if names else "",
         "Earlier questions in this conversation:\n" + "\n".join(f"- {q}" for q in earlier) if earlier else "",
+        conflict_block(conflict) if conflict is not None else "",
         f"The question: {s.user_text}") if x)
 
 
 async def break_down(s: TurnState, ask: list[ChatMessage]) -> AsyncIterator[Rec]:
     """Write the question's parts, search them with the question, and add that search to `ask` as the first lookup. Yields
     the search's event; yields nothing when the call fails or gives no parts."""
-    messages = [system_msg(BREAKDOWN_SYSTEM), user_msg(asked_with(s))]
+    conflict = named_conflict(s)
+    messages = [system_msg(BREAKDOWN_SYSTEM), user_msg(asked_with(s, conflict))]
     try:
         raw = "".join([i async for i in stream_logged(s.agent.model, messages, [], tlog=s.tlog,
                                                        plan=CallPlan("breakdown", None, effort=BREAKDOWN_EFFORT, extra={"effort": BREAKDOWN_EFFORT}))
@@ -77,7 +93,8 @@ async def break_down(s: TurnState, ask: list[ChatMessage]) -> AsyncIterator[Rec]
     s.tlog.log("breakdown", parts=[*parts])
     if not parts:
         return
-    call = ToolCall(CALL_ID, "search", json.dumps({"queries": [s.user_text, *parts]}, ensure_ascii=False))
+    asked = [text(conflict, "title")] if conflict is not None else []  # the customer's words alone ("explain this") name nothing to find
+    call = ToolCall(CALL_ID, "search", json.dumps({"queries": [*asked, s.user_text, *parts]}, ensure_ascii=False))
     run = await run_logged(s, call, 0)
     label = f"Looked up {len(parts)} parts of the question"
     s.steps[-1]["label"] = label

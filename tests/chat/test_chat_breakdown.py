@@ -72,3 +72,39 @@ async def test_an_answer_to_a_waiting_plan_is_not_broken_down(tmp_path):
     before = len(model.chat_calls)
     await run_chat(ledger, summaries(), model, "Yes, go ahead.", planning("always"), settings=ON)
     assert [c.effort for c in model.chat_calls[before:]].count("low") == 0 and model.chat_calls[before].tools != ()
+
+
+def test_a_message_about_a_conflict_is_shown_the_conflict_in_place_of_earlier_questions():
+    """A conflict card's words ("explain this") name nothing to search: the call sees the conflict and its sources, and the
+    customer's earlier questions, which are about something else, are left out (2026-12-15)."""
+    from types import SimpleNamespace
+
+    from fact_extractor.chat.breakdown import asked_with
+
+    ledger = SimpleNamespace(state=lambda: SimpleNamespace(values=[]))
+    s = SimpleNamespace(ctx=SimpleNamespace(ledger=ledger), history=[{"role": "user", "content": "What is the page limit?"}],
+                        user_text="Explain this more")
+    conflict = {"title": "The notes and the RFP give different start dates",
+                "sources": [{"doc_label": "Notes", "text": "Kick-off\n June 1."}, {"doc_label": "RFP", "text": "Work starts July 1."}]}
+    asked = asked_with(s, conflict)
+    assert "page limit" not in asked and "Earlier questions" not in asked
+    assert "The question is about this conflict: The notes and the RFP give different start dates" in asked
+    assert "- Notes: Kick-off June 1.\n- RFP: Work starts July 1." in asked and asked.endswith("The question: Explain this more")
+    assert "Earlier questions in this conversation:\n- What is the page limit?" in asked_with(s)
+
+
+async def test_a_conflict_click_searches_the_conflict_title_with_the_parts(tmp_path):
+    from chatkit import Agent, chat
+
+    from fact_extractor.chat.ask import ConflictTalk
+
+    ledger = make_ledger(tmp_path, FACTS)
+    cid = ledger.raise_conflict("Two values for the target ARR", "they differ", ["f_arr", "f_law"],
+                                options=[{"label": "a"}, {"label": "b"}], source="chat")["id"]
+    model = ScriptedChat([PARTS], [JSON_PLAN], ["Done."], ["Done."], ["Done."])
+    agent = Agent(ledger, summaries(), model, planning("never"), None, ON)
+    [e async for e in chat(agent, "Explain this more", ConflictTalk(cid, None))]
+    asked = model.chat_calls[0].messages[-1]["content"]
+    assert "The question is about this conflict: Two values for the target ARR" in asked and "The target ARR is $168,000." in asked
+    [found] = [m for m in model.seen[1] if m["role"] == "tool"]
+    assert found["content"].index('"query": "Two values for the target ARR"') < found["content"].index('"query": "Explain this more"')

@@ -1,0 +1,8 @@
+Values the bid records: contract.term, opportunity.target-arr
+
+The question is about this conflict: The notes give the start date as June 1; the RFP gives July 1.
+What its sources say:
+- Notes: Kick-off June 1.
+- RFP: Work starts July 1.
+
+The question: What is the 3 year contract value?
