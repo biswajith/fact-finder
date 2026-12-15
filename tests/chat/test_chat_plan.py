@@ -497,6 +497,20 @@ def edit(cid, fid):
     return call("edit_fact", cid, fact_id=fid, text=f"due June 17 ({fid})", values_removed=True, reason="r")
 
 
+def test_resolving_the_conflict_the_card_named_is_named_by_the_customer():
+    """DECISIONS 7.40 (2026-12-15): a conflict card's click is about that conflict; resolving it alone does not wait."""
+    own, other = Change("resolve", "k_1"), Change("resolve", "k_2")
+    why = lambda changes, **kw: P.why_ask("risky", changes, "", kind="do", conflict="k_1", **kw)  # noqa: E731
+    assert why([own]) == ""
+    assert why([own, Change("edit", "f_rfp")]) == ""  # the fact the answer names, with the resolve
+    assert why([other]) == "it resolves a conflict" and why([own, other]) == "it resolves a conflict"
+    assert why([own, Change("edit", "f_b", buyer=True)]) == "it changes the buyer's own text"
+    assert why([own, Change("edit", "f_n", True), Change("edit", "f_m", True)]) == "it changes a record of what someone said"
+    assert P.why_ask("risky", [own], "", kind="do", conflict="") == "it resolves a conflict"  # no card: as ever
+    assert P.why_ask("risky", [own], "a guess", kind="do", conflict="k_1") == "it rests on a guess about what was meant"
+    assert P.why_ask("always", [own], conflict="k_1") == "every plan waits"
+
+
 def test_risky_asks_for_records_several_facts_and_conflicts():
     rfp, note = Change("edit", "f_rfp"), Change("edit", "f_note", True)
     assert P.why_ask("risky", []) == "" and P.why_ask("risky", [rfp]) == "" and P.why_ask("never", [rfp, note]) == ""
@@ -647,6 +661,32 @@ async def test_resolving_a_conflict_must_be_listed(ws, svc):
     ask = await run(ws, svc, Tools([call("propose_plan", "p1", steps=["Resolve it", "Answer"], changes=[{"op": "resolve", "id": cid}])]),
                     listed("risky"), "Go with March 3")
     assert ask[-1]["message"]["planning"]["ask_reason"] == "it resolves a conflict"
+
+
+async def test_a_conflict_card_click_resolves_its_own_conflict_without_waiting_but_not_another(ws, svc):
+    """DECISIONS 7.40 (2026-12-15): the card named the conflict; the note is the last system message the planner sees."""
+    from chatkit import Agent, NO_COMPOSE, chat
+    from fact_extractor.chat.ask import ConflictTalk
+
+    cid = open_conflict(ctx_of(ws, svc), "f_d1")["id"]
+
+    async def click(changes, conflict_id=cid):
+        propose = call("propose_plan", "p1", kind="do", steps=["Close the conflict", "Answer"], changes=changes)
+        model = Tools([propose], ["Done."])
+        agent = Agent(ws, svc, model, listed("risky"), None, NO_COMPOSE)
+        events = [e async for e in chat(agent, "Use March 3", ConflictTalk(conflict_id, None))]
+        ChatStore(ws.bid).clear()
+        return events[-1]["message"]["planning"], model
+
+    own, model = await click([{"op": "resolve", "id": cid}])
+    assert not own.get("ask_reason") and own.get("status") != AWAITING
+    explore = next(m for m in model.seen[0] if "Call propose_plan" in str(m["content"]))
+    note = next(m for m in model.seen[0] if "This message is about the conflict" in str(m["content"]))
+    assert model.seen[0].index(note) < model.seen[0].index(explore)  # the note is in view of the planner, after the user's words
+    assert [m["role"] for m in model.seen[0][model.seen[0].index(note) - 1:model.seen[0].index(note)]] == ["user"]
+    second = ws.raise_conflict("Support", "two readings", ["f_r1", "f_b1"], options=[{"label": "a"}, {"label": "b"}], source="chat")["id"]
+    other, _ = await click([{"op": "resolve", "id": second}])
+    assert other["ask_reason"] == "it resolves a conflict"
 
 
 async def test_a_question_that_rests_on_a_guess_answers_at_once_and_the_reply_says_the_guess(ws, svc):

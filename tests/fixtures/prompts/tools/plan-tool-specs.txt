@@ -546,7 +546,11 @@
      },
      "text": {
       "type": "string",
-      "description": "a custom answer instead of an option"
+      "description": "a custom answer instead of an option; with dismissed, the reason"
+     },
+     "dismissed": {
+      "type": "boolean",
+      "description": "true closes the conflict as not a real conflict: no option, no fact changed; text (the customer's words) is the reason. Never with option"
      }
     },
     "required": [

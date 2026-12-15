@@ -292,7 +292,10 @@ class RaiseConflictArgs(Args):
 class ResolveConflictArgs(Args):
     conflict_id: str
     option: Annotated[int | None, Field(description="the chosen option's index, counting from 0, as list_conflicts shows it")] = None
-    text: Annotated[str | None, Field(description="a custom answer instead of an option")] = None
+    text: Annotated[str | None, Field(description="a custom answer instead of an option; with dismissed, the reason")] = None
+    dismissed: Annotated[bool, Field(description=(
+        "true closes the conflict as not a real conflict: no option, no fact changed; text (the customer's words) is the reason. "
+        "Never with option"))] = False
 
 
 # --- the compliance matrix -----------------------------------------------------------------------------

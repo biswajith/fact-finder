@@ -174,6 +174,17 @@ async def test_resolve_conflict_refuses_an_option_and_a_text_together(ws):
     assert [e for e in ws.log() if e["op"] == "resolve"] == []
 
 
+async def test_resolve_conflict_dismissed_closes_it_as_not_a_real_conflict_with_the_words_as_reason(ws):
+    ctx = ctx_of(ws, summaries())
+    with pytest.raises(ToolError, match=r"dismissed \(not a real conflict\) takes no option"):
+        await use(ctx, "resolve_conflict", conflict_id="q:f_q1", option=0, dismissed=True, text="same thing")
+    assert [e for e in ws.log() if e["op"] == "resolve"] == []
+    done = await use(ctx, "resolve_conflict", conflict_id="q:f_q1", dismissed=True, text="same thing twice")
+    assert done["ok"] and done["resolution"]["dismissed"] is True and done["resolution"]["text"] == "same thing twice"
+    [entry] = [e for e in ws.log() if e["op"] == "resolve"]
+    assert entry["fields"]["dismissed"] is True and entry["fields"]["option"] is None and not [e for e in ws.log() if e["op"] == "edit"]
+
+
 async def test_restore_fact_on_a_fact_never_changed_says_so(ws):
     ctx = ctx_of(ws, summaries())
     with pytest.raises(ToolError, match=r"^nothing to restore: f_d1 was never changed$"):

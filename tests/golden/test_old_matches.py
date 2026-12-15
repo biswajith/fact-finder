@@ -1285,6 +1285,21 @@ def without_message_kind(data):
             without_message_kind(value)
 
 
+def without_dismissed(data):
+    """The tool specs as recorded before resolve_conflict could close a conflict as not a real one (DECISIONS 7.40, 2026-12-15)."""
+    if isinstance(data, dict):
+        fn = data.get("function")
+        if isinstance(fn, dict) and fn.get("name") == "resolve_conflict" and "parameters" in fn:
+            props = fn["parameters"]["properties"]
+            props.pop("dismissed", None)
+            props["text"]["description"] = "a custom answer instead of an option"
+        for value in data.values():
+            without_dismissed(value)
+    elif isinstance(data, list):
+        for value in data:
+            without_dismissed(value)
+
+
 def without_acting_as_note(turn: dict) -> None:
     """The turn as recorded before every message was sent with the note of the role under Acting as (no role, here)."""
     for call in turn["model_calls"]:
@@ -1300,4 +1315,5 @@ def test_scripted_chat_turn_matches():
         assert report["not_made"] == []
     without_document_map(now)
     without_message_kind(now)
+    without_dismissed(now)
     assert now == _with_overview(with_example_and_review(as_chatted_now(load.read("chat_turn"))))

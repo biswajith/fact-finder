@@ -82,6 +82,19 @@ async def test_a_talk_reaches_the_model_with_the_conflict_in_full_and_the_sugges
     assert one["status"] == "open" and one["resolution"] is None
 
 
+async def test_the_note_names_the_conflict_as_the_subject_and_comes_after_what_is_on_screen(setup):
+    c, k, _views, model, bid = setup
+    store_for(bid, k)
+    r = await c.post(f"{BASE}/chat", json=talk(k, MADE[0]["label"], suggestion=0))
+    assert r.status_code == 200, r.text
+    seen = model.seen[0]
+    body = " ".join(seen[-1]["content"].split())
+    assert seen[-1]["role"] == "system" and seen[-2] == {"role": "user", "content": MADE[0]["label"]}
+    assert f'This message is about the conflict "{k["title"]}" ({k["id"]}). It is not about the outline' in body
+    assert "it is their decision and nothing about what they meant needs guessing" in body
+    assert "resolve_conflict with dismissed true" in body and "Never resolve the conflict on a question" in body
+
+
 async def test_own_words_without_a_suggestion_are_a_talk_too(setup):
     c, k, _views, model, _bid = setup
     r = await c.post(f"{BASE}/chat", json=talk(k, "I think the call is wrong"))

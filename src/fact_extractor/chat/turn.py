@@ -156,7 +156,9 @@ class Turn:
         stored = store.messages()
         history = model_history(stored)
         picked = card.find_choice(stored, self.choice) if isinstance(self.choice, card.Choice) else None  # the API checked it; a bad one fails here too
-        pending = pending_plan(stored) if a.planning is not None and a.planning.judge is not None else None
+        # a click on a conflict card is a new request about that conflict, not the answer to a plan that waits: it gets a plan of its own
+        fresh = isinstance(self.choice, card.ConflictTalk)
+        pending = pending_plan(stored) if a.planning is not None and a.planning.judge is not None and not fresh else None
         asked = asked_route(stored) if a.planning is not None else None
         tlog = TurnLog(store, store.session())
         outline_note = self._outline_click(tlog)  # before the message is stored: a bad click stores nothing
@@ -182,7 +184,9 @@ class Turn:
             if text(ask, "kind") == "value":
                 ctx.chosen.add(text(option, "id"))  # named by the click: set_value on it is not refused as ambiguous
             messages.append(system_msg(picked_prompt(text(option, "id"), text(option, "label"))))
-        messages.extend(outline_note)
+        messages.extend(outline_note)  # last: the note about a card's click is the last word, after what is on screen
+        if isinstance(self.choice, card.ConflictTalk):
+            ctx.named_conflict = self.choice.conflict_id
         effort = (a.settings or Settings.load()).compose_effort
         return TurnState(a, store, tlog, ctx, self.user_text, history, state_text, cache_key(a.ledger.bid.folder), ids, messages,
                          effort, pending, asked)
@@ -300,7 +304,7 @@ class Turn:
         async for event in write_plan(s):
             yield event
         if s.ctx.asked is None and not route.question and route.steps:
-            route.ask_reason = planning.why_ask(route.changes, route.assumed, kind=route.kind)
+            route.ask_reason = planning.why_ask(route.changes, route.assumed, kind=route.kind, conflict=s.ctx.named_conflict)
             if not route.ask_reason:
                 route.status = ""
                 s.explored = list(s.messages)  # the conversation the plan runs in (the lookups of writing it are not kept)
@@ -330,7 +334,7 @@ class Turn:
             self.goto(S.RUN)
         else:
             take(s, proposed)
-            route.ask_reason = planning.why_ask(route.changes, route.assumed, kind=route.kind)
+            route.ask_reason = planning.why_ask(route.changes, route.assumed, kind=route.kind, conflict=s.ctx.named_conflict)
             if route.ask_reason:  # what the plan would change means the customer says yes first
                 self.goto(S.ASK)
             else:

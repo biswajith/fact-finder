@@ -51,6 +51,7 @@ class Ctx:
     acting_as: str = ""  # the role the customer picked under "Acting as"; "" when none
     ambiguous_keys: list[str] = field(default_factory=list)  # the keys the latest set_value refusal as Ambiguous listed: ask_customer must give all
     chosen: set[str] = field(default_factory=set)  # value keys the customer picked on a card last turn: named, so set_value does not refuse them
+    named_conflict: str = ""  # the conflict a conflict card's click or words are about: resolving it is named by the customer (`plan.why_ask`)
     asked: Rec | None = None  # the card the turn ends with (ask_customer, or the safety net): ask_id, question, kind, options
     places: Places = field(default_factory=Places)  # where the bid's list items and table rows are, built once a turn (chat/contents.py)
     overview_read: dict[str, str] | None = None  # the prompt of each written card get_overview returned this turn (card id -> prompt); None: it was not called

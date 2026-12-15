@@ -70,7 +70,7 @@ def change_ids(changes: Sequence[Change]) -> set[str]:
     return {c.id for c in changes}
 
 
-def why_ask(ask: str, changes: Sequence[Change], assumed: str = "", *, kind: str = "") -> str:
+def why_ask(ask: str, changes: Sequence[Change], assumed: str = "", *, kind: str = "", conflict: str = "") -> str:
     """Why a plan with these listed changes, for a message of this `kind`, waits for the customer under `ask`; "" when it does not.
     "risky" waits for a change to a record of what someone said, for an edit or delete of a fact of a buyer document (one fact is
     enough: the buyer's own text), for a conflict resolved, for more than one fact or matrix row changed, and for any plan that rests
@@ -80,17 +80,21 @@ def why_ask(ask: str, changes: Sequence[Change], assumed: str = "", *, kind: str
     alone does not make it wait, and one record fact edited or deleted does not either (two do); a plan of kind file that lists no
     changes never waits, even with an assumption: a file changes no record, and the customer can ask again; and a plan of kind
     question that lists no changes does not wait for an assumption: it changes nothing, and the reply says the guess (9.56,
-    2026-12-10, stage 3b). Any other plan that changes nothing does not wait."""
+    2026-12-10, stage 3b). Any other plan that changes nothing does not wait.
+    `conflict`: the conflict the customer's message is about (a conflict card's click or words): resolving that one is named by
+    them, so it is no reason to wait; resolving any other conflict still is (DECISIONS 7.40, 2026-12-15)."""
     if ask == "always":
         return "every plan waits"
     if ask != "risky" or (kind == "file" and not changes):
         return ""
     guessed = bool(assumed.strip()) and not (kind == "question" and not changes)
-    return "; ".join(_reasons(changes, named=kind in NAMED and not assumed.strip(), assumed=guessed))
+    return "; ".join(_reasons(changes, named=kind in NAMED and not assumed.strip(), assumed=guessed,
+                                  conflict=conflict))
 
 
-def _reasons(changes: Sequence[Change], *, named: bool, assumed: bool) -> list[str]:
-    """The reasons `why_ask` lists, in order; `named`: the customer's words named the change, so counts alone are no reason."""
+def _reasons(changes: Sequence[Change], *, named: bool, assumed: bool, conflict: str = "") -> list[str]:
+    """The reasons `why_ask` lists, in order; `named`: the customer's words named the change, so counts alone are no reason;
+    `conflict`: the conflict the message is about, whose resolving is no reason."""
     of_facts = [c for c in changes if c.op in ("edit", "delete")]
     facts, rows = len({c.id for c in of_facts}), len({c.id for c in changes if c.op == "matrix"})
     records = len({c.id for c in of_facts if c.record})
@@ -98,7 +102,7 @@ def _reasons(changes: Sequence[Change], *, named: bool, assumed: bool) -> list[s
         (records > 1 or (records == 1 and not named), "it changes a record of what someone said"),
         (any(c.buyer for c in of_facts), "it changes the buyer's own text"),
         (facts > 1 and not named, f"it changes {facts} facts"),
-        (any(c.op == "resolve" for c in changes), "it resolves a conflict"),
+        (any(c.op == "resolve" and not (conflict and c.id == conflict) for c in changes), "it resolves a conflict"),
         (rows > 1 and not named, f"it changes {rows} matrix rows"),
         (assumed, "it rests on a guess about what was meant"),
     ]
@@ -185,9 +189,10 @@ class Planning:
         if self.ask not in ASKS:
             raise ValueError(f"unknown ask setting {self.ask!r}; settings: {', '.join(ASKS)}")
 
-    def why_ask(self, changes: Sequence[Change], assumed: str = "", *, kind: str = "") -> str:
-        """Why a plan that lists these changes, for a message of this kind, waits for a yes; "" when it is carried out at once."""
-        return why_ask(self.ask, changes, assumed, kind=kind)
+    def why_ask(self, changes: Sequence[Change], assumed: str = "", *, kind: str = "", conflict: str = "") -> str:
+        """Why a plan that lists these changes, for a message of this kind (about this `conflict`, if a conflict card sent it), waits
+        for a yes; "" when it is carried out at once."""
+        return why_ask(self.ask, changes, assumed, kind=kind, conflict=conflict)
 
 
 def pending_plan(messages: Sequence[Rec]) -> Route | None:

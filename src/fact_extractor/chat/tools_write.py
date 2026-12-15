@@ -234,6 +234,8 @@ async def raise_conflict_tool(ctx: Ctx, a: RaiseConflictArgs) -> Rec:
 
 
 async def resolve_conflict_tool(ctx: Ctx, a: ResolveConflictArgs) -> Rec:
+    if a.dismissed and a.option is not None:
+        raise ToolError("dismissed (not a real conflict) takes no option: leave option out, and give the customer's words as text")
     if a.option is not None and a.text is not None:
         raise ToolError("give option or text, not both: option is an index from list_conflicts, text a custom answer")
     known = ctx.ledger.state().conflict(a.conflict_id)
@@ -241,7 +243,8 @@ async def resolve_conflict_tool(ctx: Ctx, a: ResolveConflictArgs) -> Rec:
         chosen = text(sub(known, "resolution"), "label")
         raise ToolError(f"that conflict is already resolved{f' (as: {chosen})' if chosen else ''}, so nothing was changed. Tell the "
                         "customer; they can reopen it on the Conflicts page if they want to choose again.")
-    c = ctx.ledger.resolve(a.conflict_id, a.option, a.text, source="chat")
+    c = (ctx.ledger.dismiss(a.conflict_id, a.text, source="chat") if a.dismissed
+         else ctx.ledger.resolve(a.conflict_id, a.option, a.text, source="chat"))
     out: Rec = {"ok": True, "status": c["status"], "resolution": c["resolution"]}
     if c.get("asked"):
         out.update(asked=c["asked"], note="Ask the buyer was recorded: nothing changed and the conflict stays open until the customer chooses.")
