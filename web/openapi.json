@@ -170,7 +170,7 @@
           "suggestions": {
             "default": [],
             "items": {
-              "$ref": "#/components/schemas/fact_extractor__api__wire_overview__SuggestionView"
+              "$ref": "#/components/schemas/SuggestionView"
             },
             "title": "Suggestions",
             "type": "array"
@@ -2277,6 +2277,26 @@
         "title": "ConflictSourceView",
         "type": "object"
       },
+      "ConflictSuggestionView": {
+        "additionalProperties": false,
+        "description": "One answer the model suggests for a conflict: the answer in plain words and one sentence on what it rests on.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "why"
+        ],
+        "title": "ConflictSuggestionView",
+        "type": "object"
+      },
       "ConflictTalkIn": {
         "additionalProperties": false,
         "description": "A conflict the customer talks over with the chat, with their own words or a suggested answer: the message is what they said. `suggestion` is the\nindex in the conflict's `suggestions` when they clicked one.",
@@ -2442,7 +2462,7 @@
           "suggestions": {
             "default": [],
             "items": {
-              "$ref": "#/components/schemas/fact_extractor__api__wire__SuggestionView"
+              "$ref": "#/components/schemas/ConflictSuggestionView"
             },
             "title": "Suggestions",
             "type": "array"
@@ -6619,6 +6639,45 @@
         "title": "SuggestionAnswerIn",
         "type": "object"
       },
+      "SuggestionView": {
+        "additionalProperties": false,
+        "description": "What the assistant would do now, derived from the bid as it is: show a card left off, or add one for a document read.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "show",
+              "add"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "key",
+          "title",
+          "text"
+        ],
+        "title": "SuggestionView",
+        "type": "object"
+      },
       "TableRowView": {
         "additionalProperties": false,
         "properties": {
@@ -7575,65 +7634,6 @@
           "checks"
         ],
         "title": "WrittenTableView",
-        "type": "object"
-      },
-      "fact_extractor__api__wire__SuggestionView": {
-        "additionalProperties": false,
-        "description": "One answer the model suggests for a conflict: the answer in plain words and one sentence on what it rests on.",
-        "properties": {
-          "label": {
-            "title": "Label",
-            "type": "string"
-          },
-          "why": {
-            "title": "Why",
-            "type": "string"
-          }
-        },
-        "required": [
-          "label",
-          "why"
-        ],
-        "title": "SuggestionView",
-        "type": "object"
-      },
-      "fact_extractor__api__wire_overview__SuggestionView": {
-        "additionalProperties": false,
-        "description": "What the assistant would do now, derived from the bid as it is: show a card left off, or add one for a document read.",
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "key": {
-            "title": "Key",
-            "type": "string"
-          },
-          "kind": {
-            "enum": [
-              "show",
-              "add"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "text": {
-            "title": "Text",
-            "type": "string"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "key",
-          "title",
-          "text"
-        ],
-        "title": "SuggestionView",
         "type": "object"
       }
     }

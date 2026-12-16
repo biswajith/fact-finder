@@ -280,7 +280,7 @@ test('a change in words shows its progress in the strip, keeps the sections it d
   const box = page.getByRole('region', { name: 'Change the outline' });
   await box.getByRole('textbox', { name: 'Tell the outline what to change' }).fill('put the case studies in the technical part');
   await box.getByRole('button', { name: 'Send' }).click();
-  expect(sent).toEqual([{ message: 'Change the outline: put the case studies in the technical part' }]);
+  expect(sent).toEqual([{ message: 'Change the outline: put the case studies in the technical part', acting_as: '' }]);
 
   const edit = (text: string): Json => ({ ...progress(text), name: 'edit_outline' });
   run.send(edit('listing 142 items'));

@@ -1516,7 +1516,7 @@ export interface components {
              * Suggestions
              * @default []
              */
-            suggestions: components["schemas"]["fact_extractor__api__wire_overview__SuggestionView"][];
+            suggestions: components["schemas"]["SuggestionView"][];
             /**
              * Why
              * @default []
@@ -2423,6 +2423,16 @@ export interface components {
             text: string;
         };
         /**
+         * ConflictSuggestionView
+         * @description One answer the model suggests for a conflict: the answer in plain words and one sentence on what it rests on.
+         */
+        ConflictSuggestionView: {
+            /** Label */
+            label: string;
+            /** Why */
+            why: string;
+        };
+        /**
          * ConflictTalkIn
          * @description A conflict the customer talks over with the chat, with their own words or a suggested answer: the message is what they said. `suggestion` is the
          *     index in the conflict's `suggestions` when they clicked one.
@@ -2500,7 +2510,7 @@ export interface components {
              * Suggestions
              * @default []
              */
-            suggestions: components["schemas"]["fact_extractor__api__wire__SuggestionView"][];
+            suggestions: components["schemas"]["ConflictSuggestionView"][];
             /** Title */
             title: string;
             /**
@@ -4181,6 +4191,25 @@ export interface components {
             /** Accept */
             accept: boolean;
         };
+        /**
+         * SuggestionView
+         * @description What the assistant would do now, derived from the bid as it is: show a card left off, or add one for a document read.
+         */
+        SuggestionView: {
+            /** Id */
+            id: string;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "show" | "add";
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+        };
         /** TableRowView */
         TableRowView: {
             /** Cells */
@@ -4550,35 +4579,6 @@ export interface components {
             title: string;
             /** Uncovered */
             uncovered: components["schemas"]["WrittenTableFactView"][];
-        };
-        /**
-         * SuggestionView
-         * @description One answer the model suggests for a conflict: the answer in plain words and one sentence on what it rests on.
-         */
-        fact_extractor__api__wire__SuggestionView: {
-            /** Label */
-            label: string;
-            /** Why */
-            why: string;
-        };
-        /**
-         * SuggestionView
-         * @description What the assistant would do now, derived from the bid as it is: show a card left off, or add one for a document read.
-         */
-        fact_extractor__api__wire_overview__SuggestionView: {
-            /** Id */
-            id: string;
-            /** Key */
-            key: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "show" | "add";
-            /** Text */
-            text: string;
-            /** Title */
-            title: string;
         };
     };
     responses: never;

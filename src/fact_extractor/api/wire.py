@@ -1023,7 +1023,7 @@ class ConflictRuleView(Wire):
     no_exceptions: bool
 
 
-class SuggestionView(Wire):
+class ConflictSuggestionView(Wire):
     """One answer the model suggests for a conflict: the answer in plain words and one sentence on what it rests on."""
 
     label: str
@@ -1052,7 +1052,7 @@ class ConflictView(Open):
     picks: list[int] = []  # the options the latest answer picked (the resolution's, or the asked one's)
     run: ConflictRunView | None = None  # the run of the answer in force; none for an answer that needed none, or one taken back
     cards: list[ConflictCardView] = []  # the Overview cards re-run for the latest answer (queued, running or done), by card order
-    suggestions: list[SuggestionView] = []  # answers the model suggests, made for what the conflict says now; empty for a company-rule conflict or none made yet
+    suggestions: list[ConflictSuggestionView] = []  # answers the model suggests, made for what the conflict says now; empty for a company-rule conflict or none made yet
 
     @model_validator(mode="before")
     @classmethod

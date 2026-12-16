@@ -118,7 +118,7 @@ test('Something else on an open question sends the typed words as the message, w
   await question.getByRole('textbox', { name: 'Your own answer' }).fill('Make it a section of the pricing form');
   await question.getByRole('button', { name: 'Send' }).click();
   await expect(chat.getByRole('log').getByText('Noted.')).toBeVisible();
-  expect(sent).toEqual([{ message: 'Make it a section of the pricing form' }]);
+  expect(sent).toEqual([{ message: 'Make it a section of the pricing form', acting_as: '' }]);
 });
 
 test('when the turn ends the outline is read again, and a card that is no longer answerable loses its buttons', async ({ page, request }) => {
@@ -199,7 +199,7 @@ test('an open question shows what was found, the buyer\'s words and why it is op
   const answered = chat.getByRole('figure', { name: 'Proposal outline' }).filter({ has: page.getByRole('region', { name: 'Answered questions' }) });
   await expect(answered.getByRole('table', { name: 'Sections' }).getByRole('row')).toHaveText(['SectionReq.Owner', '1. Cover letter6no owner']);
   await expect(answered.getByRole('region', { name: 'Answered questions' }).getByRole('listitem')).toHaveText(`${QUESTION} Inside the cover letter`);
-  expect(sent).toEqual([{ message: 'Inside the cover letter', outline_choice: { outline_id: OUTLINE_ID, finding: 'social-value-part', option: '2' } }]);
+  expect(sent).toEqual([{ message: 'Inside the cover letter', acting_as: '', outline_choice: { outline_id: OUTLINE_ID, finding: 'social-value-part', option: '2' } }]);
 });
 
 test('an answer that leaves the outline as it is is listed as answered with "(left as it is)", and no new outline is shown', async ({ page, request }) => {
