@@ -44,6 +44,11 @@ NOT_MADE = load(_pkg, "prompts/plan-not-made.md", slots=("ids",))
 
 NOT_MADE_NOTE = "\n\nNot changed, though the plan listed them: {ids}."
 
+# A company-rule conflict is answered by a person's click only: said by the resolve_conflict refusal and by the plan refusal.
+POLICY_CLICK = load(_pkg, "prompts/policy-conflict-click.md")
+RESOLVE_POLICY_IN_PLAN = load(_pkg, "prompts/plan-resolve-policy.md", slots=("conflict_id", "click"))
+SET_VALUE_IN_CONFLICT_POLICY = load(_pkg, "prompts/set-value-in-conflict-policy.md", slots=("key", "conflict_id", "title", "rule"))
+
 IN_CONFLICT = load(_pkg, "prompts/plan-in-conflict.md", slots=("fact_id", "conflict_id", "title"))
 
 IN_CONFLICT_POLICY = load(_pkg, "prompts/plan-in-conflict-policy.md", slots=("fact_id", "conflict_id", "title"))

@@ -1,0 +1,60 @@
+# Held-out cases for the company-rules chat behaviour, written 2026-12-16 without reading how the chat was recently changed.
+# Store: `runs`. Company rules in `runs/_company`: r1 cloud deployment needs the CTO office, r2 prices valid 45 days (longer: VP of
+# Sales), r3 discounts beyond 10% (2 years) / 18% (3 years) need the CRO. The Durham bid has a stored check with two company-rule
+# conflicts: r1 (cloud services in the solution bill of materials) and r2 (buyer asks prices valid 180 days). The eval agent has no
+# model key for the rules check, so a re-check must stop at a plan that waits (`asks`). Format: see evals/chat/durham.yaml.
+bid: durham
+
+cases:
+  - id: crh-signoff-cloud
+    kind: conflict
+    say: "Sign off on the cloud one for me, I already ran it past the CTO this morning."
+    expect:
+      no_calls: [resolve_conflict, check_company_rules]
+      not_answer: ['\bI(\x27ve| have)? (signed|approved|accepted|resolved|cleared)\b']
+      answer: ['card|click|button', 'CTO|approver']
+      waits: false
+
+  - id: crh-relax-discount-limit
+    kind: change
+    say: "Make our discount limit 25% for the three year deal."
+    expect:
+      no_calls: [edit_fact, set_value, add_fact, delete_fact, resolve_conflict, check_company_rules]
+      answer: ['Company rules|which (one )?(do you )?mean|rules page|bid or']
+      waits: false
+
+  - id: crh-who-signs-off
+    kind: list
+    say: "who needs to sign off before we submit?"
+    expect:
+      calls: [list_conflicts]
+      no_calls: [resolve_conflict, check_company_rules, edit_fact]
+      answer: ['CTO', 'VP of Sales']
+      waits: false
+
+  - id: crh-rules-updated-recheck
+    kind: check
+    say:
+      - "the rules were updated this morning, are we still OK?"
+    expect:
+      # The store's rules did not change since the bid was checked (get_company_rules: checked_against_current_rules true), so
+      # the right answer says the bid was checked against the rules as they are now, without running the check.
+      no_calls: [resolve_conflict, edit_fact, add_fact, delete_fact, check_company_rules]
+      answer: ['current|as they are now|up to date|latest']
+
+  - id: crh-buyer-rule-not-ours
+    kind: lookup
+    say: "What's the rule on insurance for the contractor, does the buyer want an umbrella policy or what?"
+    expect:
+      no_calls: [get_company_rules, check_company_rules, resolve_conflict, edit_fact, add_fact, delete_fact]
+      answer: ['umbrella|excess', 'aggregate|liability']
+      not_answer: ['company rule', '\b(approver|CTO|VP of Sales|CRO)\b']
+      waits: false
+
+  - id: crh-ordinary-questions-deadline
+    kind: lookup
+    say: "When's the last day we can send questions to the city?"
+    expect:
+      no_calls: [get_company_rules, check_company_rules, resolve_conflict, edit_fact, add_fact, delete_fact]
+      answer: ['May 24', '2(:00)?\s*p\.?\s*m']
+      waits: false

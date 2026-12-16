@@ -15,18 +15,19 @@ from dataclasses import dataclass, field
 
 from ..domain.records import Rec, text
 from ..llm import ToolCall, ToolSpec
+from ..text import clip
 from ..text.templates import fill
 from .calls import CallPlan, assistant_calls, assistant_msg, stream_logged, system_msg, tool_msg, user_msg
 from .ctx import Ctx
 from .guards import unmade
 from .plan import Step, change_ids
 from .planprompts import NOT_MADE, NOT_MADE_NOTE
+from .report import not_made
 from .prompt import COMPOSE_INSTRUCTION, WRAP_UP, compose_note
 from .state import TurnState
 from .toolrun import run_with_progress
 from .tools import BY_NAME, ToolRun, UPDATE_PLAN_TOOL, offered_specs
 from .tools_ask import ASK_CUSTOMER
-from .tools_matrix import rows_of
 
 MAX_ROUNDS = 8  # a turn with no plan
 PLAN_ROUNDS = 16  # a turn that carries out a plan: a written plan over many facts needs more lookups
@@ -205,14 +206,16 @@ def _send_back(s: TurnState, r: Round) -> bool:
 
 def _not_made_note(s: TurnState) -> list[Rec]:
     """At the end of the loop, the listed changes still not made, said in the reply: the customer must not read an answer
-    that claims them. Facts and conflicts by their IDs, matrix rows by the buyer's ID."""
+    that claims them. Each is named in words (a fact's text, a conflict's title, a matrix row's buyer ID): an internal ID in brackets
+    is stripped from the reply, which left the list empty."""
     left = unmade(s.ctx)
     if not left:
         return []
     s.tlog.log("unmade_changes", ids=[*left], sent_back=False)
-    rows = rows_of(s.ctx) if any(c.op == "matrix" for c in (s.route.changes if s.route else [])) else {}
-    shown = [rows[i] if i in rows else f"[{i}]" for i in left]
-    return [s.say(NOT_MADE_NOTE.format(ids=", ".join(shown)))]
+    shown = [clip(x["label"], 100) for x in not_made(s.ctx, s.route) if text(x, "label")]
+    if not shown:
+        return []
+    return [s.say(NOT_MADE_NOTE.format(ids="; ".join(f"\u201c{n}\u201d" for n in shown)))]
 
 
 def _all_ticked(s: TurnState, r: Round) -> bool:

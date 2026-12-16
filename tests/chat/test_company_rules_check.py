@@ -7,7 +7,8 @@ from pathlib import Path
 import pytest
 from chatkit import ctx_of, use
 from conftest import ScriptedClient, task_name
-from rulekit import add_rules, bid_with_cards
+from ledger_kit import cite, fact, make_bid
+from rulekit import add_rules, bid_with_cards, card_conflicts, card_facts
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "fixtures" / "harbor"))
 import harbor  # noqa: E402
@@ -162,3 +163,64 @@ def test_a_headless_turn_gets_the_system_prompt_without_the_skills_rule():
     assert "\n24. " not in plain and "use_skill" not in plain and "company-rules:" not in plain
     assert full.replace(full[full.index("\n24. "):full.index("\n\nFact categories:")], "") == plain
     assert plain.splitlines()[-1] == "The current counts of facts and open conflicts come in a \"Current state\" message just before each customer message."
+
+
+def rule_conflict_ctx(tmp_path, *, keyed: bool = False):
+    """A bid with the company-rule conflicts; with `keyed`, the first rule's source fact states a value (offer.term = 120) and
+    another fact, in no conflict, states offer.ref = A."""
+    layout = Layout(tmp_path / "runs")
+    book = add_rules(layout)
+    facts, conflicts = card_facts(), card_conflicts(book)
+    if keyed:
+        facts[0] = {**facts[0], "key": "offer.term", "value": "120"}
+        facts.append({**fact("f_ref", "C", "Reference A.", [cite("p9.1", 9, "Reference A.")]), "level": 1, "key": "offer.ref", "value": "A"})
+    c = ctx_of(Ledger(make_bid(layout.root, facts, conflicts, name="b1", runs=layout.root)), ModelHolder(Scripted()))
+    return c, next(x for x in c.ledger.state().conflicts if x.get("origin") == "policy" and x.get("fact_ids"))
+
+
+def test_a_plan_that_resolves_a_company_rule_conflict_is_refused_when_it_is_proposed(tmp_path):
+    c, card = rule_conflict_ctx(tmp_path)
+    with pytest.raises(ToolError, match="answered only by a person's click on its card") as e:
+        plan_changes(c, [{"op": "resolve", "id": card["id"]}])
+    assert card["id"] in str(e.value) and "plan" in str(e.value)
+    assert plan_changes(c, [{"op": "resolve", "id": card["id"]}], strict=False) == []
+
+
+def test_the_plan_refusal_and_the_resolve_refusal_share_one_text(tmp_path):
+    from fact_extractor.chat.planprompts import POLICY_CLICK
+
+    c, card = rule_conflict_ctx(tmp_path)
+    with pytest.raises(ToolError) as e:
+        plan_changes(c, [{"op": "resolve", "id": card["id"]}])
+    assert POLICY_CLICK in str(e.value)
+
+
+async def test_a_set_value_on_a_value_in_a_company_rule_conflict_is_sent_back_once(tmp_path):
+    c, card = rule_conflict_ctx(tmp_path, keyed=True)
+    assert "f_r1" in card["fact_ids"] and c.ledger.state().value("offer.term")["fact_ids"] == ["f_r1"]
+    args = {"key": "offer.term", "value": "60", "kind": "correction", "reason": "customer asked"}
+    first = await run_tool(c, call("set_value", **args))
+    assert "Company rules page" in first.result["error"] and card["id"] in first.result["error"]
+    again = await run_tool(c, call("set_value", **args))
+    assert "error" not in again.result and c.ledger.state().value("offer.term")["value"] == "60"
+
+
+async def test_a_set_value_on_a_value_in_no_company_rule_conflict_is_not_held_back(tmp_path):
+    c, _ = rule_conflict_ctx(tmp_path, keyed=True)
+    run = await run_tool(c, call("set_value", key="offer.ref", value="B", kind="correction", reason="x"))
+    assert "error" not in run.result and c.ledger.state().value("offer.ref")["value"] == "B"
+
+
+def test_the_not_changed_note_names_a_conflict_by_its_title_and_is_never_empty(tmp_path):
+    from types import SimpleNamespace
+
+    from fact_extractor.chat.rounds import _not_made_note
+
+    c, card = rule_conflict_ctx(tmp_path)
+    c.plan, c.plan_changes = [], {card["id"], "gone"}  # a conflict, and an ID nothing can name
+    said: list[str] = []
+    s = SimpleNamespace(ctx=c, route=None, tlog=SimpleNamespace(log=lambda *a, **k: None), say=lambda t: said.append(t) or {"type": "text", "delta": t})
+    assert _not_made_note(s)  # type: ignore[arg-type]
+    assert card["title"] in said[0] and "[" not in said[0] and "gone" in said[0]
+    c.plan_changes = set()
+    assert _not_made_note(s) == []  # type: ignore[arg-type]

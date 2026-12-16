@@ -1,0 +1,1 @@
+{conflict_id} is a company-rule conflict, so the plan cannot list resolving it, and nothing was listed for it. {click} Propose the plan again without it, and say in the reply that the approver must click the card.

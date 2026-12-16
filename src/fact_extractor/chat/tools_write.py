@@ -21,7 +21,8 @@ from .args import (
 from .check import check_fact
 from .ctx import Ctx
 from .errors import ToolError
-from .guards import check_figures_kept
+from .planprompts import POLICY_CLICK
+from .guards import check_figures_kept, warn_once_in_conflict
 
 STALE_NOTE = ("These facts may still state what you just changed. If one says the same thing, update it too in this turn with "
               "edit_fact, keeping the rest of its text; if it is unclear whether it should change, raise_conflict. Tell the "
@@ -204,6 +205,7 @@ async def set_value_tool(ctx: Ctx, a: SetValueArgs) -> Rec:
     before = state.value(key)
     refuse_if_ambiguous(ctx, state, key)
     _known_key(state, a)
+    warn_once_in_conflict(ctx, "", value_key=key, source_ids=strs(before or {}, "fact_ids"))
     v = ctx.ledger.set_value(a.key, a.value, a.kind, reason=a.reason, source="chat", new=a.new is True)
     if v.get("unchanged"):
         return {"ok": True, "unchanged": True, "note": "The key already holds that value; nothing was written."}
@@ -236,8 +238,7 @@ async def raise_conflict_tool(ctx: Ctx, a: RaiseConflictArgs) -> Rec:
 def _check_can_answer(known: Rec | None) -> None:
     """A conflict the tool may not answer: a company-rule one (a person's click does it) or one already resolved."""
     if known is not None and known.get("origin") == "policy":
-        raise ToolError("a company-rule conflict is answered only by a person's click on its card on the Conflicts page, as the role that "
-                        "approves it: nothing was changed. Tell the customer to click the card; never answer it, approve it or decline it yourself.")
+        raise ToolError(f"{POLICY_CLICK} Nothing was changed. Tell the customer the approver must click the card.")
     if known is not None and known["status"] == "resolved":
         chosen = text(sub(known, "resolution"), "label")
         raise ToolError(f"that conflict is already resolved{f' (as: {chosen})' if chosen else ''}, so nothing was changed. Tell the "

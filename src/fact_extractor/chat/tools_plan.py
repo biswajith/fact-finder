@@ -7,6 +7,7 @@ its changes (the facts it will edit or delete, the conflicts it will resolve), c
 from __future__ import annotations
 
 from ..domain.records import Rec, rec_of, text
+from ..text.templates import fill
 from ..domain.types import Json
 from ..text import clip_json
 from .args import ProposePlanArgs, UpdatePlanArgs
@@ -14,7 +15,7 @@ from .ctx import Ctx, Proposal
 from .errors import ToolError
 from .guards import is_buyer, is_record, warn_once_in_conflict
 from .plan import CHANGE_OPS, MAX_REPLANS, RULES_CHECK_ID, Change, Step, is_no_revision, numbered, step_id_problems, trim_step_ids, update_steps
-from .planprompts import MAX_STEP_IDS, MAX_STEPS, NO_PLAN_RUNNING, PROPOSED_ENOUGH
+from .planprompts import MAX_STEP_IDS, MAX_STEPS, NO_PLAN_RUNNING, POLICY_CLICK, PROPOSED_ENOUGH, RESOLVE_POLICY_IN_PLAN
 from .tools_matrix import rows_of
 from .tools_write import guessed_keys
 
@@ -43,8 +44,11 @@ def _other_change(ctx: Ctx, op: str, cid: str, *, rows: set[str]) -> Change:
         return _row_change(cid, rows)
     if op == "rules_check":
         return _check_change(cid)
-    if ctx.ledger.state().conflict(cid) is None:
+    known = ctx.ledger.state().conflict(cid)
+    if known is None:
         raise ToolError(f"no conflict {cid}; use a conflict ID a tool returned")
+    if op == "resolve" and known.get("origin") == "policy":
+        raise ToolError(fill(RESOLVE_POLICY_IN_PLAN, conflict_id=cid, click=POLICY_CLICK))
     return Change(op, cid)
 
 

@@ -15,13 +15,15 @@ A guard on a tool call raises `ToolError`; its message is the tool's result, so 
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from ..domain.records import Rec, strs, sub, text
 from ..text import missing_values
 from ..text.templates import fill
 from .ctx import Ctx
 from .errors import ToolError
 from .plan import MAX_REPLANS, RULES_CHECK_ID
-from .planprompts import EXPLORE_REFUSED, IN_CONFLICT, IN_CONFLICT_PLANNING, IN_CONFLICT_POLICY, LAST_ROUND, NOT_IN_PLAN, NOT_IN_PLAN_FINAL
+from .planprompts import EXPLORE_REFUSED, IN_CONFLICT, IN_CONFLICT_PLANNING, IN_CONFLICT_POLICY, LAST_ROUND, NOT_IN_PLAN, NOT_IN_PLAN_FINAL, SET_VALUE_IN_CONFLICT_POLICY
 from .points import doc_no
 from .search import documents_of
 
@@ -46,15 +48,29 @@ def is_buyer(ctx: Ctx, fact: Rec) -> bool:
     return bool(playbook) and playbook not in RECORD_PLAYBOOKS
 
 
-def open_conflict(ctx: Ctx, fact_id: str) -> Rec | None:
-    """The first open conflict that holds the fact."""
-    return next((c for c in ctx.ledger.state().conflicts if c.get("status") == "open" and fact_id in strs(c, "fact_ids")), None)
+def open_conflict(ctx: Ctx, fact_id: str, *, origin: str | None = None) -> Rec | None:
+    """The first open conflict that holds the fact (of this origin, when given)."""
+    return next((c for c in ctx.ledger.state().conflicts if c.get("status") == "open" and fact_id in strs(c, "fact_ids")
+                 and (origin is None or c.get("origin") == origin)), None)
 
 
-def warn_once_in_conflict(ctx: Ctx, fact_id: str, *, planning: bool = False) -> None:
+def warn_once_in_conflict(ctx: Ctx, fact_id: str, *, planning: bool = False, value_key: str | None = None,
+                          source_ids: Sequence[str] = ()) -> None:
     """Refuse, once per fact and turn, to edit a fact that sits in an open conflict: a customer who chose a side means
     resolve_conflict, and a model that edits the fact instead leaves the conflict open (seen live 2026-11-25). While planning
-    nothing can be changed, so the plan is told to list the resolve as a change instead (live 2026-12-05)."""
+    nothing can be changed, so the plan is told to list the resolve as a change instead (live 2026-12-05).
+
+    With `value_key` (a set_value of that key, whose source facts are `source_ids`) only an open company-rule conflict counts, and the
+    refusal is once per key: the customer's "change the rule" may mean our company rule, which only the Company rules page changes,
+    not the bid's own value."""
+    if value_key is not None:
+        conflict = next((c for f in source_ids if (c := open_conflict(ctx, f, origin="policy")) is not None), None)
+        if conflict is not None and f"value:{value_key}" not in ctx.conflict_warned:
+            ctx.conflict_warned.add(f"value:{value_key}")
+            rule = sub(conflict, "rule")
+            raise ToolError(fill(SET_VALUE_IN_CONFLICT_POLICY, key=value_key, conflict_id=str(conflict["id"]),
+                                 title=text(conflict, "title")[:120], rule=text(rule, "name") or text(rule, "id")))
+        return
     conflict = open_conflict(ctx, fact_id)
     if conflict is not None and fact_id not in ctx.conflict_warned:
         ctx.conflict_warned.add(fact_id)

@@ -166,7 +166,7 @@ change." Nothing else runs in that turn.
   if the change is still not made when the turn ends, the reply says which (`_not_made_note`).
 - A running plan may be proposed again twice per turn (`MAX_REPLANS`) to list a change it missed. The new plan is checked with
   `why_ask`; if it now needs a yes, the turn goes to WAIT.
-- An edit to the text of a fact that sits in an open conflict is sent back once per fact, pointing to `resolve_conflict`.
+- An edit to the text of a fact that sits in an open conflict is sent back once per fact, pointing to `resolve_conflict`. `set_value` on a key whose source facts sit in an open company-rule conflict is sent back once per key (same mechanism, `warn_once_in_conflict(value_key=...)`): "change the rule" may mean our company rule, changed only on the Company rules page. A plan listing `resolve` of a company-rule conflict is refused when it is proposed (`plan_changes`), with the same text as the `resolve_conflict` refusal. The reply's "Not changed" note names each change by its label (fact text, conflict title), never by an internal ID.
 
 ### Reporting back
 

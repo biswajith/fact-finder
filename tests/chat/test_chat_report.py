@@ -84,7 +84,7 @@ async def test_a_listed_change_that_was_never_made_is_not_made_with_its_label(tm
     events = await run_chat(ws, svc, model, "The RFP due date is June 17", planning("risky"))
     message = events[-1]["message"]
     assert message["report"] == {"changed": [], "not_made": [{"id": "f_open", "label": "Proposals are due June 10"}]}
-    assert "[f_open]" in message["text"]  # the note in the reply is as it was
+    assert "Not changed, though the plan listed them: \u201cProposals are due June 10\u201d" in message["text"]
     logged = next(e for e in events_of(ws) if e["event"] == "assistant_message")
     assert logged["report"] == {"changed": [], "not_made": ["f_open"]}
 

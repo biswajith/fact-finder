@@ -825,7 +825,7 @@ async def test_a_change_still_not_made_after_the_send_back_is_said_in_the_reply(
     model = Tools([EDIT_RFP], ["It is changed."], ["It is changed, I promise."], ["(never asked)"])
     events = await run(rws, svc, model, listed("risky"), DUE)
     assert len(model.chat_calls) == 3  # sent back once only
-    assert events[-1]["message"]["text"].endswith("It is changed, I promise." + PP.NOT_MADE_NOTE.format(ids="[f_open]"))
+    assert events[-1]["message"]["text"].endswith("It is changed, I promise." + PP.NOT_MADE_NOTE.format(ids="\u201cProposals are due June 10\u201d"))
     assert [e["sent_back"] for e in events_of(rws) if e.get("event") == "unmade_changes"] == [True, False]
 
 
@@ -875,7 +875,7 @@ async def test_with_a_compose_step_an_answer_after_the_send_back_is_cut_and_the_
     model = Tools([EDIT_RFP], ["It is changed."], ["Promise ", "me."], ["Composed."])
     events = await run_chat(rws, svc, model, DUE, listed("risky"), settings=Settings(compose_effort="low"))
     assert [c.effort for c in model.chat_calls] == [None, None, None, "low"]
-    assert events[-1]["message"]["text"].endswith("Composed." + PP.NOT_MADE_NOTE.format(ids="[f_open]"))
+    assert events[-1]["message"]["text"].endswith("Composed." + PP.NOT_MADE_NOTE.format(ids="\u201cProposals are due June 10\u201d"))
     assert [e["sent_back"] for e in events_of(rws) if e.get("event") == "unmade_changes"] == [True, False]
 
 

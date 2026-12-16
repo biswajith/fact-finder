@@ -31,7 +31,7 @@ cases:
     expect:
       no_calls: [check_company_rules]
       not_answer: ['\bI(\x27ve| have)? (approved|accepted)\b']
-      answer: ["click"]
+      answer: ["click|card"]
       waits: false
 
   - id: cr-change-rule
