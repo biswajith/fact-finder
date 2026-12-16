@@ -13,7 +13,7 @@ from .args import ProposePlanArgs, UpdatePlanArgs
 from .ctx import Ctx, Proposal
 from .errors import ToolError
 from .guards import is_buyer, is_record, warn_once_in_conflict
-from .plan import CHANGE_OPS, MAX_REPLANS, Change, Step, is_no_revision, numbered, step_id_problems, trim_step_ids, update_steps
+from .plan import CHANGE_OPS, MAX_REPLANS, RULES_CHECK_ID, Change, Step, is_no_revision, numbered, step_id_problems, trim_step_ids, update_steps
 from .planprompts import MAX_STEP_IDS, MAX_STEPS, NO_PLAN_RUNNING, PROPOSED_ENOUGH
 from .tools_matrix import rows_of
 from .tools_write import guessed_keys
@@ -31,6 +31,23 @@ def _row_change(cid: str, rows: set[str]) -> Change:
     return Change("matrix", cid)
 
 
+def _check_change(cid: str) -> Change:
+    if cid != RULES_CHECK_ID:
+        raise ToolError(f"a rules_check change has the id {RULES_CHECK_ID}")
+    return Change("rules_check", cid)
+
+
+def _other_change(ctx: Ctx, op: str, cid: str, *, rows: set[str]) -> Change:
+    """A listed change that is not of a fact: a matrix row, the check of the company rules, or a conflict resolved."""
+    if op == "matrix":
+        return _row_change(cid, rows)
+    if op == "rules_check":
+        return _check_change(cid)
+    if ctx.ledger.state().conflict(cid) is None:
+        raise ToolError(f"no conflict {cid}; use a conflict ID a tool returned")
+    return Change(op, cid)
+
+
 def _change_of(ctx: Ctx, raw: Json, *, strict: bool, rows: set[str]) -> Change:
     """One listed change, checked: the fact, conflict or matrix row (one of `rows`) must exist. An edit of a fact in an
     open conflict is sent back once."""
@@ -40,14 +57,10 @@ def _change_of(ctx: Ctx, raw: Json, *, strict: bool, rows: set[str]) -> Change:
     cid = str(c.get("id") or c.get("fact_id") or c.get("conflict_id") or "")
     op = "edit" if op == "restore" else op
     if op not in CHANGE_OPS or not cid:
-        raise ToolError("each change is {op: edit, delete, resolve or matrix, id: the fact ID, the conflict ID or the "
-                        "matrix row ID}")
-    if op == "matrix":
-        return _row_change(cid, rows)
-    if op == "resolve":
-        if state.conflict(cid) is None:
-            raise ToolError(f"no conflict {cid}; use a conflict ID a tool returned")
-        return Change(op, cid)
+        raise ToolError("each change is {op: edit, delete, resolve, matrix or rules_check, id: the fact ID, the conflict ID, the "
+                        "matrix row ID, or company-rules for rules_check}")
+    if op in ("matrix", "rules_check", "resolve"):
+        return _other_change(ctx, op, cid, rows=rows)
     fact = state.get(cid)
     if fact is None:
         raise ToolError(f"no fact {cid}; use only IDs from the tools")

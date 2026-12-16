@@ -628,6 +628,13 @@ about to change before you change it: a decision here holds until a later edit t
     - The description says rules are changed only on their page and a company-rule card is answered only by a person's click; the chat says so when asked. `list_conflicts` takes `origin` and returns the rule of a company-rule conflict.
     - **The approver's list is not a model answer.** `GET /api/company/approvals?role=` gives the open company-rule conflicts (not answered, not asked of the buyer) whose approver is that role, across every bid not being read. The Bids-page chat shows them above the conversation, marked "From the app", as the shared cards, for the "Acting as" role.
     - Wording changes: the GET_COMPANY_RULES texts, a sentence in LIST_CONFLICTS and in the Bids-page chat's prompt. Not measured with `eval chat`.
+60. **Skills pilot: how-to for an area loads on demand, company rules first (2026-12-16; built, not yet run on a model).** Why: the always-sent system prompt and tool descriptions carry how-to for every area, whether or not the question is about it; the audit (docs/agentic-audit-2026-12-16.md) suggested skills for fixed procedures.
+    - **Mechanism** (`chat/skills.py`, `chat/skills/<name>.md`): a markdown file with `name` and `when` in a header, then the body. The system prompt gets one rule (24) with the list `name: when`, filled by `system_prompt()` from the files, so it stays static and cached. `use_skill(name)` (read only, so it works while exploring) returns the body; an unknown name lists the skills. Bid chat only; the Bids-page chat is unchanged.
+    - **Tools stay always on.** Only the how-to moves, so the tool list (cached; new tools appended at its end) does not change when a skill loads.
+    - **`company-rules`** holds what moved out of `get_company_rules` and `list_conflicts` (when to call, cards, "which approvals are still needed", rules changed only on their page, how a company-rule conflict is answered) and says when to offer `check_company_rules`. The descriptions keep what each tool returns and its argument contract.
+    - **Kept in code, not in the skill:** `resolve_conflict` refuses a company-rule conflict (it was only a sentence in a description before), and its description says so in one sentence; the plan gate; the check itself. `check_company_rules` is a tool with `changes`, so the plan guard keeps it out of exploring, and the check is one function (`bid/policy_check.py`) shared with the Conflicts page.
+    - **Measured:** nothing yet. Cases in `evals/chat/company-rules-blind.yaml`; risk to watch: the model not loading the skill when it should, or loading it for an unrelated question.
+
 ---
 
 ## 10. Summaries

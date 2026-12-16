@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 from ..domain.records import Rec
 from ..ledger import Checker, Ledger
+from ..llm import LLMClient
 from .contents import Places
 from .holder import CardQueue, ModelHolder
 from .log import TurnLog
@@ -64,4 +65,5 @@ class Ctx:
     guard: Callable[[str, Rec], None] | None = None  # a headless turn's own check of a call (raises ToolError); runs after the arguments parse
     stored_before: set[str] = field(default_factory=set)  # the outlines, tables, calendars and charts the bid had when the turn began
     outline_edits: list[Rec] = field(default_factory=list)  # what each outline edit of this turn said it did (`edited_of`), for the faults
+    small: Callable[[], LLMClient | None] | None = None  # the small model of the company-rules check, None when no key is set; None here: there is none
     build: Callable[[Rec], None] | None = None  # the outline tools show the outline as it is built (`outline/building.py`); set like progress

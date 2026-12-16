@@ -1267,7 +1267,7 @@ class PlanStepView(Wire):
 
 
 class PlanChangeView(Open):
-    op: str  # edit, delete, resolve or matrix
+    op: str  # edit, delete, resolve, matrix or rules_check
     id: str  # the fact ID, the conflict ID for resolve, the row ID for matrix
 
 

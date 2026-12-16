@@ -40,7 +40,8 @@ MAX_REPLANS = 2  # times a running plan that lists its changes may be proposed a
 ASKS = ("risky", "always", "never")  # when a plan that lists its changes waits for a yes
 KINDS = ("question", "do", "correction", "check", "file")  # what the planner says the customer's message is (`propose_plan`'s kind)
 NAMED = ("do", "correction")  # the kinds whose words name the change: with nothing assumed they wait only for a record, the buyer's text or a conflict
-CHANGE_OPS = ("edit", "delete", "resolve", "matrix")  # the changes a plan must list; adding a fact or raising a conflict needs no entry
+CHANGE_OPS = ("edit", "delete", "resolve", "matrix", "rules_check")  # the changes a plan must list; adding a fact or raising a conflict needs no entry
+RULES_CHECK_ID = "company-rules"  # the id of the `rules_check` change: the one check of the bid against the company rules
 
 
 @dataclass
@@ -56,8 +57,8 @@ class Step:
 class Change:
     """One change a plan lists. `record` marks a fact that records what someone said or decided; `buyer` a fact of a buyer document."""
 
-    op: str  # edit, delete, resolve or matrix
-    id: str  # the fact ID, the conflict ID for resolve, the row ID for matrix
+    op: str  # edit, delete, resolve, matrix or rules_check
+    id: str  # the fact ID, the conflict ID for resolve, the row ID for matrix, RULES_CHECK_ID for rules_check
     record: bool = False
     buyer: bool = False
 
@@ -73,7 +74,7 @@ def change_ids(changes: Sequence[Change]) -> set[str]:
 def why_ask(ask: str, changes: Sequence[Change], assumed: str = "", *, kind: str = "", conflict: str = "") -> str:
     """Why a plan with these listed changes, for a message of this `kind`, waits for the customer under `ask`; "" when it does not.
     "risky" waits for a change to a record of what someone said, for an edit or delete of a fact of a buyer document (one fact is
-    enough: the buyer's own text), for a conflict resolved, for more than one fact or matrix row changed, and for any plan that rests
+    enough: the buyer's own text), for a conflict resolved, for a check of the company rules (model calls), for more than one fact or matrix row changed, and for any plan that rests
     on something the agent assumed, even one that only reads: a wrong guess answers or rewrites something the customer did not
     mean, and they should confirm the reading first. Two cases are settled by the planner's `kind` (DECISIONS 9.19, 2026-12-10):
     for kind do or correction with nothing assumed the customer's own words named the change, so the number of facts or matrix rows
@@ -104,6 +105,7 @@ def _reasons(changes: Sequence[Change], *, named: bool, assumed: bool, conflict:
         (facts > 1 and not named, f"it changes {facts} facts"),
         (any(c.op == "resolve" and not (conflict and c.id == conflict) for c in changes), "it resolves a conflict"),
         (rows > 1 and not named, f"it changes {rows} matrix rows"),
+        (any(c.op == "rules_check" for c in changes), "a check of the company rules costs model calls"),
         (assumed, "it rests on a guess about what was meant"),
     ]
     return [why for hit, why in found if hit]

@@ -7,6 +7,7 @@ from rulekit import add_rules, bid_with_cards
 
 from fact_extractor.chat.errors import ToolError
 from fact_extractor.chat.holder import ModelHolder
+from fact_extractor.chat.skills import SKILLS
 from fact_extractor.chat.tools import BY_NAME, READ_TOOLS, run_tool
 from fact_extractor.ledger import Ledger
 from fact_extractor.ledger.entries import Remark
@@ -120,9 +121,12 @@ async def test_the_tool_reads_only_and_is_labelled(ctx):
     assert wrong.event["ok"] is False
 
 
-def test_the_description_says_rules_are_read_here_and_cards_are_answered_by_a_click():
+def test_the_how_to_is_in_the_skill_and_the_always_sent_text_keeps_that_only_a_click_answers_a_card():
     d = BY_NAME["get_company_rules"].description
-    assert "Company rules page" in d and "click" in d and "never" in d
+    assert "only reads" in d and "checked_against_current_rules" in d and "Company rules page" in d
+    skill = SKILLS["company-rules"].body
+    assert "Company rules page" not in skill and "person's click on its card" in skill and "never call resolve_conflict" in skill
+    assert "click" in BY_NAME["resolve_conflict"].description and "never resolved here" in BY_NAME["resolve_conflict"].description
 
 
 # --- list_conflicts by origin ---------------------------------------------------------------------------------

@@ -97,6 +97,14 @@ class GetCompanyRulesArgs(Args):
     include_off: Annotated[bool, Field(description="also the rules that are switched off; default false")] = False
 
 
+class UseSkillArgs(Args):
+    name: Annotated[str, Field(description="the skill to load, by its name as the system prompt lists it")]
+
+
+class CheckCompanyRulesArgs(Args):
+    pass
+
+
 class SummariseArgs(Args):
     about: Annotated[str, Field(description="what the customer asked to have summarised, in their words")]
     doc_no: Annotated[int | None, Field(description="only this document's facts (its number, as in d2:p4.1)")] = None
@@ -354,8 +362,8 @@ class PlanChange(Args):
             return {**named, "id": data.get("id") or data.get("fact_id") or data.get("conflict_id") or ""}
         return data
 
-    op: Annotated[str, Field(json_schema_extra=choice(("edit", "delete", "resolve", "matrix")))]
-    id: Annotated[str, Field(description="the fact ID, the conflict ID for resolve, or the matrix row ID for matrix")]
+    op: Annotated[str, Field(json_schema_extra=choice(("edit", "delete", "resolve", "matrix", "rules_check")))]
+    id: Annotated[str, Field(description="the fact ID, the conflict ID for resolve, the matrix row ID for matrix, or company-rules for rules_check")]
 
 
 class ProposePlanArgs(Args):
@@ -370,7 +378,7 @@ class ProposePlanArgs(Args):
     question: Annotated[str | None, Field(description="instead of steps: what to ask the customer, in plain words")] = None
     changes: Annotated[list[PlanChange] | None, Field(
         description="every fact the plan will edit or delete, every conflict it will resolve and every matrix row it "
-                    "will place, answer or exclude; empty when it changes nothing. Only these can be changed while the plan runs")] = None
+                    "will place, answer or exclude, and a check of the company rules (op rules_check); empty when it changes nothing. Only these can be changed while the plan runs")] = None
     assumed: Annotated[str | None, Field(
         description="one sentence on what the plan takes for granted that the customer did not say (which fact, document "
                     "or value they meant); empty when nothing is assumed. Never a guess between several values the customer might mean "

@@ -235,6 +235,7 @@ def _state(values: list[dict[str, str]]) -> SimpleNamespace:
 
 def _chat(out: dict[str, str]) -> None:
     out["chat/system-prompt"] = prompt.system_prompt()
+    out["chat/system-prompt-headless"] = prompt.system_prompt(skills=False)  # a card turn and the Bids-page lookups: no skills rule
     out["chat/cache-key"] = cache_key(FIXED_FOLDER)
     out["chat/compose.change"] = prompt.COMPOSE_INSTRUCTION + " " + prompt.compose_note("do")
     out["chat/compose.check"] = prompt.COMPOSE_INSTRUCTION + " " + prompt.compose_note("check")

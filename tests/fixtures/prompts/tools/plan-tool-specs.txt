@@ -372,7 +372,7 @@
   "type": "function",
   "function": {
    "name": "list_conflicts",
-   "description": "List conflicts with their options, optionally only open or resolved ones (status) or only those of one origin (origin; policy is a company rule). Each shows its origin and, for a company rule, the rule (id, name, approver or no_exceptions). \"Which approvals are still needed?\" is origin policy with status open: group them by the rule's approver, and leave out the ones whose asked is set (the buyer was asked, nobody approves).",
+   "description": "List conflicts with their options, optionally only open or resolved ones (status) or only those of one origin (origin; policy is a company rule). Each shows its origin and, for a company rule, the rule (id, name, approver or no_exceptions).",
    "parameters": {
     "type": "object",
     "properties": {
@@ -533,7 +533,7 @@
   "type": "function",
   "function": {
    "name": "resolve_conflict",
-   "description": "Resolve a conflict. Only when the customer has stated the choice in this conversation. Every conflict has an option \"Ask the buyer\", shown by list_conflicts: choosing it changes nothing and leaves the conflict open, marked asked.",
+   "description": "Resolve a conflict. Only when the customer has stated the choice in this conversation. Every conflict has an option \"Ask the buyer\", shown by list_conflicts: choosing it changes nothing and leaves the conflict open, marked asked. A company-rule conflict (origin policy) is never resolved here: only a person's click on its card answers it, and a call for one is refused.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -1211,7 +1211,7 @@
   "type": "function",
   "function": {
    "name": "get_company_rules",
-   "description": "Read the company's own rules: what we allow and may agree to, and who must approve an exception. Call it for any question about what we allow, may agree to, accept or promise, whether a buyer's term is acceptable to us, or who must approve something, and before you say that something is or is not allowed. It gives each rule's id, name, words, approver (a role) or no_exceptions true (no one can approve an exception), and on. All arguments are optional: with none you get every rule that is switched on; rule_ids gives only those rules (an ID that does not exist is refused, and the error lists the IDs there are); approver gives only the rules that role approves (a role no rule uses is refused, and the error lists the roles); include_off true also gives rules switched off (a rule that is off is not checked against the bids). Under each rule, in this bid, it gives the bid's conflicts about it: conflict_id, title, status, answer (label, who and when, once answered) and asked_buyer true when the buyer was asked. Naming rule_ids or approver also shows this bid's open conflicts for those rules as cards under your reply, so do not list them or their IDs; say how many cards are there and what they are about. It only reads. Rules are added, changed, switched on or off and deleted only on the Company rules page, never here: when asked to change a rule, say so and point there. A company-rule conflict is answered only by a person's click on its card: never answer it, approve it or decline it yourself, never call resolve_conflict for one, and when asked to approve one say that the person must click the card as the role that approves.",
+   "description": "Read the company's own rules: what we allow and may agree to, and who must approve an exception. It gives each rule's id, name, words, approver (a role) or no_exceptions true (no one can approve an exception), and on. All arguments are optional: with none you get every rule that is switched on; rule_ids gives only those rules (an ID that does not exist is refused, and the error lists the IDs there are); approver gives only the rules that role approves (a role no rule uses is refused, and the error lists the roles); include_off true also gives rules switched off (a rule that is off is not checked against the bids). Under each rule, in this bid, it gives the bid's conflicts about it: conflict_id, title, status, answer (label, who and when, once answered) and asked_buyer true when the buyer was asked. It also gives checked_against_current_rules: false when the company rules changed since this bid was last checked against them. Naming rule_ids or approver also shows this bid's open conflicts for those rules as cards under your reply. It only reads. Rules are added, changed, switched on or off and deleted only on the Company rules page, never here: when asked to change a rule, say so and point there.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -1231,6 +1231,37 @@
       "description": "also the rules that are switched off; default false"
      }
     },
+    "required": []
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "use_skill",
+   "description": "Load a skill: how to work in one area, as the skills listed in the system prompt name them. Give name, exactly as listed; a name that is not listed is refused, and the error lists the skills there are. It gives the skill's text, which you follow in this turn; once per turn is enough. It only reads.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "the skill to load, by its name as the system prompt lists it"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "check_company_rules",
+   "description": "Check this bid against the company's rules again, as \"Check again\" does on the Conflicts page; it takes no arguments. It makes one or more model calls, so it is a step of a plan, never a lookup. It reuses the stored answer, and asks no model, when the rules, the bid's statements and the wording are those it was last given for. It adds or removes the bid's company-rule conflicts. It gives asked (true when the model was asked again, false when the stored answer was reused), stale_before (true when the rules had changed since the last check), company_rule_conflicts (how many the bid has now), and open: each open one's conflict_id, title, rule (the rule's id) and approver, or no_exceptions true; those open ones are shown as cards under your reply. With no model key set it is refused and nothing is written.",
+   "parameters": {
+    "type": "object",
+    "properties": {},
     "required": []
    }
   }
@@ -1298,7 +1329,7 @@
      },
      "changes": {
       "type": "array",
-      "description": "every fact the plan will edit or delete, every conflict it will resolve and every matrix row it will place, answer or exclude; empty when it changes nothing. Only these can be changed while the plan runs",
+      "description": "every fact the plan will edit or delete, every conflict it will resolve and every matrix row it will place, answer or exclude, and a check of the company rules (op rules_check); empty when it changes nothing. Only these can be changed while the plan runs",
       "items": {
        "type": "object",
        "properties": {
@@ -1308,12 +1339,13 @@
           "edit",
           "delete",
           "resolve",
-          "matrix"
+          "matrix",
+          "rules_check"
          ]
         },
         "id": {
          "type": "string",
-         "description": "the fact ID, the conflict ID for resolve, or the matrix row ID for matrix"
+         "description": "the fact ID, the conflict ID for resolve, the matrix row ID for matrix, or company-rules for rules_check"
         }
        },
        "required": [

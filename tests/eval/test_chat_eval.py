@@ -280,6 +280,20 @@ def test_copy_bid_keeps_the_vectors_and_drops_the_chat_sessions_and_the_correcti
     assert (copy / "bid.json").exists()
 
 
+def test_copy_bid_copies_the_companys_rules_when_the_store_has_them_and_not_otherwise(tmp_path):
+    from ledger_kit import make_bid
+
+    from fact_extractor.company import RuleBook
+
+    store = tmp_path / "runs"
+    make_bid(tmp_path, [{**f, "doc_no": 1} for f in MORE], name="b")
+    bare = E.copy_bid(store, "b", tmp_path / "bare")
+    assert not E.Layout(bare).company_rules.exists()
+    RuleBook(E.Layout(store)).add(name="Price validity", words="Prices are valid for 90 days.", approver="CFO", no_exceptions=False)
+    copy = E.copy_bid(store, "b", tmp_path / "copy")
+    assert [(r.name, r.approver) for r in RuleBook(E.Layout(copy)).view().rules] == [("Price validity", "CFO")]
+
+
 def test_load_checks_calls_and_no_calls_against_the_chat_tools(tmp_path):
     path = tmp_path / "cases.yaml"
     head = "bid: b\ncases:\n  - {id: x, kind: response, say: hi, expect: "

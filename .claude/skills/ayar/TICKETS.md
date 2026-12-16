@@ -159,7 +159,7 @@ facts that line cites (D 10.9).
    - The change is in `changes` and the plan did not wait. Under the default `risky`, a plan waits only for a change to
      a record (a call or notes fact), an edit or delete of the buyer's own text (any fact of a buyer document, even one),
      a conflict resolve, or a change that rests on a guess; and, unless the plan's `kind` is `do` or `correction` with
-     nothing in `assumed`, for more than one fact or matrix row (one record in such a named change runs; a `question` that lists no changes answers at once and the reply opens "Taking this to mean: ..."; a plan revised after feedback is judged by the same rules, not asked again by default) (`src/fact_extractor/chat/plan.py:73-73` `def why_ask`; D 9.19,
+     nothing in `assumed`, for more than one fact or matrix row (one record in such a named change runs; a `question` that lists no changes answers at once and the reply opens "Taking this to mean: ..."; a plan revised after feedback is judged by the same rules, not asked again by default) (`src/fact_extractor/chat/plan.py:74-74` `def why_ask`; D 9.19,
      9.56). The `kind` is on the `plan` event (the planner's own call: read the user's words and judge whether it fits). An edit the
      user's own words named (`kind: do`, `assumed` empty) of a fact that is neither a record nor the buyer's text runs without asking:
      **BY DESIGN** (E19). A plan of `kind: file` with no `changes` never waits. `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL=always` makes every plan wait.

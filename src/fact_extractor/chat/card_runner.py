@@ -276,7 +276,7 @@ class CardRunner:
         try:
             card = next(c for c in cards_of(bid) if c.id == run.card_id)
             agent = self.agent_of(ledger)
-            spec = HeadlessSpec(system_prompt(), card.prompt, RunLog(bid.folder / log_file(card.id), run.run_id),
+            spec = HeadlessSpec(system_prompt(skills=False), card.prompt, RunLog(bid.folder / log_file(card.id), run.run_id),
                                 context=[CARD_TURN, *bid_contents(agent)], progress=lambda e: self._progress(st, run, e))
             saved = job.result(card, await HeadlessTurn(agent, spec).run())
         except asyncio.CancelledError:

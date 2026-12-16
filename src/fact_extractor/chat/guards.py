@@ -20,11 +20,13 @@ from ..text import missing_values
 from ..text.templates import fill
 from .ctx import Ctx
 from .errors import ToolError
-from .plan import MAX_REPLANS
-from .planprompts import EXPLORE_REFUSED, IN_CONFLICT, IN_CONFLICT_PLANNING, LAST_ROUND, NOT_IN_PLAN, NOT_IN_PLAN_FINAL
+from .plan import MAX_REPLANS, RULES_CHECK_ID
+from .planprompts import EXPLORE_REFUSED, IN_CONFLICT, IN_CONFLICT_PLANNING, IN_CONFLICT_POLICY, LAST_ROUND, NOT_IN_PLAN, NOT_IN_PLAN_FINAL
 from .points import doc_no
 from .search import documents_of
 
+RULES_CHECK_NOT_LISTED = ("check_company_rules makes model calls, and the plan does not list it. Propose the plan again with a change "
+                          "{op: rules_check, id: company-rules}; it waits for the customer's yes.")
 GUARDED = {"edit_fact": "fact_id", "delete_fact": "fact_id", "restore_fact": "fact_id", "resolve_conflict": "conflict_id"}
 MATRIX_TOOLS = ("place_matrix_rows", "answer_matrix_rows", "exclude_matrix_rows")  # each names its rows in row_ids
 RECORD_PLAYBOOKS = ("call-transcript", "deal-notes")  # what someone said, wrote or decided stays true as a record
@@ -56,7 +58,7 @@ def warn_once_in_conflict(ctx: Ctx, fact_id: str, *, planning: bool = False) -> 
     conflict = open_conflict(ctx, fact_id)
     if conflict is not None and fact_id not in ctx.conflict_warned:
         ctx.conflict_warned.add(fact_id)
-        said = IN_CONFLICT_PLANNING if planning else IN_CONFLICT
+        said = IN_CONFLICT_POLICY if conflict.get("origin") == "policy" else IN_CONFLICT_PLANNING if planning else IN_CONFLICT
         raise ToolError(fill(said, fact_id=fact_id, conflict_id=str(conflict["id"]), title=text(conflict, "title")[:120]))
 
 
@@ -80,6 +82,8 @@ def check_listed(ctx: Ctx, name: str, args: Rec) -> None:
         return
     if name in MATRIX_TOOLS:
         check_rows_listed(ctx, args)
+    if name == "check_company_rules" and RULES_CHECK_ID not in ctx.plan_changes:
+        raise ToolError(RULES_CHECK_NOT_LISTED)
     if name not in GUARDED:
         return
     target = str(args.get(GUARDED[name], ""))
@@ -136,7 +140,7 @@ def unmade(ctx: Ctx) -> list[str]:
     """The IDs the running plan lists as changed that no entry of this turn changed, sorted; [] with no listed changes."""
     if ctx.plan is None or not ctx.plan_changes:
         return []
-    return sorted(ctx.plan_changes - made_ids(ctx))
+    return sorted(ctx.plan_changes - made_ids(ctx) - {RULES_CHECK_ID})  # the check writes no entry of the log
 
 
 def check_offered(ctx: Ctx, name: str) -> None:

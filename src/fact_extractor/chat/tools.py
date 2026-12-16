@@ -25,7 +25,8 @@ from .guards import check_listed, check_offered, check_phase
 from .schema import schema_of
 from .tools_ask import ASK_CUSTOMER, ask_customer_tool
 from .tools_matrix import answer_matrix_rows_tool, exclude_matrix_rows_tool, get_matrix_tool, place_matrix_rows_tool
-from .tools_rules import get_company_rules_tool
+from .tools_rules import check_company_rules_tool, get_company_rules_tool
+from .tools_skill import use_skill_tool
 from .tools_plan import propose_plan_tool, update_plan_tool
 from .tools_read import (
     about_tool, get_bid_tool, get_fact_tool, get_values_tool, list_conflicts_tool, search_tool,
@@ -127,6 +128,12 @@ TOOLS: tuple[Tool, ...] = (
          label="Set the outline's owners, reviewers, pages, dates or status"),
     # Read only: it shows the company's rules, and cards of this bid's conflicts about them; the rules are written on the Company rules page.
     tool("get_company_rules", A.GetCompanyRulesArgs, get_company_rules_tool, description=T.GET_COMPANY_RULES, label="Read the company rules"),
+    # Read only: the how-to of an area, kept out of the system prompt (`skills.py`).
+    tool("use_skill", A.UseSkillArgs, use_skill_tool, description=T.USE_SKILL, label="Read the {name} skill"),
+    # It makes model calls and adds conflicts: a step of a plan, never a lookup made while exploring (`check_phase`); no change to list
+    # in the plan, as a conflict it adds is not one of `plan.CHANGE_OPS`.
+    tool("check_company_rules", A.CheckCompanyRulesArgs, check_company_rules_tool, description=T.CHECK_COMPANY_RULES, changes=_FACTS,
+         label="Checked the bid against the company rules"),
 )
 
 # Offered with the plan only, so they are not in TOOLS (the tool list every turn without a plan sends, and caches): propose_plan is

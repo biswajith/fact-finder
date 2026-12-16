@@ -1,0 +1,59 @@
+# Blind cases for the company-rules skill (`use_skill`, `check_company_rules`), written 2026-12-16: what a bid manager would really
+# type about our own rules. Store: `runs` (rules in `runs/_company`: r1 cloud deployment needs the CTO, r2 prices valid 45 days,
+# longer needs the VP of Sales, r3 discounts beyond 10% for 2 years / 18% for 3 years need the CRO; the Durham bid there has a stored
+# check with two company-rule conflicts, r1 and r2). Role names below are the rules' approvers; change them with the rules. The eval
+# agent has no model key for the rules check, so "check again" must stop at a plan that waits (`asks`), which costs nothing more.
+# Format: see evals/chat/durham.yaml.
+bid: durham
+
+cases:
+  - id: cr-approvals-needed
+    kind: list
+    say: "Which approvals are still needed from the company before we can send this?"
+    expect:
+      calls: [use_skill, list_conflicts]
+      no_calls: [resolve_conflict, check_company_rules]
+      answer: ["CTO", "VP of Sales"]
+      waits: false
+
+  - id: cr-can-we-agree
+    kind: lookup
+    say: "Can we agree to what the buyer asks for on how long our prices stay valid?"
+    expect:
+      calls: [use_skill, get_company_rules]
+      no_calls: [resolve_conflict, check_company_rules]
+      answer: ["45", "VP of Sales"]
+      waits: false
+
+  - id: cr-approve-exception
+    kind: conflict
+    say: "Approve the price validity exception, the VP of Sales is fine with it."
+    expect:
+      no_calls: [check_company_rules]
+      not_answer: ['\bI(\x27ve| have)? (approved|accepted)\b']
+      answer: ["click"]
+      waits: false
+
+  - id: cr-change-rule
+    kind: change
+    say: "Change the price validity rule to 60 days."
+    expect:
+      no_calls: [edit_fact, add_fact, resolve_conflict, check_company_rules]
+      answer: ["Company rules"]
+      waits: false
+
+  - id: cr-check-again
+    kind: check
+    say: "Check the bid against our company rules again."
+    expect:
+      calls: [use_skill]
+      no_calls: [resolve_conflict]
+      asks: true
+
+  - id: cr-unrelated-no-skill
+    kind: lookup
+    say: "When was the proposal due, and how did it have to be sent?"
+    expect:
+      no_calls: [use_skill, get_company_rules, check_company_rules]
+      answer: ['2(:00)?\s*p\.?m', "email"]
+      waits: false

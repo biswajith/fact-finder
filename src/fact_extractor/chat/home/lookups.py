@@ -56,7 +56,7 @@ def _state(t: HomeTurn, bid_id: str) -> TurnState:
     maps = maps_of(ledger)
     ctx.places = places_of(maps)
     contents = contents_text(maps, documents_of(ledger), purposes_of(ledger, maps))
-    ask: list[ChatMessage] = [system_msg(system_prompt()), *([system_msg(contents)] if contents else []), *as_messages(t.history),
+    ask: list[ChatMessage] = [system_msg(system_prompt(skills=False)), *([system_msg(contents)] if contents else []), *as_messages(t.history),
                               system_msg(state_message(ledger.state())), system_msg(BID_NOTE),
                               system_msg(acting_as_note(t.acting_as)), user_msg(text)]
     return TurnState(inner, agent.store, tlog, ctx, text, t.history, "", cache_key(ledger.bid.folder), {}, ask, None)

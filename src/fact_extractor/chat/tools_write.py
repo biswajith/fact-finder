@@ -233,16 +233,23 @@ async def raise_conflict_tool(ctx: Ctx, a: RaiseConflictArgs) -> Rec:
     return {"ok": True, "conflict_id": c["id"], "note": "The customer will see this and choose. Do not resolve it yourself."}
 
 
+def _check_can_answer(known: Rec | None) -> None:
+    """A conflict the tool may not answer: a company-rule one (a person's click does it) or one already resolved."""
+    if known is not None and known.get("origin") == "policy":
+        raise ToolError("a company-rule conflict is answered only by a person's click on its card on the Conflicts page, as the role that "
+                        "approves it: nothing was changed. Tell the customer to click the card; never answer it, approve it or decline it yourself.")
+    if known is not None and known["status"] == "resolved":
+        chosen = text(sub(known, "resolution"), "label")
+        raise ToolError(f"that conflict is already resolved{f' (as: {chosen})' if chosen else ''}, so nothing was changed. Tell the "
+                        "customer; they can reopen it on the Conflicts page if they want to choose again.")
+
+
 async def resolve_conflict_tool(ctx: Ctx, a: ResolveConflictArgs) -> Rec:
     if a.dismissed and a.option is not None:
         raise ToolError("dismissed (not a real conflict) takes no option: leave option out, and give the customer's words as text")
     if a.option is not None and a.text is not None:
         raise ToolError("give option or text, not both: option is an index from list_conflicts, text a custom answer")
-    known = ctx.ledger.state().conflict(a.conflict_id)
-    if known is not None and known["status"] == "resolved":
-        chosen = text(sub(known, "resolution"), "label")
-        raise ToolError(f"that conflict is already resolved{f' (as: {chosen})' if chosen else ''}, so nothing was changed. Tell the "
-                        "customer; they can reopen it on the Conflicts page if they want to choose again.")
+    _check_can_answer(ctx.ledger.state().conflict(a.conflict_id))
     c = (ctx.ledger.dismiss(a.conflict_id, a.text, source="chat") if a.dismissed
          else ctx.ledger.resolve(a.conflict_id, a.option, a.text, source="chat"))
     out: Rec = {"ok": True, "status": c["status"], "resolution": c["resolution"]}

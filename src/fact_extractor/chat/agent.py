@@ -5,10 +5,11 @@ The model sits behind `ChatClient`, so tests script it and never call the API. N
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from ..ledger import Checker, Ledger
-from ..llm import ChatClient
+from ..llm import ChatClient, LLMClient
 from ..settings import Settings
 from .holder import CardQueue, ModelHolder
 from .plan import Planning
@@ -32,6 +33,8 @@ class Agent:
     conversation: Conversation | None = None  # where the turn keeps its messages and log; None: the bid's chat
     offered: frozenset[str] | None = None  # the tools a headless turn offers (plus the plan's two when it plans); None: the chat's lists, unchanged
     rounds: int | None = None  # rounds of tools a headless turn may use; None: the chat's own limits (`rounds.MAX_ROUNDS`, `PLAN_ROUNDS`)
+
+    small: Callable[[], LLMClient | None] | None = None  # the model of the company-rules check (`check_company_rules`); None: none is set
 
     @property
     def store(self) -> Conversation:

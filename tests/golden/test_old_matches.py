@@ -1230,8 +1230,9 @@ def with_example_and_review(turn: dict) -> dict:
 
 
 GONE_TOOLS = ("get_summary", "facts_not_in_summary", "generate_summary")  # removed by F8 WP5a: the cards write themselves
-OVERVIEW_TOOLS = ("get_overview", "change_overview", "get_bid", "plan_outline", "get_company_rules")  # get_bid (DECISIONS 9.53): the bid's own record; plan_outline (9.58): code-only planning fields; get_company_rules last (company rules, step 4)
+OVERVIEW_TOOLS = ("get_overview", "change_overview", "get_bid", "plan_outline", "get_company_rules", "use_skill", "check_company_rules")  # use_skill and check_company_rules: the skills pilot (2026-12-16); get_bid (DECISIONS 9.53): the bid's own record; plan_outline (9.58): code-only planning fields; get_company_rules last (company rules, step 4)
 _RULE23 = "\n23. " + prompt.SYSTEM_PROMPT.split("\n23. ", 1)[1].split("\n", 1)[0]  # the bid itself
+_RULE24 = "\n24. " + prompt.system_prompt().split("\n24. ", 1)[1].split("\n\nFact categories:", 1)[0]  # skills, with the list of them
 # rule 8 and rule 15 after F8 (owner's answer 24), and the lookups the explore prompt names, without the removed tools
 _AFTER_F8 = (
     ("Cards are rewritten on their own when what they rest on changes: you do not need to rewrite them. Call generate_summary only when the customer asks for it.",
@@ -1248,16 +1249,20 @@ def _with_overview(obj):
     if isinstance(obj, dict):
         return {k: _with_overview(v) for k, v in obj.items()}
     if isinstance(obj, str):
-        text = obj.replace("calendar, get_outline, table); a tool that changes", "calendar, get_outline, table, get_overview, get_bid, get_company_rules); a tool that changes").replace(
-            "\n\nFact categories:", _RULE23 + "\n\nFact categories:")
+        text = obj.replace("calendar, get_outline, table); a tool that changes", "calendar, get_outline, table, get_overview, get_bid, get_company_rules, use_skill); a tool that changes").replace(
+            "\n\nFact categories:", _RULE23 + _RULE24 + "\n\nFact categories:")
         for old, new in _AFTER_F8:
             text = text.replace(old, new)
-        return text
+        # the changes a plan lists gained the check of the company rules (rules_check)
+        return text.replace("(op matrix, with the row ID), and nothing", "(op matrix, with the row ID), a check of the company rules with check_company_rules (op rules_check, id company-rules), and nothing")
     if not isinstance(obj, list):
         return obj
     out = [_with_overview(v) for v in obj if (v.get("function", {}).get("name") if isinstance(v, dict) else v) not in GONE_TOOLS]
     # list_conflicts gained `origin` (company rules, step 4): its recorded spec is the one of today
     out = [tools.spec_of(tools.BY_NAME["list_conflicts"]) if isinstance(v, dict) and v.get("function", {}).get("name") == "list_conflicts" else v for v in out]
+    # resolve_conflict's description says that a company-rule conflict is answered by a click (the skills pilot, 2026-12-16)
+    out = [{**v, "function": {**v["function"], "description": tools.BY_NAME["resolve_conflict"].description}}
+           if isinstance(v, dict) and v.get("function", {}).get("name") == "resolve_conflict" else v for v in out]
     names = [v.get("function", {}).get("name") if isinstance(v, dict) else v for v in out]
     if "ask_customer" in names and "get_overview" not in names:
         at = names.index("ask_customer") + 1

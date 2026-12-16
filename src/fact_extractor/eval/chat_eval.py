@@ -362,7 +362,7 @@ def copy_bid(store: Path, bid: str, to: Path) -> Path:
     """Copy the bid and the stored results of its documents into the runs folder `to`, with a clean ledger (no corrections,
     no chat sessions); the written cards stay, and so do the chat's vectors, which are keyed by the hash of each fact's line and
     so stay valid: the first search of a conversation finds them, as in the app, and does not embed every fact again.
-    Returns the copy's runs folder."""
+    The store's company rules are copied too, when it has some. Returns the copy's runs folder."""
     source = Bid(Layout(store), bid)
     chat, corrections = str(source.paths.chat), source.paths.corrections.name
 
@@ -376,6 +376,10 @@ def copy_bid(store: Path, bid: str, to: Path) -> Path:
         found = stored_of(source.layout, d)
         if found is not None:
             shutil.copytree(found.paths.folder, Layout(to).result(d.doc_id, d.result).folder)
+    rules = source.layout.company_rules  # the company's rules belong to the store, not the bid: `get_company_rules` reads them
+    if rules.exists():
+        Layout(to).company_rules.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(rules, Layout(to).company_rules)
     return to
 
 

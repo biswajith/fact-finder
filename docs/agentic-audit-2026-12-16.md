@@ -53,7 +53,7 @@ does just as well first:
 ## Suggested order
 
 1. ~~Delete the dead code~~ (done 2026-12-16).
-2. **Pilot: company rules as a skill** around one tool. Low risk, and `eval policy` already scores it.
+2. **Pilot: company rules as a skill** around one tool. Low risk, and `eval policy` already scores it. Built 2026-12-16, not yet run on a model (cases: `evals/chat/company-rules-blind.yaml`).
 3. **Fold the Bids-page chat into the one orchestrator** (~230 lines), keeping the "one bid's facts never leak into
    another" rule in code.
 4. **Move prompt wording and assembly into skill files** (~500 lines). `eval chat` already measures it.
