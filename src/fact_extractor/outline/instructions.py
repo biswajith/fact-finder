@@ -3,9 +3,9 @@ again. Pure code.
 
 An instruction: {"id" (I1, I2, ...), "source" ("words"|"answer"), "words" (the customer's exact words; for an answer that changed the
 outline, the question and their answer, composed by code), "at", "state" ("applied"|"not applied"|"withdrawn"), "reason" (why it
-is not applied), "did" (the change lines of the last time it changed the outline), "guidance" (what set_guidance named for it: a
-part key, a group key or "whole"; only an instruction stored before the outline stopped planning has any), "guided" (those, by title,
-the last time it guided a plan: keys change when the outline is made again), "withdrawn_at"}.
+is not applied), "did" (the change lines of the last time it changed the outline), "guided" (the parts, by title, whose plan it guided
+before the outline stopped planning: only an older record has any; one stored earlier still holds them as "guidance", their keys),
+"withdrawn_at"}.
 
 Nothing more is kept. When the outline is made again, every instruction not withdrawn is an open finding of check I again, with
 the customer's words and what it did last time, and the repair agent applies it again with the tools or says with no_change why
@@ -16,11 +16,10 @@ being that it belongs to the content outline, and it stays (`writing_only`).
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 
 from ..domain.records import Rec, as_list, recs, strs, sub, text
 from ..domain.types import Json
-from ..matrix.model import WHOLE
 from .draft import ACTS_ON, EDIT_TOOLS, Draft
 from .gather import one_line
 
@@ -41,7 +40,7 @@ def next_id(instructions: list[Rec]) -> str:
 
 
 def withdraw(instr: Rec, at: str) -> None:
-    """The instruction no longer applies: it is not applied again and its guidance stops. What it changed stays."""
+    """The instruction no longer applies: it is not applied again. What it changed stays."""
     instr["state"], instr["withdrawn_at"] = "withdrawn", at
 
 
@@ -88,13 +87,8 @@ def changes_of(draft: Draft, fid: str, since: int) -> list[Rec]:
 
 
 def did_of(changes: Iterable[Rec]) -> list[str]:
-    """What the changes that changed the outline did (done and no_change, and the kept set_guidance, change nothing in it)."""
+    """What the changes that changed the outline did (done and no_change change nothing in it)."""
     return [text(c, "did") for c in changes if c.get("tool") in EDIT_TOOLS]
-
-
-def guidance_of(changes: Iterable[Rec]) -> list[str]:
-    # Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md).
-    return [text(c, "guidance") for c in changes if text(c, "guidance")]
 
 
 def writing_only(instr: Rec) -> bool:
@@ -105,12 +99,7 @@ def writing_only(instr: Rec) -> bool:
 
 def leave_for_content_outline(instr: Rec) -> None:
     """The instruction stays, its words and its old guidance kept, and is not applied: it belongs to the writer's content outline."""
-    instr.update(state="not applied", reason=CONTENT_OUTLINE, guided=as_list(guided_before(instr)), guidance=[])
-
-
-def guided_name(draft: Draft, p: str) -> str:
-    """A part by its key and title, a group as "group V1 Title", or the whole response."""
-    return draft.place_text(p) if p == WHOLE or p in draft.group_keys() else draft.name(p)
+    instr.update(state="not applied", reason=CONTENT_OUTLINE, guided=as_list(guided_before(instr)))
 
 
 def guided_before(instr: Rec) -> list[str]:
@@ -123,24 +112,20 @@ def instruction_of(draft: Draft, fid: str, *, since: int, words: str, source: st
     answered finding, and the instruction takes the next id."""
     mine = changes_of(draft, fid, since)
     iid = fid if source == "words" else next_id(draft.instructions)
-    guidance = guidance_of(mine)
     return {"id": iid, "source": source, "words": words, "at": at, "state": "applied", "reason": "", "did": as_list(did_of(mine)),
-            "guidance": as_list(guidance), "guided": as_list(guided_name(draft, g) for g in guidance), "withdrawn_at": ""}
+            "guided": [], "withdrawn_at": ""}
 
 
 def settle_again(draft: Draft, instr: Rec, *, since: int) -> None:
     """An instruction handed back to the agent on an outline made again gets its state from how its finding ended: applied (its
-    did and guidance now those of this outline; did and guided kept when nothing needed changing), else not applied with the reason.
-    `done` is refused for one that guided a plan last time and guides none now (`edits.done`), so it is never applied guiding nothing."""
+    did now that of this outline; did and guided kept when nothing needed changing), else not applied with the reason."""
     f = draft.findings[text(instr, "id")]
     mine = changes_of(draft, text(f, "id"), since)
     state = text(f, "state")
     if state == "fixed":
-        guidance = guidance_of(mine)
-        instr.update(state="applied", reason="", did=as_list(did_of(mine) or strs(instr, "did")), guidance=as_list(guidance),
-                     guided=as_list([guided_name(draft, g) for g in guidance] or guided_before(instr)))
+        instr.update(state="applied", reason="", did=as_list(did_of(mine) or strs(instr, "did")), guided=as_list(guided_before(instr)))
         return
-    instr.update(state="not applied", guidance=[])
+    instr.update(state="not applied")
     if state == "left":
         instr["reason"] = text(f, "reason")
     elif state == "asked":
@@ -152,48 +137,10 @@ def settle_again(draft: Draft, instr: Rec, *, since: int) -> None:
 
 
 # ---- reading them
-def guidance_by_part(draft: Draft) -> dict[str, list[Rec]]:
-    # Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md).
-    """part key -> the instructions not withdrawn whose guidance names it, its group or the whole response, in the order given (one
-    not applied on an outline made again guides nothing; one not applied after a change in words that set guidance and then ended
-    with no_change keeps the guidance it set). A part merged or removed into another since passes its guidance on to that one."""
-    keys = draft.keys()
-    out: dict[str, list[Rec]] = {}
-    for instr in draft.instructions:
-        if text(instr, "state") == "withdrawn":
-            continue
-        for target in strs(instr, "guidance"):
-            for k in guided_parts(draft, followed(target, draft.gone, keys)):
-                if instr not in out.setdefault(k, []):
-                    out[k].append(instr)
-    return out
-
-
-def followed(k: str, gone: Mapping[str, str], keys: list[str]) -> str:
-    """A part key followed through the parts merged or removed into another, to the part it is now."""
-    seen: set[str] = set()
-    while k not in keys and k in gone and k not in seen:
-        seen.add(k)
-        k = gone[k]
-    return k
-
-
-def guided_parts(draft: Draft, target: str) -> list[str]:
-    # Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md).
-    """The parts a guidance target stands for: every part for the whole response, a group's parts, or the part."""
-    if target == WHOLE:
-        return draft.keys()
-    g = next((g for g in draft.groups if g.get("key") == target), None)
-    if g is not None:
-        return strs(g, "parts")
-    return [target] if draft.part(target) else []
-
-
 def shown_instructions(record: Rec) -> list[Rec]:
     """The record's instructions as their readers show them: {"id", "words", "source", "at", "state", "reason", "withdrawn_at", "did",
-    "guidance"}. `guidance` is always empty: the outline plans no part, so the guidance an older record's parts hold is ignored."""
-    return [{**{k: text(i, k) for k in ("id", "words", "source", "at", "state", "reason", "withdrawn_at")}, "did": as_list(strs(i, "did")),
-             "guidance": []} for i in recs(record, "instructions")]
+    "guided"}."""
+    return [{**{k: text(i, k) for k in ("id", "words", "source", "at", "state", "reason", "withdrawn_at")}, "did": as_list(strs(i, "did"))} for i in recs(record, "instructions")]
 
 
 # ---- after a customer change

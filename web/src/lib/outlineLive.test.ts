@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { OutlineItem, OutlinePage, OutlinePagePart, OutlinePlan } from '../api/types';
+import type { OutlineItem, OutlinePage, OutlinePagePart } from '../api/types';
 import { applyBuild, emptyDraft, type BuildItem, type BuildPart, type OutlineDraft } from './outlineBuild';
 import { countChanges, emptyPage, liveFrom, liveFromStored, notesOf, runFacts, withFlash, withPartLinks, type RunFacts } from './outlineLive';
 import { outlineProgress } from './outlineProgress';
@@ -8,10 +8,9 @@ const item = (label: string, over: Partial<OutlineItem> = {}): OutlineItem =>
   ({ label, text: `${label} words`, list: 'requirement', main: '', places: [], status: '', reason: '', say: '', heading: '', same_as: '', conflicts: [], fact_ids: [`f_${label}`], nothing_to_write: false, ...over });
 const part = (key: string, over: Partial<OutlinePagePart> = {}): OutlinePagePart => ({
   key, title: key, kind: 'section', proposed: false, limit: '', group: '', purpose: '', buyer_words: '', returned_as: [], tables: [], items: [], also: [],
-  criteria: [], plan: null, plan_faults: [], guidance: [],
+  criteria: [],
   budget: '', due: '', owner: '', owner_is_reviewer: false, reviewer: '', status: 'Not started', ...over,
 });
-const plan: OutlinePlan = { what_it_is: 'The prices', must_show: [], risks: [], split: { decision: '', reason: '', at_part_level: [], subsections: [] } };
 const stored = (parts: OutlinePagePart[], over: Partial<OutlinePage> = {}): OutlinePage => ({ ...emptyPage(), id: 'o_1', parts, ...over });
 
 const bpart = (key: string, over: Partial<BuildPart> = {}): BuildPart => ({ key, title: key, group: '', added: false, purpose: '', ...over });
@@ -78,10 +77,9 @@ describe('liveFrom, a full make', () => {
     expect(o.parts[0].items.map((i) => i.label)).toEqual(['R1']);
   });
 
-  it('has parts waiting while it finds them (step 2) and no plan on any', () => {
+  it('has parts waiting while it finds them (step 2)', () => {
     const o = stage('find', parts(bpart('S1'), bpart('S2')));
     expect(states(o)).toEqual([['S1', 'waiting'], ['S2', 'waiting']]);
-    expect(o.parts.map((p) => p.plan)).toEqual([null, null]);
   });
 
   it('says every part is ready when the run puts the outline together', () => {
@@ -89,12 +87,11 @@ describe('liveFrom, a full make', () => {
   });
 
   it('merges the draft with the stored outline: the draft\'s parts and order, the stored data for a part it has, the stored items\' facts', () => {
-    const s = stored([part('S2', { buyer_words: 'the buyer said', kind: 'form', plan, items: [item('R2', { main: 'S2' })] }), part('S9', { title: 'Gone' })]);
+    const s = stored([part('S2', { buyer_words: 'the buyer said', kind: 'form', items: [item('R2', { main: 'S2' })] }), part('S9', { title: 'Gone' })]);
     const o = liveFrom(s, draftOf(parts(bpart('S1'), bpart('S2')), items(bitem('R2', 'S2'))), FULL('place'));
     expect(o.parts.map((p) => p.key)).toEqual(['S1', 'S2']);
     expect(o.parts[1]).toMatchObject({ buyer_words: 'the buyer said', kind: 'form', title: 'S2' });
     expect(o.parts[1].items[0].fact_ids).toEqual(['f_R2']);
-    expect(o.parts[1].plan).toBeNull(); // the old plan is not shown for a part being made again
     expect(o.id).toBe('o_1');
   });
 
@@ -123,20 +120,18 @@ describe('liveFrom, a full make', () => {
 });
 
 describe('liveFrom, a change in words', () => {
-  const s = stored([part('S1', { items: [item('R1', { main: 'S1' })] }), part('S2', { plan, items: [item('R2', { main: 'S2' })] }), part('S3', { plan })]);
+  const s = stored([part('S1', { items: [item('R1', { main: 'S1' })] }), part('S2', { items: [item('R2', { main: 'S2' })] }), part('S3')]);
   const opening = [parts(bpart('S1'), bpart('S2'), bpart('S3')), items(bitem('R1', 'S1'), bitem('R2', 'S2'))];
 
-  it('keeps every part ready and readable, with its plan, when nothing changed yet', () => {
+  it('keeps every part ready and readable when nothing changed yet', () => {
     const o = liveFrom(s, draftOf(...opening), CHANGE);
     expect(states(o)).toEqual([['S1', 'ready'], ['S2', 'ready'], ['S3', 'ready']]);
-    expect(o.parts[1].plan).toEqual(plan);
   });
 
   it('puts only the parts whose items changed through placing', () => {
     const moved = [...opening, items(bitem('R1', 'S3'))];
     const o = liveFrom(s, draftOf(...moved), CHANGE);
     expect(states(o)).toEqual([['S1', 'placing'], ['S2', 'ready'], ['S3', 'placing']]);
-    expect(o.parts[1].plan).toEqual(plan);
   });
 
   it('puts a part named by an open finding as being fixed, and a part the change adds through the states', () => {

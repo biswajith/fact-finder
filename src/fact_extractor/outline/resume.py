@@ -15,19 +15,15 @@ from collections.abc import Mapping
 from ..domain.records import Rec, as_list, items, number, rec_of, recs, strs, sub, text
 from ..ledger import Ledger
 from ..matrix import View
-from ..matrix.model import WHOLE
 from .asking import Asker
 from .draft import Draft
 from .errors import OutlineError
 from .fields import planning_of
 from .gather import Gathered, gather, made_from
 from .repair import report, repair_turns, revalidate_questions
-from .run import add_totals, items_info, part_record, plan_parts, sort_items, take_draft
+from .run import add_totals, items_info, sort_items, take_draft
 from .state import Run
 
-PLAN_FIELDS = ("title", "kind", "limit", "group", "buyer_words", "purpose", "tables", "returned_as", "returned_purpose", "items", "also",
-               "criteria", "rules", "guidance")  # a part is planned again when one differs
-EMPTY_WHEN_MISSING = ("guidance",)  # fields a record made before they existed does not have: read as []
 SETTLED = ("fixed", "left")  # how a finding of the customer's words can end
 ASKED = ("the outline's repair step asked a question instead of carrying out the instruction ({question}), so nothing was changed: "
          "say the change more exactly, naming the part or item and where it should go, and send it again")
@@ -135,39 +131,3 @@ async def remade(run: Run, d: Draft, record: Rec, *, turns: int) -> None:
     sort_items(run)
     run.asker.say("Putting the outline together")
     add_totals(run)
-
-
-# ---- kept for the content-outline tool
-def mains_of(record: Rec) -> dict[str, str]:
-    """label -> where the stored outline answers the item in full, in words (as the plan of a part that only mentions it was shown).
-    Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md)."""
-    names = {text(p, "key"): text(p, "title") for p in [*recs(record, "parts"), *recs(record, "groups")]}
-    out: dict[str, str] = {}
-    for x in recs(record, "items"):
-        m = text(x, "main")
-        out[text(x, "label")] = "the whole response" if m == WHOLE else f"{m} {names[m]}" if m in names else m
-    return out
-
-
-def same_input(run: Run, p: Rec, *, old: Rec, mains: Mapping[str, str]) -> bool:
-    """Whether the part's plan would be written from what the stored part's plan was: the same fields, and every item only mentioned
-    here answered in full at the same place. Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md)."""
-    now = part_record(run, p)
-    if any(now.get(f, [] if f in EMPTY_WHEN_MISSING else None) != old.get(f, [] if f in EMPTY_WHEN_MISSING else None) for f in PLAN_FIELDS):
-        return False
-    return all(run.main_words(x) == mains.get(x.label) for x in run.also_items[text(p, "key")])
-
-
-async def plan_changed(run: Run, record: Rec) -> None:
-    # Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md).
-    """Each part keeps its stored plan, unless it is new or what the plan was written from differs."""
-    was = {text(p, "key"): p for p in recs(record, "parts")}
-    mains = mains_of(record)
-    again: list[Rec] = []
-    for p in run.parts:
-        old = was.get(text(p, "key"))
-        if old is not None and same_input(run, p, old=old, mains=mains):
-            run.plans[text(p, "key")] = {"plan": old.get("plan"), "check": as_list(strs(old, "plan_faults")), "first": []}
-        else:
-            again.append(p)
-    await plan_parts(run, again)

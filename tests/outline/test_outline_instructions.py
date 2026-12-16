@@ -1,4 +1,4 @@
-"""The customer's instructions: what is kept of one (their words, its state, what it did, its guidance), the findings a customer
+"""The customer's instructions: what is kept of one (their words, its state, what it did), the findings a customer
 change opens, and the outline made again, which hands each instruction back to the repair agent as their words. Made-up outlines;
 no model is called (the agent is scripted)."""
 
@@ -6,15 +6,15 @@ from __future__ import annotations
 
 import asyncio
 
-from draftkit import AT, GOOD, applied, asker, by_prompt, call, draft, guided, ids, instructed, placed, refreshed, refused, shifted
+from draftkit import AT, GOOD, applied, asker, by_prompt, call, draft, ids, instructed, placed, refreshed, shifted
 
 from fact_extractor.outline.findings import open_findings, refresh
-from fact_extractor.outline.instructions import (CONTENT_OUTLINE, WHAT_AGAIN, WHAT_EDIT, answer_words, guided_before, writing_only, guidance_by_part, instruction_finding, instruction_of,
-                                                 leave_for_customer, named_refs, shown_instructions, standing, withdraw)
+from fact_extractor.outline.instructions import (CONTENT_OUTLINE, WHAT_AGAIN, WHAT_EDIT, answer_words, guided_before, writing_only, instruction_finding, instruction_of,
+                                                 leave_for_customer, named_refs, shown_instructions)
 from fact_extractor.outline.repair import repair_outline
 from fact_extractor.outline.texts import REPAIR
 
-FIELDS = ["id", "source", "words", "at", "state", "reason", "did", "guidance", "guided", "withdrawn_at"]
+FIELDS = ["id", "source", "words", "at", "state", "reason", "did", "guided", "withdrawn_at"]
 TO_FORM = "answer R5 in the certification form"
 MOVED = "Moved 1 item(s) (R5) from S1 (Technical response) to S4 (Certification form) (the customer's words: \"answer R5 in the certification form\")"
 
@@ -37,11 +37,11 @@ def repair_asks(model) -> list[str]:
 def test_an_instruction_keeps_the_words_its_state_what_it_changed_and_what_it_guides():
     d = refreshed()
     i = instructed(d, "answer R5 in the certification form and lead pricing with the total", [
-        {"tool": "move_items", "labels": ["R5"], "from": "S1", "to": "S4"}, {"tool": "set_guidance", "part": "S3"}])
+        {"tool": "move_items", "labels": ["R5"], "from": "S1", "to": "S4"}])
     assert list(i) == FIELDS
-    assert (i["id"], i["source"], i["at"], i["state"], i["reason"], i["guidance"], i["withdrawn_at"]) == ("I1", "words", AT, "applied", "", ["S3"], "")
-    assert i["guided"] == ["S3 (Pricing)"]  # by title: the keys change when the outline is made again
-    assert i["did"] == [MOVED.replace("answer R5 in the certification form", i["words"])]  # set_guidance and done change nothing in it
+    assert (i["id"], i["source"], i["at"], i["state"], i["reason"], i["withdrawn_at"]) == ("I1", "words", AT, "applied", "", "")
+    assert i["guided"] == []
+    assert i["did"] == [MOVED.replace("answer R5 in the certification form", i["words"])]  # done changes nothing in it
 
 
 def test_an_answer_takes_the_next_id_and_its_words_are_the_question_and_the_answer():
@@ -66,28 +66,14 @@ def test_the_words_name_the_parts_and_items_the_outline_has_a_twin_by_its_placed
         "words": "move R5 to S4"}
 
 
-def test_guidance_reaches_the_part_its_groups_parts_or_every_part_and_a_merged_part_passes_it_on():
-    d = refreshed(groups=[{"key": "V1", "title": "Volume 1", "parts": ["S3", "S4"]}])
-    whole = instructed(d, "keep it short", [{"tool": "set_guidance", "part": "whole"}])
-    one = instructed(d, "lead the extras with the go-live date", [{"tool": "set_guidance", "part": "S2"}])
-    instructed(d, "stress the warranty", [{"tool": "set_guidance", "part": "V1"}])
-    by = guidance_by_part(d)
-    assert {k: [i["id"] for i in v] for k, v in by.items()} == {"S1": ["I1"], "S2": ["I1", "I2"], "S3": ["I1", "I3"], "S4": ["I1", "I3"]}
-    instructed(d, "fold the extras into the technical response", [{"tool": "merge_parts", "keep": "S1", "drop": "S2"}])
-    assert [i["id"] for i in guidance_by_part(d)["S1"]] == ["I1", "I2"]  # S2 is part of S1 now
-    withdraw(one, AT)
-    assert [i["id"] for i in guidance_by_part(d)["S1"]] == ["I1"] and whole["state"] == "applied"
-    assert [i["id"] for i in standing(d.instructions)] == ["I1", "I3", "I4"]
-
-
 def test_shown_instructions_ignore_the_guidance_of_the_parts_and_the_fields_of_older_records():
-    old = given("I1", "lead pricing with the total", guidance=("S3",), calls=[{"tool": "set_guidance", "part": "S3"}], anchors={}, pins=[])
+    old = given("I1", "lead pricing with the total", guidance=("S3",), anchors={}, pins=[])
     gone = given("I2", "drop the extras", state="withdrawn")
     record = {"parts": [{"key": "S1", "guidance": []}, {"key": "S7", "guidance": ["I1"]}], "instructions": [old, gone]}
     assert shown_instructions(record) == [{"id": "I1", "words": "lead pricing with the total", "source": "words", "at": AT, "state": "applied",
-                                           "reason": "", "withdrawn_at": "", "did": [], "guidance": []},
+                                           "reason": "", "withdrawn_at": "", "did": []},
                                           {"id": "I2", "words": "drop the extras", "source": "words", "at": AT, "state": "withdrawn",
-                                           "reason": "", "withdrawn_at": AT, "did": [], "guidance": []}]
+                                           "reason": "", "withdrawn_at": AT, "did": []}]
 
 
 # ---- findings a customer change opens
@@ -125,7 +111,7 @@ def test_a_remake_hands_each_standing_instruction_back_in_order_after_the_outlin
     i1, i2, i3 = d.instructions
     assert (i1["state"], i1["reason"], i1["did"]) == ("applied", "", [d.changes[2]["did"]]) and "S3 (Certification form)" in i1["did"][0]
     assert (i2["state"], "I2" in d.findings) == ("withdrawn", False)
-    assert (i3["state"], i3["reason"], i3["guidance"], i3["did"]) == ("not applied", CONTENT_OUTLINE, [], []) and guidance_by_part(d) == {}
+    assert (i3["state"], i3["reason"], i3["did"]) == ("not applied", CONTENT_OUTLINE, []) and i3["guided"] == ["S3"]
     assert rep["turns"] == 2 and [c["finding"] for c in rep["changes"]] == [k2, k3, "I1", "I1"]
 
 
@@ -195,9 +181,6 @@ def test_the_findings_a_part_added_again_opens_are_left_for_the_customer():
 
 
 GUIDED = "lead pricing with the total"
-GUIDES_NOTHING = ('done: instruction I1 guided the plan of S3 (Pricing) on the earlier outline and guides nothing in this one; call '
-                  'set_guidance on the part, group or "whole" of this outline it belongs to, then done; or call no_change with the reason it '
-                  "no longer applies")
 
 
 def test_a_remake_does_not_hand_back_an_instruction_that_only_guided_a_plan_it_is_kept_not_applied_for_the_content_outline():
@@ -208,8 +191,8 @@ def test_a_remake_does_not_hand_back_an_instruction_that_only_guided_a_plan_it_i
     run(repair_outline(a, d))
     assert len(repair_asks(model)) == 1 and "I1" not in repair_asks(model)[0].split("SETTLED")[0] and "I1" not in d.findings
     (i1,) = d.instructions
-    assert (i1["words"], i1["state"], i1["reason"], i1["guidance"], i1["guided"]) == (
-        GUIDED, "not applied", CONTENT_OUTLINE, [], ["S3 (Pricing)"]) and guidance_by_part(d) == {}
+    assert (i1["words"], i1["state"], i1["reason"], i1["did"], i1["guided"]) == (
+        GUIDED, "not applied", CONTENT_OUTLINE, [], ["S3 (Pricing)"])
     b, again = asker(by_prompt(repair=[own]))  # made again once more: it stays so
     run(repair_outline(b, d))
     assert d.instructions[0]["state"] == "not applied" and d.instructions[0]["reason"] == CONTENT_OUTLINE and not any("I1 | I |" in u for u in repair_asks(again))
@@ -228,13 +211,4 @@ def test_a_record_made_before_titles_were_kept_is_read_by_its_keys_and_an_instru
     run(repair_outline(a, d))
     shown = repair_asks(model)[1]
     assert "the plan it guided then" not in shown and f"I2 | I | {WHAT_AGAIN} | none | R5 | none\n" in shown
-    assert d.instructions[0]["state"] == "applied" and d.instructions[0]["guidance"] == []
-
-
-def test_done_is_refused_for_a_kept_instruction_that_guided_a_plan_and_guides_nothing_in_the_kept_guidance_code():
-    d = shifted([])
-    refresh(d)
-    d.findings["I1"] = {**instruction_finding("I1", GUIDED, d, what=WHAT_AGAIN), "again": True, "earlier": [], "guided_before": ["S3 (Pricing)"]}
-    assert refused(d, call("done", "I1", reason="it already holds")) == GUIDES_NOTHING
-    guided(d, "I1", "S2")
-    assert applied(d, call("done", "I1")).startswith("Carried out the customer's instruction I1")
+    assert d.instructions[0]["state"] == "applied"

@@ -4620,25 +4620,6 @@
         "title": "OutlineGroupView",
         "type": "object"
       },
-      "OutlineGuidanceView": {
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "words": {
-            "title": "Words",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "words"
-        ],
-        "title": "OutlineGuidanceView",
-        "type": "object"
-      },
       "OutlineInstructionView": {
         "additionalProperties": false,
         "description": "One of the customer's instructions kept with the outline: a change in their words, or an answer that changed the outline. Its\nwords are handed back to the outline's agent, which applies it again, when the outline is made again.",
@@ -4652,13 +4633,6 @@
               "type": "string"
             },
             "title": "Did",
-            "type": "array"
-          },
-          "guidance": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Guidance",
             "type": "array"
           },
           "id": {
@@ -4703,8 +4677,7 @@
           "at",
           "state",
           "reason",
-          "did",
-          "guidance"
+          "did"
         ],
         "title": "OutlineInstructionView",
         "type": "object"
@@ -5160,13 +5133,6 @@
             "title": "Group",
             "type": "string"
           },
-          "guidance": {
-            "items": {
-              "$ref": "#/components/schemas/OutlineGuidanceView"
-            },
-            "title": "Guidance",
-            "type": "array"
-          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/OutlineItemView"
@@ -5195,23 +5161,6 @@
             "default": false,
             "title": "Owner Is Reviewer",
             "type": "boolean"
-          },
-          "plan": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/OutlinePlanView"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "plan_faults": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Plan Faults",
-            "type": "array"
           },
           "proposed": {
             "title": "Proposed",
@@ -5269,10 +5218,7 @@
           "tables",
           "items",
           "also",
-          "criteria",
-          "plan",
-          "plan_faults",
-          "guidance"
+          "criteria"
         ],
         "title": "OutlinePartPageView",
         "type": "object"
@@ -5358,67 +5304,6 @@
           "criteria"
         ],
         "title": "OutlinePartView",
-        "type": "object"
-      },
-      "OutlinePlanItemView": {
-        "additionalProperties": false,
-        "properties": {
-          "headline": {
-            "default": "",
-            "title": "Headline",
-            "type": "string"
-          },
-          "labels": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Labels",
-            "type": "array"
-          },
-          "text": {
-            "title": "Text",
-            "type": "string"
-          }
-        },
-        "required": [
-          "text",
-          "labels"
-        ],
-        "title": "OutlinePlanItemView",
-        "type": "object"
-      },
-      "OutlinePlanView": {
-        "additionalProperties": false,
-        "properties": {
-          "must_show": {
-            "items": {
-              "$ref": "#/components/schemas/OutlinePlanItemView"
-            },
-            "title": "Must Show",
-            "type": "array"
-          },
-          "risks": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Risks",
-            "type": "array"
-          },
-          "split": {
-            "$ref": "#/components/schemas/OutlineSplitView"
-          },
-          "what_it_is": {
-            "title": "What It Is",
-            "type": "string"
-          }
-        },
-        "required": [
-          "what_it_is",
-          "must_show",
-          "risks",
-          "split"
-        ],
-        "title": "OutlinePlanView",
         "type": "object"
       },
       "OutlinePlanningCountsView": {
@@ -5600,73 +5485,6 @@
           }
         },
         "title": "OutlineRepairView",
-        "type": "object"
-      },
-      "OutlineSplitView": {
-        "additionalProperties": false,
-        "properties": {
-          "at_part_level": {
-            "items": {
-              "type": "string"
-            },
-            "title": "At Part Level",
-            "type": "array"
-          },
-          "decision": {
-            "enum": [
-              "split",
-              "no split",
-              ""
-            ],
-            "title": "Decision",
-            "type": "string"
-          },
-          "reason": {
-            "title": "Reason",
-            "type": "string"
-          },
-          "subsections": {
-            "items": {
-              "$ref": "#/components/schemas/OutlineSubsectionView"
-            },
-            "title": "Subsections",
-            "type": "array"
-          }
-        },
-        "required": [
-          "decision",
-          "reason",
-          "at_part_level",
-          "subsections"
-        ],
-        "title": "OutlineSplitView",
-        "type": "object"
-      },
-      "OutlineSubsectionView": {
-        "additionalProperties": false,
-        "properties": {
-          "labels": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Labels",
-            "type": "array"
-          },
-          "proposed": {
-            "title": "Proposed",
-            "type": "boolean"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "title",
-          "proposed",
-          "labels"
-        ],
-        "title": "OutlineSubsectionView",
         "type": "object"
       },
       "OverviewLayoutIn": {

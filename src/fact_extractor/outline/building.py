@@ -1,9 +1,9 @@
 """The outline as it is built, for the page to draw while the run goes: the events sent to `Asker.show` (docs/CHAT.md, `outline_build`).
 
-Six kinds, each a dict with "kind": `read` (how many items of each list and rules were read, no texts), `prescribed` (the titles of the
+Five kinds, each a dict with "kind": `read` (how many items of each list and rules were read, no texts), `prescribed` (the titles of the
 parts the buyer sets out), `parts` (every part of the response, in order, sent again in full whenever a fix changes them), `items`
 (upserted by label: where each item sits, sent as each placing batch finishes and after every fix that moves one), `finding` (upserted
-by id: what the check found, its state and what was done about it) and `written` (a part's plan, in the shape the page gets).
+by id: what the check found, its state and what was done about it).
 
 Code only: it reads the run and the draft and reports them. What the page was last shown is kept in `Seen`, so a fix sends only
 what changed. Part keys never reach words the customer reads: `in_words` puts each part's title in their place.
@@ -16,8 +16,7 @@ from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from ..domain.records import Rec, as_list, items, recs, strs, sub, text
-from ..domain.types import Json
+from ..domain.records import Rec, as_list, strs, text
 from ..matrix.model import WHOLE
 from .placing import bucket
 from .shaping import labels_of
@@ -53,24 +52,6 @@ def in_words(line: str, names: Mapping[str, str]) -> str:
     return KEY.sub(lambda m: names.get(m.group(0)) or m.group(0), line)
 
 
-def plan_shown(plan: Json) -> Rec | None:
-    # Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md).
-    """A part's plan as the page shows it, whatever shape it was stored in: {"what_it_is", "must_show": [{"headline", "text", "labels"}], "risks",
-    "split": {"decision", "reason", "at_part_level", "subsections": [{"title", "proposed", "labels"}]}}; None when there is none."""
-    if not isinstance(plan, dict):
-        return None
-    sp = sub(plan, "split")
-    decision = text(sp, "decision")
-    return {"what_it_is": text(plan, "what_it_is"),
-            "must_show": [{"headline": text(m, "headline"), "text": text(m, "text"), "labels": as_list(labels_of(m.get("labels")))}
-                          for m in recs(plan, "must_show")],
-            "risks": [str(r) for r in items(plan, "risks") if isinstance(r, str)],
-            "split": {"decision": decision if decision in ("split", "no split") else "", "reason": text(sp, "reason"),
-                      "at_part_level": as_list(labels_of(sp.get("at_part_level"))),
-                      "subsections": [{"title": text(s, "title"), "proposed": s.get("proposed") is True, "labels": as_list(labels_of(s.get("labels")))}
-                                      for s in recs(sp, "subsections")]}}
-
-
 # ---- the events
 def read_event(counts: Mapping[str, int]) -> Rec:
     """{"kind": "read", "counts": {"requirements", "gates", "criteria", "rules"}}: numbers only."""
@@ -104,11 +85,6 @@ def finding_view(f: Rec, changes: Iterable[Rec], names: Mapping[str, str]) -> Re
     i = text(f, "id")
     return {"kind": "finding", "id": i, "text": in_words(text(f, "what"), names), "state": STATE[text(f, "state")],
             "parts": as_list(strs(f, "parts")), "did": [in_words(text(c, "did"), names) for c in changes if c.get("finding") == i]}
-
-
-def written_event(key: str, plan: Json) -> Rec:
-    # Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md).
-    return {"kind": "written", "part": key, "plan": plan_shown(plan)}
 
 
 # ---- sending what changed

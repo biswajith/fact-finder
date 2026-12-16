@@ -1,4 +1,4 @@
-"""The customer changes a stored outline in their own words, gives a part guidance, withdraws an instruction, answers a question
+"""The customer changes a stored outline in their own words, withdraws an instruction, answers a question
 (which keeps an instruction too), and the outline made again hands their instructions back to the agent, which applies them again.
 No real model is called."""
 
@@ -12,10 +12,7 @@ from fact_extractor.llm.scripted import Scripted
 from fact_extractor.outline import (Answer, OutlineError, answer_question, check_edit, edit_outline, editable, make_outline,
                                     Watch, withdraw_instruction)
 from fact_extractor.outline.edits import CHANGED
-from fact_extractor.outline.planning import GUIDANCE_HEAD
-from fact_extractor.outline.resume import plan_changed
-from fact_extractor.outline.run import drafted_run
-from fact_extractor.outline.texts import PLAN, REPAIR
+from fact_extractor.outline.texts import REPAIR
 
 WORDS = "answer R3 in the price form, and fold the management part into the technical part"
 MOVE_AND_MERGE = [[{"tool": "move_items", "labels": ["R3"], "from": "S1", "to": "S3"}, {"tool": "merge_parts", "keep": "S1", "drop": "S2"}],
@@ -47,7 +44,7 @@ async def test_an_edit_in_words_keeps_the_instruction_and_plans_no_part(tmp_path
     _, _, old, got, model = await edited(tmp_path, WORDS, MOVE_AND_MERGE, progress=said.append)
     new = got.record
     assert new is not None and "id" not in new and new["answered_from"] == "o_0123456789" and new["built_from"] == old["built_from"]
-    assert len(asked_of(model, REPAIR)) == 2 and asked_of(model, PLAN) == []  # no part is planned
+    assert len(asked_of(model, REPAIR)) == 2
     assert said == [  # each change said as it is made, with the parts' titles for their keys
         "Changing the outline (turn 1 of 6)",
         f'Moved 1 item(s) (R3) from 3 Technical to Form P Price form (the customer\'s words: "{WORDS[:80]}")',
@@ -56,7 +53,7 @@ async def test_an_edit_in_words_keeps_the_instruction_and_plans_no_part(tmp_path
     assert [(p["key"], p["items"]) for p in new["parts"]] == [("S1", ["R1", "R4", "R6", "R7", "G1", "G2", "G3"]), ("S3", ["R3"])]
     (instr,) = new["instructions"]
     assert instr == {"id": "I1", "source": "words", "words": WORDS, "at": instr["at"], "state": "applied", "reason": "", "did": DID,
-                     "guidance": [], "guided": [], "withdrawn_at": ""} and instr["at"][:4] == "2026"
+                     "guided": [], "withdrawn_at": ""} and instr["at"][:4] == "2026"
     assert not any(k in p for p in new["parts"] for k in ("plan", "plan_faults", "guidance")) and new["version"] == 3
     assert got.edited == {"instruction": "I1", "words": WORDS, "state": "applied", "did": DID, "refused": [], "why_not": "",
                           "also_changed": [], "changed": True}
@@ -79,34 +76,20 @@ async def test_a_part_that_only_mentions_an_item_whose_main_place_moved_is_not_p
     new = got.record
     assert [(p["key"], p["also"]) for p in new["parts"]] == [("S1", []), ("S2", ["R1"]), ("S3", [])] == [
         (p["key"], [] if p["key"] == "S1" else p["also"]) for p in old["parts"]]
-    assert asked_of(model, PLAN) == []
 
 
 async def test_a_writing_instruction_is_not_stored_as_guidance_and_changes_nothing(tmp_path):
     _, _, _, got, model = await edited(tmp_path, GUIDE, GUIDE_S2)
-    assert got.record is None and asked_of(model, PLAN) == []  # nothing is stored, no part is planned
+    assert got.record is None  # nothing is stored
     assert got.edited["state"] == "not applied" and got.edited["did"] == [] and got.edited["changed"] is False
     assert got.edited["refused"][0].startswith("'set_guidance' is not a tool. The tools are: ") and "set_guidance," not in got.edited["refused"][0].split("are: ")[1]
     assert "set_guidance" not in REPAIR
 
 
-async def test_a_stored_plan_is_kept_when_what_it_was_written_from_is_the_same_by_the_kept_planning_code(tmp_path):
-    """`resume.plan_changed` is kept for the content-outline tool: a part keeps its plan unless its input changed."""
-    ledger, view, record = await plain_outline(tmp_path)
-    plan = {"what_it_is": "A part", "must_show": [], "items": [], "risks": [], "split": {"decision": "no split", "reason": "", "at_part_level": [], "subsections": []}}
-    stored = {**record, "parts": [{**p, "plan": plan, "plan_faults": [], "guidance": []} for p in record["parts"]]}
-    stored["parts"][1]["title"] = "an earlier title"
-    run = await drafted_run(plain_bot(), ledger, view, about="the whole response")
-    run.asker.client = Scripted(completions=lambda system, user: "not json")
-    await plan_changed(run, stored)
-    assert run.plans["S1"]["plan"] == plan and run.plans["S3"]["plan"] == plan
-    assert [u.split("\n")[1].split(" | ")[0] for s, u in run.asker.client.asked if s == PLAN] == ["S2", "S2"]  # the changed part, asked again once
-
-
 async def test_an_instruction_the_agent_cannot_carry_out_stores_nothing_and_says_why(tmp_path):
     why = "no tool can split a part; ask to add a part and move the items into it"
     _, _, _, got, model = await edited(tmp_path, "split the technical part in two", [[{"tool": "no_change", "reason": why}]])
-    assert got.record is None and asked_of(model, PLAN) == []
+    assert got.record is None
     assert got.edited == {"instruction": "I1", "words": "split the technical part in two", "state": "not applied", "did": [], "refused": [],
                           "why_not": why, "also_changed": [], "changed": False, **UNBACKED}
 
@@ -195,7 +178,6 @@ async def test_a_question_asked_instead_of_carrying_out_the_instruction_is_refus
     assert str(e.value) == ("the outline's repair step asked a question instead of carrying out the instruction (it asked: \"Should R3 be "
                             "answered in the price form or in the technical part?\"), so nothing was changed: say the change more exactly, "
                             "naming the part or item and where it should go, and send it again")
-    assert asked_of(model, PLAN) == []
 
 
 # ---- what is refused, before anything is asked
@@ -282,7 +264,7 @@ async def test_a_remake_hands_the_instruction_back_and_the_agent_applies_it_to_t
 def case_studies(state: str = "applied") -> list[Rec]:
     """An instruction given on an earlier outline, about a proposed part "Case studies" that the outline made again does not have."""
     return [{"id": "I1", "source": "words", "words": "mention R4 in the case studies", "at": "2026-12-07T10:00:00+00:00", "state": state,
-             "reason": "", "did": ["Also mentioned 1 item(s) (R4) at S9 (Case studies)"], "guidance": [],
+             "reason": "", "did": ["Also mentioned 1 item(s) (R4) at S9 (Case studies)"],
              "withdrawn_at": "2026-12-07T11:00:00+00:00" if state == "withdrawn" else ""}]
 
 
@@ -318,4 +300,4 @@ async def test_a_run_with_no_instruction_asks_exactly_what_it_asked_before(tmp_p
     a, b = made_again(), made_again()
     await make_outline(a, ledger, view, about="the whole response")
     await make_outline(b, ledger, view, about="the whole response", instructions=[])
-    assert a.asked == b.asked and not any(x in u for _, u in a.asked for x in (GUIDANCE_HEAD, "THE CUSTOMER'S WORDS", "INSTRUCTIONS, which"))
+    assert a.asked == b.asked and not any(x in u for _, u in a.asked for x in ("THE CUSTOMER'S WORDS", "INSTRUCTIONS, which"))

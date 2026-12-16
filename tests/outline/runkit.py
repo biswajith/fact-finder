@@ -15,7 +15,7 @@ from fact_extractor.llm.scripted import Scripted
 from fact_extractor.matrix import View
 from fact_extractor.outline import Watch
 from fact_extractor.outline.run import make_outline
-from fact_extractor.outline.texts import PLACE, PLAN, REPAIR, REVIEW_ALL, REVIEW_PART, STRUCTURE
+from fact_extractor.outline.texts import PLACE, REPAIR, REVIEW_ALL, REVIEW_PART, STRUCTURE
 
 LEFT_OUT = "R5"  # the item the model leaves out of the response
 
@@ -46,7 +46,7 @@ def bot(*, structure: Callable[[str, int], Rec | str] = lambda user, n: structur
         place: Callable[[str, int], Rec | str] = lambda user, n: place_answer(user),
         review_all: Rec = {"same": [], "file_of": []}, repair: Callable[[str, int], Rec | str] = lambda user, n: {"calls": []}) -> Scripted:
     """A model that answers every step well. `structure(user, n)` and `place(user, n)` give the answer to the n-th ask (from 1) and may be
-    replaced to give a bad one. It never answers a plan: the outline makes no plan call (an ask with the plan prompt fails the call)."""
+    replaced to give a bad one."""
     seen = {"structure": 0, "place": 0, "repair": 0}
 
     def reply(system: str, user: str) -> str:
@@ -62,7 +62,7 @@ def bot(*, structure: Callable[[str, int], Rec | str] = lambda user, n: structur
             seen["place"] += 1
             out = place(user, seen["place"])
         else:
-            raise AssertionError("the proposal outline makes no plan call" if system == PLAN else "an unknown prompt")
+            raise AssertionError("an unknown prompt")
         return out if isinstance(out, str) else json.dumps(out)
 
     return Scripted(completions=reply)

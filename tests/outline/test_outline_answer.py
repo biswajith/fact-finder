@@ -16,7 +16,7 @@ from fact_extractor.outline import (Answer, OutlineError, answer_question, answe
                                     Watch, closed_questions, open_questions, shown_question, store_outline)
 from fact_extractor.outline.draft import REPAIR_TURNS
 from fact_extractor.outline.repair import message
-from fact_extractor.outline.texts import PLAN, REPAIR
+from fact_extractor.outline.texts import REPAIR
 
 BLOCK = "THE CUSTOMER'S WORDS (finding | what they are about | their words)"
 TWO = {"same": [{"parts": ["S2", "S3"], "why": "both describe the monthly service", "certain": True},
@@ -201,7 +201,7 @@ async def test_the_agent_is_shown_the_answer_in_words_in_one_extra_block(tmp_pat
 
 async def test_words_the_agent_settles_with_no_change_make_no_new_outline(tmp_path):
     _, got, model = await answered(tmp_path, Answer("", words="keep them apart"), repair=settle([{"tool": "no_change"}]))
-    assert got.record is None and asked_of(model, PLAN) == [] and len(asked_of(model, REPAIR)) == 1
+    assert got.record is None and len(asked_of(model, REPAIR)) == 1
     assert got.answer == {"finding": got.answer["finding"], "question": ASK, "option": "", "answer": "keep them apart", "state": "left",
                           "did": [f"Left {got.answer['finding']} as it is: the customer said so"], "changed": False}
 
@@ -251,7 +251,7 @@ async def test_a_question_closed_with_no_change_stays_answered_through_the_next_
     new = got.record
     assert new is not None and new["questions"] == [] and [a["changed"] for a in new["answers"]] == [False, True]
     assert {f["id"]: (f["state"], f.get("reason")) for f in new["repair"]["findings"]}[one] == ("left", "Keep the parts as they are")
-    assert [p["key"] for p in new["parts"]] == ["S2", "S3", "S1"] and asked_of(model, PLAN) == []
+    assert [p["key"] for p in new["parts"]] == ["S2", "S3", "S1"]
     assert f"- {ASK} (finding {one})\n  - Answer: Keep the parts as they are (the outline was left as it is)\n" in new["markdown"]
 
 

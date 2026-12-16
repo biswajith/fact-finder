@@ -3,7 +3,6 @@ the progress lines and the counts. No real model is called."""
 
 from __future__ import annotations
 
-import json
 import re
 from types import SimpleNamespace
 
@@ -16,9 +15,8 @@ from fact_extractor.domain.records import recs, strs
 from fact_extractor.outline import OutlineError
 from fact_extractor.outline.gather import LABEL
 from fact_extractor.outline.asking import Asker, step_line
-from fact_extractor.llm.scripted import Scripted
-from fact_extractor.outline.run import STAGES, drafted_run, items_info, make_outline, plan_parts
-from fact_extractor.outline.texts import PLACE, PLAN, REPAIR, STRUCTURE
+from fact_extractor.outline.run import STAGES, items_info, make_outline
+from fact_extractor.outline.texts import PLACE, REPAIR, STRUCTURE
 
 FIELDS = ["version", "about", "created", "built_from", "model", "parts", "groups", "not_parts", "returned_as", "items", "due", "totals", "questions", "repair", "faults", "calls", "timings",
           "prescribed", "owners", "answers", "answered_from", "instructions", "resume", "markdown"]
@@ -79,14 +77,6 @@ async def test_progress_lines_are_said_in_order_as_numbered_steps_each_with_what
         "Step 5 of 5: Putting the outline together"]
 
 
-async def test_making_an_outline_makes_no_plan_call(tmp_path):
-    model = bot()
-    events: list[dict] = []
-    record = await outline_of(model, tmp_path, build=events.append)
-    assert not any(system == PLAN for system, _ in model.asked) and not any(k.startswith("5-plan") for k in record["calls"])
-    assert not any(f["step"].startswith("5-plan") for f in record["faults"]) and not any(e["kind"] == "written" for e in events)
-
-
 def test_a_step_head_has_the_exact_form_the_page_groups_by():
     assert step_line(3, 6, "Placing each requirement in a part") == "Step 3 of 6: Placing each requirement in a part"
     assert re.fullmatch(r"Step \d+ of \d+: .+", step_line(12, 12, "x"))
@@ -130,67 +120,6 @@ async def test_an_item_the_model_does_not_answer_is_asked_again_and_counted_as_n
     assert (r3["where"], r3["places"], r3["status"]) == ("not_placed", [], "")
     assert record["totals"]["requirement"]["not_placed"] == 1
     adds_up(record)
-
-
-# ---- the kept planning code (for the content-outline tool; the proposal outline does not call it)
-def plan_answer(user: str) -> dict:
-    """Every item answered here in full or mentioned here gets an entry."""
-    shown = user.split("ITEMS ANSWERED HERE IN FULL")[1].split("THE BUYER'S HEADINGS")[0]
-    labels = re.findall(r"^([RG]\d+) \|", shown, re.M)
-    return {"what_it_is": "A part", "must_show": [], "items": [{"label": lab, "say": f"answer {lab}", "nothing_to_write": False} for lab in labels],
-            "risks": [], "split": {"decision": "no split", "reason": "short", "at_part_level": [], "subsections": []}}
-
-
-def _loses_r1(user):
-    """A plan of the first part that leaves out the item R1."""
-    ans = plan_answer(user)
-    ans["items"] = [r for r in ans["items"] if r["label"] != "R1"]
-    return ans
-
-
-def _is_first_ask_of_s1(user):
-    return user.split("\n")[1].startswith("S1 | ") and "YOUR EARLIER ANSWER" not in user
-
-
-def _plan_asks(model, key="S1"):
-    """What the model was sent to plan one part: the part is the second line of the input."""
-    return [u for s, u in model.asked if s == PLAN and u.split("\n")[1].startswith(f"{key} | ")]
-
-
-async def planned(tmp_path, plan):
-    """The run of an outline with every part planned by the kept code: (the planner's model, the run)."""
-    ledger, view = bid(tmp_path)
-    run = await drafted_run(bot(), ledger, view, about="the whole response")
-    model = Scripted(completions=lambda system, user: plan(user) if isinstance(plan(user), str) else json.dumps(plan(user)))
-    run.asker.client = model
-    await plan_parts(run, run.parts)
-    return model, run
-
-
-async def test_a_plan_that_loses_an_item_is_asked_again_once_and_the_second_answer_is_kept(tmp_path):
-    model, run = await planned(tmp_path, lambda user: _loses_r1(user) if _is_first_ask_of_s1(user) else plan_answer(user))
-    asked = _plan_asks(model)
-    assert len(asked) == 2 and asked[1].startswith(asked[0]) and "YOUR EARLIER ANSWER" in asked[1]
-    assert "items omitted from 'items': R1" in asked[1].split("FAULTS IN YOUR EARLIER ANSWER")[1]
-    assert run.plans["S1"]["check"] == [] and [r["label"] for r in run.plans["S1"]["plan"]["items"]].count("R1") == 1
-    assert [f["fault"] for f in run.asker.faults if f["step"] == "5-plan-S1"] == ["first pass: items omitted from 'items': R1"]
-
-
-async def test_a_plan_that_is_still_faulty_after_the_second_ask_keeps_its_faults(tmp_path):
-    model, run = await planned(tmp_path, lambda user: _loses_r1(user) if user.split("\n")[1].startswith("S1 | ") else plan_answer(user))
-    assert len(_plan_asks(model)) == 2
-    assert run.plans["S1"]["check"] == ["items omitted from 'items': R1"]
-    assert [f["fault"] for f in run.asker.faults if f["step"] == "5-plan-S1"] == ["first pass: items omitted from 'items': R1",
-                                                                                   "items omitted from 'items': R1"]
-
-
-async def test_a_plan_with_no_answer_is_asked_again_and_a_clean_plan_is_asked_once(tmp_path):
-    model, run = await planned(tmp_path, lambda user: "not json" if _is_first_ask_of_s1(user) else plan_answer(user))
-    assert len(_plan_asks(model)) == 2 and run.plans["S1"]["check"] == []
-    clean = _plan_asks(model, "S2")
-    assert len(clean) == 1 and "YOUR EARLIER ANSWER" not in clean[0]
-    assert "(empty)" not in _plan_asks(model)[1] and "not json" in _plan_asks(model)[1]
-    assert [f["fault"] for f in run.asker.faults if f["step"] == "5-plan-S1"][1:] == ["first pass: the call gave nothing usable"]
 
 
 async def test_an_internal_fact_in_a_prompt_stops_the_run_before_any_call(tmp_path):

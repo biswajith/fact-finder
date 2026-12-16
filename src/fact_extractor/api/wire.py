@@ -634,7 +634,6 @@ class OutlineInstructionView(Wire):
     state: Literal["applied", "not applied", "withdrawn"]
     reason: str  # why it is not applied; empty otherwise
     did: list[str]  # what its changes did the last time it changed the outline, in words
-    guidance: list[str]  # always empty now: the keys of the parts whose plan followed it
     withdrawn_at: str = ""  # when it was withdrawn, ISO seconds; empty when it was not
 
 
@@ -656,32 +655,6 @@ class OutlineItemView(Wire):
     fact_ids: builtins.list[str]  # its facts, in the record's order; empty for a label the record does not list
 
 
-class OutlinePlanItemView(Wire):
-    text: str
-    labels: list[str]
-    headline: str = ""  # three to eight words naming the point, written by the plan step; empty for a plan stored without one
-
-
-class OutlineSubsectionView(Wire):
-    title: str
-    proposed: bool
-    labels: list[str]
-
-
-class OutlineSplitView(Wire):
-    decision: Literal["split", "no split", ""]
-    reason: str
-    at_part_level: list[str]  # the labels answered at the part's own level when it is split
-    subsections: list[OutlineSubsectionView]
-
-
-class OutlinePlanView(Wire):
-    what_it_is: str
-    must_show: list[OutlinePlanItemView]
-    risks: list[str]
-    split: OutlineSplitView
-
-
 class OutlineFileView(Wire):
     """A file the part is returned as."""
 
@@ -689,11 +662,6 @@ class OutlineFileView(Wire):
     purpose: str
     parts: list[str]
     why: str
-
-
-class OutlineGuidanceView(Wire):
-    id: str  # the instruction's ID
-    words: str  # the customer's exact words
 
 
 class OutlinePartPageView(Wire):
@@ -710,9 +678,6 @@ class OutlinePartPageView(Wire):
     items: list[OutlineItemView]  # answered here in full
     also: list[OutlineItemView]  # only mentioned here; `main` is where each is answered in full
     criteria: list[OutlineItemView]  # the evaluation statements that score it
-    plan: OutlinePlanView | None  # always none: the proposal outline plans no part (kept for the content-outline tool)
-    plan_faults: list[str]  # always empty, as plan
-    guidance: list[OutlineGuidanceView]  # always empty, as plan
     owner: str = ""  # planning fields, set by people only (the page's route, or the chat's plan_outline); empty when not set
     reviewer: str = ""
     owner_is_reviewer: bool = False  # the same person owns and reviews it: the page warns

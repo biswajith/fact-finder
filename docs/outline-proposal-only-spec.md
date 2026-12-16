@@ -113,7 +113,7 @@ download has a CSV of it.
 
 ### Kept for later (owner's decision, 2026-12-11)
 
-The section-planning code is not deleted: the plan prompt, its input and checks, planning a section and planning again,
+**Update 2026-12-16: the kept planning code was deleted with the owner's yes (DECISIONS 9.57); this paragraph and the "Kept, not called" lines below are history.** The section-planning code is not deleted: the plan prompt, its input and checks, planning a section and planning again,
 the guidance part of instructions, and the page's brief pieces ("Must show", "What it is", risks). The outline stops
 calling them. Each gets a one-line note: kept for the content-outline tool. This is an exception to "remove what a change
 makes obsolete", by the owner's choice.

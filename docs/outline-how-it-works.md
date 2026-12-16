@@ -9,9 +9,8 @@ page is out of date.
 
 **Updated 2026-12-11: the outline is the proposal outline only** (DECISIONS 9.57; [outline-proposal-only-spec.md](outline-proposal-only-spec.md)).
 Step 5, "plan each part", is no longer run, by the owner's decision: what a section must say, its subsections, its key message
-and proof are the writer's content outline, made after kickoff. Where this page describes the plan, a part's "must show",
-"what to say", risks or guidance, that code is **kept for the content-outline tool and not called** (steps 5, 8.3 and 8.5 are
-marked). The record is version 3: parts carry no `plan`, `plan_faults` or `guidance`; versions 1 and 2 still load, are shown as
+and proof are the writer's content outline, made after kickoff. The code for it was deleted 2026-12-16 with the owner's yes. The
+record is version 3: parts carry no `plan`, `plan_faults` or `guidance`; versions 1 and 2 still load, are shown as
 version 3, and their stored plans are ignored.
 
 The plan it grew from is archived: [outline-tool-plan.html](archive/outline-tool-plan.html). It is older than this page.
@@ -167,34 +166,10 @@ status allowed for its list and a reason.
 Runs only when the structure was accepted. Everything after it uses the repaired outline. When the outline is made again
 and the latest one holds instructions of the customer, this step ends by applying them again, one at a time (section 8.3).
 
-### Step 5: plan each part (NOT RUN: kept for the content-outline tool)
+### Step 5: plan each part (removed)
 
-The outline no longer calls this step (`plan_parts`, `plan_part`, `plan_view`, `resume.plan_changed`, the plan prompt and its
-checks stay in the code, each marked "Kept for the content-outline tool; the proposal outline does not call it"). A run has
-five stages and its record has no plan. The rest of this step describes the kept code.
-
-**Given:**
-
-- the part, its limit, what it is for, what it is returned as (with the file's purpose), the buyer's words for it, and for
-  a form the rows of its table;
-- the evaluation statements it is scored under, and, for context, those that score the whole response;
-- the items **answered here in full**;
-- the items **only mentioned here**, each with the part where it is answered in full;
-- the buyer's headings, and the rules of its group;
-- only when the customer gave some, their instructions for this part, in their own words ("I2 | lead with the 12-month
-  total"). The plan follows them in what the part leads with and stresses, as far as the buyer's items allow; where one
-  goes against what the buyer asks, the plan follows the buyer and says so under risks. A part with no instruction gets
-  exactly the input it had before instructions existed.
-
-**Decides:** what the part is; what it must show; for each item answered here what to say, or "nothing to write" (only
-for a plain statement of fact); for each item only mentioned here, one line that points to its main place; risks; and
-whether to divide the part into subsections (a form may be divided when it collects answers on several topics; an
-attachment or table never).
-
-**Code checks:** every item answered or mentioned here appears once; an evaluation statement is never given as an item;
-a statement that scores the whole response is cited only in "must show"; no item is lost in a split. A plan with faults
-(or no answer) is asked again once with its earlier answer and the faults; the second answer is kept, and what is still
-wrong stays in the part's `plan_faults`.
+The outline no longer plans any part: the step, its prompt and its checks were deleted 2026-12-16. A run has five stages and its
+record has no plan.
 
 ### Step 5 (was 6): write (code)
 
@@ -273,7 +248,6 @@ entry keeps them (`customer_words`) where it would keep the buyer's.
 | `add_part` | Adds a proposed part | `title`, `kind`, `after` | A title that exists; a place inside a group |
 | `remove_part` | Removes a proposed part; its items, main places included, go to `items_to` | `part`, `items_to` when it holds items | One of the buyer's parts |
 | `ask_customer` | Records a question for the customer (section 5.3) | `question`, `found`, `buyer_words`, `why_open`, `options` | See section 5.3 |
-| ~~`set_guidance`~~ | **Not a repair tool since 2026-12-11** (not in the tool list or the repair prompt). The function stays in `edits.py`, kept for the content-outline tool: the customer's words became guidance for the plan of a part, of every part of a group, or of every part ("whole") | `part` (a part key, a group key or "whole") | A finding that is not of check I; a part that already follows this instruction |
 | `done` | Closes an instruction of the customer as carried out (its finding is "fixed") | the reason | A finding that is not of check I; an instruction with no change applied for it yet (except one handed back when the outline is made again, which may already hold) |
 | `no_change` | Leaves a finding as it is. For an instruction of the customer, the reason says what stops it and what they could ask for instead | the reason | |
 | `read_section` | Returns the lines of one section of the buyer's documents on the next turn | `heading` | A heading ref that was not given |
@@ -412,7 +386,7 @@ About half the calls are the check and repair stage. The redesign adds the placi
 | 5 | The first draft varies between runs (Durham: 16, 18, 19, 20 parts with the same wording) | Durham | Not planned: the structure step is frozen and the repair stage is meant to absorb this. Not yet measured. |
 | 6 | K3 matches the words "Section N" literally. It cannot tell a section of the buyer's document from a section of the response | Caldera | Open |
 | 7 | A structure answer came back empty twice: the app caps a completion at 8,000 tokens, thinking included, and Durham's input is large | Durham | **Fixed for the outline's own calls:** every outline call asks for 32,000 tokens (`outline/texts.MAX_TOKENS`). The rest of the app keeps the 8,000 default; a cap per kind of call is still open. |
-| 8 | Planning now and then loses an item in a split, or lists a criterion as an item (0 to 3 parts a run) | both | **Fixed 2026-12-06.** Planning asks again once, as the structure step does: same input, its earlier answer and the faults (step `5-plan-again-<part>`). A first-pass fault is recorded as `first pass: ...`; what is still wrong after the second answer stays in the part's `plan_faults` |
+| 8 | Planning now and then loses an item in a split, or lists a criterion as an item (0 to 3 parts a run) | both | **Fixed 2026-12-06** by asking again once. The planning step was removed 2026-12-11 and its code deleted 2026-12-16. |
 | 9 | The old 20-page limit was handed over beside the addendum's 22 | Caldera | **Fixed 2026-12-07** in the reading, not the outline: a plain value is replaced by a later statement whose value is under another key (`tests/bid/test_ladder.py`) |
 | 10 | Neither open rule of the keys ended in a question | both | See section 9.2 |
 | 11 | Two findings about the same pair of parts each ended in `ask_customer` with the same options, so the customer got one question twice in different words | Durham (the app run) | **Fixed 2026-12-06, changed 2026-12-07.** `ask_customer` refuses a question whose options make the same changes as a question already asked in this draft, names that finding, and tells the agent to call `no_change` for this one |
@@ -478,7 +452,7 @@ An instruction keeps only this:
 - `state`: "applied", "not applied" or "withdrawn", and `reason` (why it is not applied);
 - `did`: the change lines of the last time it changed the outline ("Moved 1 item(s) (R12) from S2 (3 Technical) to S4
   (4 Management)…");
-- `guidance`: what `set_guidance` named for it (only an instruction stored before 2026-12-11 has any; nothing sets it now);
+- `guided`: the parts, by title, whose plan an older instruction guided (only one stored before 2026-12-11 has any; nothing sets it now; an old record may also hold their keys as `guidance`);
 - `withdrawn_at`: when it was withdrawn.
 
 A development record from the first build of this feature, removed the same day (DECISIONS 9.49), may carry other fields
@@ -708,8 +682,7 @@ questions, open conflicts, items left out or not placed), **Summary** (when it w
 since, the box "Change the outline"), **Your instructions** (with Withdraw), the parts numbered under their volumes, forms and
 attachments, **Whole response**, **Packaging and sending** (with the due date) and **Left out** (left out, needs no response, not
 criteria, not placed). The right pane shows the selected view, which is in the URL (`?view=`, `?view=part:S3`, `?view=leftout&tab=`),
-and **All items** is one table of every item. A part's view lists its must-show headlines **only when a plan is stored**; since 2026-12-11 none is (the page's code for it is
-kept for the content-outline tool, the page redesign comes later). Items are one line each;
+and **All items** is one table of every item. A part's view no longer lists must-show headlines (no plan is made; the page's code for them was deleted 2026-12-16). Items are one line each;
 the full text, the facts and the twin open in a drawer. Nothing the earlier page showed was dropped. The page never changes the
 outline itself: the box, Withdraw and the question buttons send a chat message and open the chat, which does the work. With no
 outline it offers "Make the outline". `editable` says why the outline cannot be changed in words (empty when it can): a version-1
@@ -740,7 +713,6 @@ names an internal document stops the run (`Asker.show`), like a prompt. The kind
 | `parts` | after the structure step, and again after every change that alters them | every part in order: key, title, group (its volume's title or ""), added (not the buyer's), purpose |
 | `items` | as each placing batch finishes; once after placing for an item left unplaced; after every change that moves one | upserted by label: label, text, list, main (the part answering it in full), also (parts only mentioning it), where (part, whole, left_out, no_response, sending, not_criteria, not_placed). An item placed at a volume shows as whole; a statement scoring parts has no main, its parts in also |
 | `finding` | when the check finds it, and whenever its state or what was done changes | upserted by id: text, state (open, fixed, question, left, not_settled), `parts` (the part keys it names, for the page to show as titles), did (the lines of the changes made for it); part keys read as titles |
-| `written` | **not sent since 2026-12-11** (was: as each part's plan finishes) | part, and plan in the page's shape (`plan_shown`: must-show points with `headline`, `text`, `labels`) |
 
 An edit, an answer or a withdrawal opens with a `parts` and an `items` event of the outline as it stood; its earlier
 findings are not sent again, only the ones it opens or changes. The record made is the same whether or not anyone is told.
@@ -764,8 +736,6 @@ model, which sends the calls the test wrote. Not yet shown:
 - that the agent turns the customer's words into the right calls ("merge the two pricing parts" finds the right two),
   and how many turns and refused calls that costs;
 - that it calls `no_change` with a useful reason when it cannot do what was asked, and does not do something else instead;
-- that guidance changes the plan the way the customer meant, and that the plan says under risks when it goes against the
-  buyer;
 - that on a remake the agent applies each instruction again correctly in the new outline's keys, calls `done` only when
   the new outline really does what was asked, and gives a useful reason when it does not;
 - what a remake with several instructions costs in calls and time.
@@ -867,7 +837,7 @@ that can be answered (2026-12-07); the redesign (2026-12-07); changing the outli
 
 | What | Path |
 | --- | --- |
-| The pipeline | `src/fact_extractor/outline/`: `run.py` (`make_outline`, the record), `state.py`, `render.py` (the text); steps `gather.py`, `lists.py`, `prescribed.py`, `shaping.py`, `placing.py`, `planning.py`; check and repair `findings.py`, `repair.py` (also `apply_again`, the instructions applied again on a remake), `draft.py`, `edits.py`; `answer.py` (answering a question), `edit.py` (changing it in words, withdrawing an instruction), `instructions.py` (the instructions), `resume.py` (what answering and editing share: the draft rebuilt from a record, the parts planned again), `shown.py` (a record as the chat and the page show it), `conflicts.py` (conflict links), `stored.py` (the records and the closed questions); `asking.py` (one model call), `texts.py` and `prompts/` (the seven system prompts), `model.py` (`Item`), `errors.py` |
+| The pipeline | `src/fact_extractor/outline/`: `run.py` (`make_outline`, the record), `state.py`, `render.py` (the text); steps `gather.py`, `lists.py`, `prescribed.py`, `shaping.py`, `placing.py`; check and repair `findings.py`, `repair.py` (also `apply_again`, the instructions applied again on a remake), `draft.py`, `edits.py`; `answer.py` (answering a question), `edit.py` (changing it in words, withdrawing an instruction), `instructions.py` (the instructions), `resume.py` (what answering and editing share: the draft rebuilt from a record), `shown.py` (a record as the chat and the page show it), `conflicts.py` (conflict links), `stored.py` (the records and the closed questions); `asking.py` (one model call), `texts.py` and `prompts/` (the six system prompts), `model.py` (`Item`), `errors.py` |
 | The chat tools | `src/fact_extractor/chat/tools_outline.py` (`outline`, `get_outline`, `answer_outline`, `edit_outline`); their texts in `chat/prompts/tools.md` |
 | The routes | `src/fact_extractor/api/outlines.py` (a stored outline, its download, the latest outline in full for the page), `api/chat.py` (the click on a question's button), `api/wire.py` (`OutlineOut`, `OutlinePageOut`) |
 | The card | `web/src/chat/OutlineBlock.tsx`, `web/src/lib/outlineView.ts` |

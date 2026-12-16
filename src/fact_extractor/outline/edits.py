@@ -26,7 +26,7 @@ from ..domain.types import Json
 from ..matrix.model import WHOLE
 from .draft import ACTS_ON, EDIT_TOOLS, READ_LINES, TOOL_FIELDS, WORDS_TOOLS, Draft, Refuse, cell, swap_place
 from .gather import one_line
-from .instructions import finding_words, guided_name, named
+from .instructions import finding_words, named
 from .prescribed import FILE_KINDS, PART_KINDS
 from .shaping import labels_of
 
@@ -760,39 +760,17 @@ def check_question(t: str, q: Json) -> str:
     return q
 
 
-def set_guidance(draft: Draft, a: Rec) -> str:
-    # Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md). It is not a repair tool (not in `TOOLS` or `draft.TOOL_FIELDS`).
-    """The customer's words become guidance for the plan of a part, of every part of a group, or of every part."""
-    t, fid = "set_guidance", text(a, "finding")
-    if text(draft.findings[fid], "check") != "I":
-        raise Refuse(f"{t}: only for a finding of check I (an instruction of the customer): the customer's words are the guidance; "
-                     "settle this finding another way")
-    p = a["part"]
-    if not isinstance(p, str) or p not in draft.targets():
-        raise Refuse(f"{t}: part {p!r} is not a part, a group or \"whole\". Choose one of: {', '.join(draft.targets())}")
-    name = guided_name(draft, p)
-    if any(c.get("tool") == t and c.get("finding") == fid and c.get("guidance") == p for c in draft.changes):
-        raise Refuse(f"{t}: {name} already follows instruction {fid}; nothing was applied")
-    head = "Every part" if p == WHOLE else f"Every part of {name}" if p in draft.group_keys() else name
-    return f"{head} will follow the customer's instruction {fid} when its plan is written"
-
-
 def done(draft: Draft, a: Rec) -> str:
     """An instruction of the customer is carried out: its finding is fixed with the reason. Only after a change for it, unless it is
-    one handed back on an outline made again (`again`), which may already hold; one handed back that guided a plan then
-    (`guided_before`) must guide one in this outline first."""
+    one handed back on an outline made again (`again`), which may already hold."""
     fid = text(a, "finding")
     f = draft.findings[fid]
     if text(f, "check") != "I":
         raise Refuse("done: only for a finding of check I (an instruction of the customer); settle this finding with the tools, or no_change")
     mine = [text(c, "tool") for c in draft.changes if c.get("finding") == fid]
-    if not f.get("again") and not any(t in (*CHANGED, "set_guidance") for t in mine):  # set_guidance: kept for the content-outline tool
+    if not f.get("again") and not any(t in CHANGED for t in mine):
         raise Refuse(f"done: no change has been applied for {fid} yet; carry the instruction out with the tools first, or call no_change "
                      "with what stops it and what the customer could ask for instead")
-    if strs(f, "guided_before") and "set_guidance" not in mine:  # Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md).
-        raise Refuse(f"done: instruction {fid} guided the plan of {'; '.join(strs(f, 'guided_before'))} on the earlier outline and guides "
-                     "nothing in this one; call set_guidance on the part, group or \"whole\" of this outline it belongs to, then done; or "
-                     "call no_change with the reason it no longer applies")
     f["state"], f["reason"] = "fixed", text(a, "reason").strip()
     return f"Carried out the customer's instruction {fid}: {text(a, 'reason').strip()}"
 

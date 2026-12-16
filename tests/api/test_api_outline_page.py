@@ -136,7 +136,7 @@ async def test_the_page_shows_the_latest_outline_with_every_section(units):
     assert [(x.label, x.fact_ids) for x in s1.items] == [("R1", ["f_d1"]), ("G1", [])]  # the facts each item's label links to
     assert [(x.label, x.main) for x in s1.also] == [("R2", "S2")]  # where it is answered in full
     assert [(x.label, x.list) for x in s1.criteria] == [("C1", "criterion")]
-    assert all(p.plan is None and p.plan_faults == [] and p.guidance == [] for p in view.parts)  # the stored plans of a version-2 record are ignored
+    assert not any({"plan", "plan_faults", "guidance"} & set(p.model_dump()) for p in view.parts)  # the stored plans of a version-2 record are ignored
     assert (s2.kind, s2.purpose, s2.tables) == ("form", "Prices every line of the service", ["T1"])
     assert [(g.key, g.parts, [r.label for r in g.rules]) for g in view.groups] == [("V1", ["S1"], ["R6"]), ("V2", ["S2"], [])]
     assert ([x.label for x in view.whole], [x.label for x in view.whole_criteria]) == (["R7"], ["C2"])
@@ -151,11 +151,11 @@ async def test_the_page_shows_the_latest_outline_with_every_section(units):
 async def test_the_instructions_are_shown_with_their_outcome_and_no_part_is_shown_guided(units):
     store(units, {**RECORD, "built_from": now_fingerprint(units)})
     view = OutlinePageOut.model_validate((await page(units))[1])
-    assert [(i.id, i.source, i.state, i.reason, i.guidance) for i in view.instructions] == [
-        ("I1", "words", "applied", "", []),
-        ("I2", "answer", "not applied", "the outline has no pricing annex now", []),
-        ("I3", "words", "withdrawn", "", []),
-        ("I4", "words", "applied", "", [])]
+    assert [(i.id, i.source, i.state, i.reason) for i in view.instructions] == [
+        ("I1", "words", "applied", ""),
+        ("I2", "answer", "not applied", "the outline has no pricing annex now"),
+        ("I3", "words", "withdrawn", ""),
+        ("I4", "words", "applied", "")]
     assert view.instructions[3].did == ["Moved S3 (Case studies) to the end"]
 
 
@@ -183,8 +183,7 @@ async def test_an_outline_made_before_it_could_be_changed_says_so_and_reads_with
     assert (view.version, view.answerable, view.due, view.instructions) == (3, False, None, [])  # shown as the current version
     assert view.editable == f"outline {oid} was made before it could be changed in words: make the outline again"  # it wins over stale
     [s1] = view.parts
-    assert (s1.purpose, s1.also, s1.criteria, s1.guidance, s1.returned_as) == ("", [], [], [], [])
-    assert s1.plan is None  # an older plan shape is ignored
+    assert (s1.purpose, s1.also, s1.criteria, s1.returned_as) == ("", [], [], [])  # an older plan shape is ignored
     assert [(x.label, x.list, x.say) for x in s1.items] == [("R1", "requirement", "")]
 
 
@@ -196,7 +195,7 @@ async def test_the_card_says_whether_it_is_the_latest_and_a_replaced_one_cannot_
         new_card = OutlineOut.model_validate((await c.get(f"{BID}/chat/outlines/{newer}")).json())
         shown = OutlinePageOut.model_validate((await c.get(f"{BID}/outline")).json())
     assert (old_card.latest, old_card.answerable, new_card.latest, new_card.answerable, shown.id) == (False, False, True, True, newer)
-    assert [(i.id, i.state, i.guidance) for i in new_card.instructions][:2] == [("I1", "applied", []), ("I2", "not applied", [])]
+    assert [(i.id, i.state) for i in new_card.instructions][:2] == [("I1", "applied"), ("I2", "not applied")]
 
 
 async def test_clearing_removes_every_outline_and_its_closed_questions_so_the_page_and_the_cards_show_none(units):

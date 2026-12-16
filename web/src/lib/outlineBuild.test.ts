@@ -54,7 +54,6 @@ describe('applyBuild', () => {
       { kind: 'finding', id: 'F1', text: 'R2 asks for prices', state: 'fixed', did: ['Moved R2 to Pricing'], parts: ['S1', 'S2'] }] as { kind: string }[]);
     expect(d.findings.map((f) => [f.id, f.state, f.did, f.parts])).toEqual([['F1', 'fixed', ['Moved R2 to Pricing'], ['S1', 'S2']], ['F2', 'open', [], []]]);
     expect(d.changed).toEqual({ items: [], parts: [] });
-    expect(applyBuild(d, { kind: 'written', part: 'S2' } as { kind: string }).findings).toBe(d.findings); // the plan-writing event is no longer folded
   });
 
   it('counts the events it folded and leaves the draft alone for one it does not know', () => {

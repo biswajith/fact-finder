@@ -3343,13 +3343,6 @@ export interface components {
             /** Title */
             title: string;
         };
-        /** OutlineGuidanceView */
-        OutlineGuidanceView: {
-            /** Id */
-            id: string;
-            /** Words */
-            words: string;
-        };
         /**
          * OutlineInstructionView
          * @description One of the customer's instructions kept with the outline: a change in their words, or an answer that changed the outline. Its
@@ -3360,8 +3353,6 @@ export interface components {
             at: string;
             /** Did */
             did: string[];
-            /** Guidance */
-            guidance: string[];
             /** Id */
             id: string;
             /** Reason */
@@ -3566,8 +3557,6 @@ export interface components {
             due: string;
             /** Group */
             group: string;
-            /** Guidance */
-            guidance: components["schemas"]["OutlineGuidanceView"][];
             /** Items */
             items: components["schemas"]["OutlineItemView"][];
             /** Key */
@@ -3586,9 +3575,6 @@ export interface components {
              * @default false
              */
             owner_is_reviewer: boolean;
-            plan: components["schemas"]["OutlinePlanView"] | null;
-            /** Plan Faults */
-            plan_faults: string[];
             /** Proposed */
             proposed: boolean;
             /** Purpose */
@@ -3655,28 +3641,6 @@ export interface components {
             status: "Not started" | "Writing" | "In review" | "Done";
             /** Title */
             title: string;
-        };
-        /** OutlinePlanItemView */
-        OutlinePlanItemView: {
-            /**
-             * Headline
-             * @default
-             */
-            headline: string;
-            /** Labels */
-            labels: string[];
-            /** Text */
-            text: string;
-        };
-        /** OutlinePlanView */
-        OutlinePlanView: {
-            /** Must Show */
-            must_show: components["schemas"]["OutlinePlanItemView"][];
-            /** Risks */
-            risks: string[];
-            split: components["schemas"]["OutlineSplitView"];
-            /** What It Is */
-            what_it_is: string;
         };
         /** OutlinePlanningCountsView */
         OutlinePlanningCountsView: {
@@ -3755,29 +3719,6 @@ export interface components {
              * @default 0
              */
             parts_before: number;
-        };
-        /** OutlineSplitView */
-        OutlineSplitView: {
-            /** At Part Level */
-            at_part_level: string[];
-            /**
-             * Decision
-             * @enum {string}
-             */
-            decision: "split" | "no split" | "";
-            /** Reason */
-            reason: string;
-            /** Subsections */
-            subsections: components["schemas"]["OutlineSubsectionView"][];
-        };
-        /** OutlineSubsectionView */
-        OutlineSubsectionView: {
-            /** Labels */
-            labels: string[];
-            /** Proposed */
-            proposed: boolean;
-            /** Title */
-            title: string;
         };
         /**
          * OverviewLayoutIn

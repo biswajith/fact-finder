@@ -304,8 +304,8 @@ def _eval(out: dict[str, str]) -> None:
 
 
 def _outline(out: dict[str, str]) -> None:
-    """The seven system prompts of the outline's steps, as they are sent (the user message of each is built from the bid)."""
-    for name in ("FIND", "STRUCTURE", "PLACE", "PLAN", "REVIEW_ALL", "REVIEW_PART", "REPAIR"):
+    """The six system prompts of the outline's steps, as they are sent (the user message of each is built from the bid)."""
+    for name in ("FIND", "STRUCTURE", "PLACE", "REVIEW_ALL", "REVIEW_PART", "REPAIR"):
         out[f"outline/{name.lower().replace('_', '-')}.system"] = getattr(outline_texts, name)
 
 

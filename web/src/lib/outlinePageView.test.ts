@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { OutlineGroup, OutlineInstruction, OutlineItem, OutlinePage, OutlinePagePart } from '../api/types';
 import {
-  MAKE_MESSAGE, NO_FILTER, addsToTitle, allRows, changeMessage, cleanTitle, conflictLabels, coverage, dueLine, factIdsByLabel, findIn, headlineOf, indexItems,
-  instructionState, itemLine, madeLine, partTop, navSections, needsOf, partRowName, pointText, partNumbers, numberedTitle, statusOf,
+  MAKE_MESSAGE, NO_FILTER, allRows, changeMessage, cleanTitle, conflictLabels, dueLine, factIdsByLabel, findIn, indexItems,
+  instructionState, itemLine, madeLine, partTop, navSections, needsOf, partRowName, partNumbers, numberedTitle, statusOf,
   summaryBars, onView, viewFromParams, withChatOpen, viewOfEntry, viewOfPlace, viewParams, withdrawMessage, type OutlineData,
 } from './outlinePageView';
 
@@ -14,11 +14,11 @@ const item = (over: Partial<OutlineItem> = {}): OutlineItem => ({
 });
 const part = (over: Partial<OutlinePagePart> = {}): OutlinePagePart => ({
   key: 'S1', title: '1 Technical', kind: 'section', proposed: false, limit: '', group: '', purpose: '', buyer_words: '', returned_as: [],
-  tables: [], items: [], also: [], criteria: [], plan: null, plan_faults: [], guidance: [],
+  tables: [], items: [], also: [], criteria: [],
   budget: '', due: '', owner: '', owner_is_reviewer: false, reviewer: '', status: 'Not started', ...over,
 });
 const instruction = (over: Partial<OutlineInstruction> = {}): OutlineInstruction => ({
-  id: 'I1', words: 'lead with the hours', source: 'words', at: '2026-12-05T09:00:00+00:00', state: 'applied', reason: '', did: [], guidance: [], withdrawn_at: '',
+  id: 'I1', words: 'lead with the hours', source: 'words', at: '2026-12-05T09:00:00+00:00', state: 'applied', reason: '', did: [], withdrawn_at: '',
   ...over,
 });
 const group = (key: string, title: string, rules: OutlineItem[] = []): OutlineGroup => ({ key, title, parts: [], rules });
@@ -91,21 +91,6 @@ describe('factIdsByLabel', () => {
 
 const empty = { groups: [], whole: [], whole_criteria: [], sending: [], left_out: [], no_response: [], not_criteria: [], not_placed: [], conflicts: [] };
 const data = (over: Partial<OutlineData> = {}): OutlineData => ({ parts: [], ...empty, ...over });
-
-describe('headlineOf', () => {
-  it('uses the headline the plan step wrote', () => {
-    expect(headlineOf({ text: 'Describe the berth booking screen in detail, with a picture of it', labels: [], headline: 'Show the booking screen' })).toBe('Show the booking screen');
-  });
-  it('falls back to the first clause of the text, cut to eight words with an ellipsis', () => {
-    expect(headlineOf({ text: 'Give the three-year term and the two renewal options, then say who may cancel', labels: [] })).toBe('Give the three-year term and the two renewal…');
-    expect(headlineOf({ text: 'One two three four five six seven eight nine ten', labels: [] })).toBe('One two three four five six seven eight…');
-  });
-  it('keeps a short text whole, without the labels in brackets that the text ends with', () => {
-    expect(headlineOf({ text: 'The berth booking screen (R1, R2)', labels: ['R1', 'R2'] })).toBe('The berth booking screen');
-    expect(pointText({ text: 'The hours (see below)', labels: ['R1'] })).toBe('The hours (see below)');
-    expect(headlineOf({ text: '  ', labels: [], headline: ' ' })).toBe('');
-  });
-});
 
 describe('cleanTitle and partNumbers', () => {
   it('drops a trailing dot or colon, and numbers every part in order', () => {
@@ -229,20 +214,12 @@ describe('navSections', () => {
   });
 });
 
-describe('needsOf and coverage', () => {
+describe('needsOf and partRowName', () => {
   it('counts what needs the user', () => {
     const q = { finding: 'M1' } as OutlinePage['questions'][number];
     expect(needsOf({ questions: [q], conflicts: [], left_out: [item(), item({ label: 'R2' })], not_placed: [item({ label: 'R3' })] })).toEqual({ questions: 1, conflicts: 0, leftOut: 2, notPlaced: 1, total: 4 });
   });
-  it('says how many of a part\'s items a point covers and which none does', () => {
-    const p = part({ items: [item(), item({ label: 'R2' })], plan: { what_it_is: '', must_show: [{ text: 'a', labels: ['R1'], headline: '' }], risks: [], split: { decision: '', reason: '', at_part_level: [], subsections: [] } } });
-    expect(coverage(p)).toMatchObject({ covered: 1, missing: [{ label: 'R2' }] });
-    expect(coverage(part({ items: [item()] }))).toMatchObject({ covered: 0 });
-  });
-  it('says whether "what it is" adds to the title, and names a part row for a screen reader', () => {
-    expect(addsToTitle('Technical approach.', '1 Technical approach')).toBe(true);
-    expect(addsToTitle('technical  approach', 'Technical approach:')).toBe(false);
-    expect(addsToTitle('', 'Technical approach')).toBe(false);
+  it('names a part row for a screen reader', () => {
     expect(partRowName({ title: '3. Pricing.', items: [1, 2], proposed: true }, 3, 1, 'waiting')).toBe('3. 3. Pricing, 2 items, waiting, has an open conflict, added');
     expect(partRowName({ title: 'Form B', items: [1], proposed: false }, 0, 0, '')).toBe('Form B, 1 item');
   });

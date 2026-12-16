@@ -36,7 +36,6 @@ class Run:
     answered_from: str = ""  # the ID of the outline the last answer was applied to
     moved: list[str] = field(default_factory=list)  # the labels the repair moved itself
     gone: dict[str, str] = field(default_factory=dict)  # a removed part's key -> the part its items went to
-    plans: dict[str, Rec] = field(default_factory=dict)  # part key -> {"plan": the answer or None, "check": [faults left], "first": [faults of the first ask]}
     part_items: dict[str, list[Entry]] = field(default_factory=dict)  # part key -> the items answered there in full (their main place)
     also_items: dict[str, list[Entry]] = field(default_factory=dict)  # part key -> the items only mentioned there (main place elsewhere)
     part_criteria: dict[str, list[Entry]] = field(default_factory=dict)  # part key -> the evaluation statements that score it
@@ -47,7 +46,6 @@ class Run:
     totals: dict[str, Rec] = field(default_factory=dict)  # list -> counts per bucket
     instructions: list[Rec] = field(default_factory=list)  # the customer's instructions kept with the outline (`instructions.py`)
     planning: Rec = field(default_factory=dict)  # what the outline this one is made again from keeps for its parts, by title (`fields.planning_of`)
-    guidance: dict[str, list[Rec]] = field(default_factory=dict)  # part key -> the standing instructions its plan follows, in id order
 
     @property
     def by_label(self) -> dict[str, Entry]:

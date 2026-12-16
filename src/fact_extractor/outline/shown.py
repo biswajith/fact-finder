@@ -80,12 +80,12 @@ def _files(record: Rec, p: Rec) -> list[Rec]:
 
 
 def _part(record: Rec, p: Rec, *, its: _Items) -> Rec:
-    """A part as the page shows it: no plan (a stored one is ignored) and no guidance; with its planning fields."""
+    """A part as the page shows it: with its planning fields. A plan or guidance an older record holds is ignored."""
     return {"key": text(p, "key"), "title": text(p, "title"), "kind": text(p, "kind"), "proposed": p.get("proposed") is True,
             "limit": text(p, "limit"), "group": text(p, "group"), "purpose": text(p, "purpose"), "buyer_words": text(p, "buyer_words"),
             "returned_as": as_list(_files(record, p)), "tables": as_list(strs(p, "tables")),
             "items": as_list(its.view(x) for x in strs(p, "items")), "also": as_list(its.view(x) for x in strs(p, "also")),
-            "criteria": as_list(its.view(x) for x in strs(p, "criteria")), "plan": None, "plan_faults": [], "guidance": [],
+            "criteria": as_list(its.view(x) for x in strs(p, "criteria")),
             **fields_of(p), "owner_is_reviewer": same_person(p)}
 
 

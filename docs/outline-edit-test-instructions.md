@@ -89,7 +89,7 @@ A good result here is a clear "no", with the reason. Any change is a fault.
 ## Details
 
 - The agent's tools: `merge_parts`, `move_part`, `move_items`, `add_place`, `remove_place`, `add_part`, `remove_part`,
-  `set_returned_as`, `set_guidance`, `ask_customer`, `read_section`, and `done` / `no_change` to end
+  `set_returned_as`, `ask_customer`, `read_section`, and `done` / `no_change` to end
   (`src/fact_extractor/outline/edits.py`). There is no split, rename or undo tool: B1, B3 and E1 are built on that.
 - Turn limit: six (`REPAIR_TURNS`).
 - The chat tool is `edit_outline`; how it works is in `docs/outline-how-it-works.md` section 8.3 and DECISIONS 9.49.

@@ -83,7 +83,7 @@ function itemOf(x: BuildItem, stored: Map<string, OutlineItem>): OutlineItem {
 function skeleton(p: BuildPart, group: string): OutlinePagePart {
   return {
     key: p.key, title: p.title, kind: kindOf(p.title), proposed: p.added, limit: '', group, purpose: p.purpose, buyer_words: '', returned_as: [], tables: [],
-    items: [], also: [], criteria: [], plan: null, plan_faults: [], guidance: [],
+    items: [], also: [], criteria: [],
     budget: '', due: '', owner: '', owner_is_reviewer: false, reviewer: '', status: 'Not started',
   };
 }
@@ -200,8 +200,7 @@ function livePart(bp: BuildPart, c: PartCtx): LivePart {
   const fix = c.fixing[bp.key];
   const touched = changed(old, bp.title, placed, fix !== undefined);
   const state = stateOf(c.run, touched, placed.items.length > 0);
-  const plan = c.run.full || touched ? null : old?.plan ?? null;
-  return { ...part, plan, state, note: c.notes[bp.key], fixing: fix };
+  return { ...part, state, note: c.notes[bp.key], fixing: fix };
 }
 
 function stateOf(run: RunFacts, touched: boolean, placed: boolean): PartState {

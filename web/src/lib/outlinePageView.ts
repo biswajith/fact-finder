@@ -1,5 +1,5 @@
 // What the outline page says in words, and the chat messages it sends, kept apart from the drawing so they can be tested.
-import type { OutlineDue, OutlineInstruction, OutlineItem, OutlinePage, OutlinePagePart, OutlinePlan } from '../api/types';
+import type { OutlineDue, OutlineInstruction, OutlineItem, OutlinePage, OutlinePagePart } from '../api/types';
 import { dayText } from './dates';
 
 /** The message the page's box sends, with the customer's words after it. */
@@ -54,28 +54,8 @@ export function factIdsByLabel(o: OutlinePage): Map<string, string[]> {
 /** What the page reads of an outline: the stored page's lists, with parts that may carry a run's state. */
 export type OutlineData = Pick<OutlinePage, 'groups' | 'whole' | 'whole_criteria' | 'sending' | 'left_out' | 'no_response' | 'not_criteria' | 'not_placed' | 'conflicts'> & { parts: OutlinePagePart[] };
 
-/** A must-show point; `headline` is the plan step's short line for it (older outlines have none). */
-export type Point = Omit<OutlinePlan['must_show'][number], 'headline'> & { headline?: string };
-
 /** A part title for display: no trailing "." or ":". */
 export const cleanTitle = (t: string): string => t.trim().replace(/[\s.:]+$/, '');
-
-/** A must-show text without its trailing "(R1, R2)", which the labels under it say. */
-export function pointText(m: Point): string {
-  const t = m.text.trim();
-  const at = t.lastIndexOf(' (');
-  if (at > 0 && t.endsWith(')') && t.slice(at + 2, -1).split(/,\s*/).every((l) => m.labels.includes(l))) return t.slice(0, at);
-  return t;
-}
-
-/** The short line of a point: its `headline`, or the first clause of its text (about 8 words, with "…" when cut). */
-export function headlineOf(m: Point): string {
-  if (m.headline?.trim()) return m.headline.trim();
-  const words = pointText(m).split(/\s+/).filter(Boolean);
-  const clause = words.join(' ').split(/[.;:,]\s/)[0].split(/\s+/);
-  const kept = clause.slice(0, 8);
-  return kept.join(' ') + (kept.length < words.length ? '…' : '');
-}
 
 /** A text cut to about `n` characters at a word, with "…". */
 export const short = (t: string, n = 110): string => (t.length <= n ? t : `${t.slice(0, n).replace(/\s+\S*$/, '')}…`);
@@ -305,24 +285,11 @@ export const conflictLabels = (conflicts: { labels: string[] }[]): Set<string> =
 
 // ---- a part ----
 
-/** How many of a part's answered items a must-show point covers, and the ones no point covers. */
-export function coverage(p: Pick<OutlinePagePart, 'items' | 'plan'>): { covered: number; missing: OutlineItem[] } {
-  const named = new Set((p.plan?.must_show ?? []).flatMap((m) => m.labels));
-  const missing = p.items.filter((i) => !named.has(i.label));
-  return { covered: p.items.length - missing.length, missing };
-}
-
 /** The part's kind in words. */
 export const KIND_NAME: Record<string, string> = { section: 'Section', form: 'Form', attachment: 'Attachment', table: 'Table' };
 
 /** What a section is called above its title: its number in the outline, and its kind when it is not a plain section ("Section 2 · Form"). */
 export const partTop = (p: { kind: string }, no: number): string => `Section ${no}${p.kind && p.kind !== 'section' ? ` · ${KIND_NAME[p.kind] ?? p.kind}` : ''}`;
-
-/** Whether the plan's "what it is" says something the title does not (compared ignoring case and punctuation). */
-export function addsToTitle(whatItIs: string, title: string): boolean {
-  const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  return norm(whatItIs) !== '' && norm(whatItIs) !== norm(title);
-}
 
 /** The words of a conflict: its title, or for one from our own records only that it is one. */
 export const conflictText = (c: { title: string; internal: boolean }): string => (c.internal ? 'An open conflict from our own records' : c.title);

@@ -41,7 +41,6 @@ export type OutlinePlanningInput = S['OutlinePlanningIn'];
 export type OutlinePagePart = S['OutlinePartPageView'];
 export type OutlineGroup = S['OutlineGroupView'];
 export type OutlineItem = S['OutlineItemView'];
-export type OutlinePlan = S['OutlinePlanView'];
 export type OutlineRepairFinding = S['OutlineRepairFindingView'];
 export type OutlineInstruction = S['OutlineInstructionView'];
 export type OutlineDue = S['OutlineDueView'];

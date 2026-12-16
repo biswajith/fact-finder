@@ -446,7 +446,7 @@ refusals to the same lists, `repair.before` stays the first draft and `repair.af
        judgement with no check behind it. The customer can say it again more exactly. Owner: `outline`. The flag is in the chat log and
        the tool's result only: the record shows an ordinary "not applied".
    - `withdrawn`: it is not applied again, but what it changed stays in this outline until the outline is made
-     again or the customer says how it should be instead (`src/fact_extractor/outline/instructions.py:44-45` `What it changed stays`):
+     again or the customer says how it should be instead (`src/fact_extractor/outline/instructions.py:43` `What it changed stays`):
      **BY DESIGN** (E34).
    - After a remake an instruction is `not applied` with "the outline asks you about it: ..." or "it could not be applied again: ...": the
      outline's own repair ran first, then each instruction was handed back, oldest first. None is dropped without a word. The customer
@@ -465,10 +465,10 @@ refusals to the same lists, `repair.before` stays the first draft and `repair.af
      again": the chat calls it with `new: true`.
    - "Nothing can be changed while you plan": making an outline is a change and runs only as a step of the plan the customer sees. The
      chat should have put it in the plan: **APP: chat**. Go to **T5** for the turn.
-   - "the outline could not be made: ..." (`src/fact_extractor/outline/run.py:98` `the outline could not be made`): the structure answer
+   - "the outline could not be made: ..." (`src/fact_extractor/outline/run.py:95` `the outline could not be made`): the structure answer
      failed its checks twice; nothing was stored. The problems after it say which. **APP: structure step.** A provider error or an empty
      answer is **NOT APP: provider**; the outline's calls run on the chat client and are not retried (T9).
-   - "the ... counts do not add up" (`src/fact_extractor/outline/run.py:360` `counts do not add up`): **APP: code**.
+   - "the ... counts do not add up" (`src/fact_extractor/outline/run.py:298` `counts do not add up`): **APP: code**.
    - "an internal fact is in a prompt" (`src/fact_extractor/outline/asking.py:88` `an internal fact is in a prompt`): code found a fact from a
      call or deal notes about to reach a model and stopped the run, as designed (D 9.46). That is why it will not build: **APP**, a fact of
      our own got into what the outline reads. Name the fact from the message. For an edit in words, the same guard refuses words that quote

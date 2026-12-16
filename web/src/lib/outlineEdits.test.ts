@@ -4,7 +4,7 @@ import { emptyPage, liveFromStored, type LivePart, type LiveState } from './outl
 
 const part = (key: string, over: Partial<LivePart> = {}): LivePart => ({
   key, title: key, kind: 'section', proposed: false, limit: '', group: '', purpose: '', buyer_words: '', returned_as: [], tables: [], items: [], also: [], criteria: [],
-  plan: null, plan_faults: [], guidance: [], budget: '', due: '', owner: '', owner_is_reviewer: false, reviewer: '', status: 'Not started', state: 'waiting', ...over,
+  budget: '', due: '', owner: '', owner_is_reviewer: false, reviewer: '', status: 'Not started', state: 'waiting', ...over,
 });
 const o: LiveState = { ...liveFromStored({ ...emptyPage(), id: 'o_1' }), parts: [part('S1'), part('S2', { reviewer: 'Sam' })], owners: { whole: 'Jo', sending: '' } };
 

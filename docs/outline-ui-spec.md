@@ -201,7 +201,7 @@ one. Every change to the outline still goes through it, and the page updates liv
   table and the CSV); a nav row in `Tree.tsx`; the default in `useView` (`OutlinePage.tsx`). The CSV is built in the browser
   from the same rows, or by `render.py` if the download should match it (builder's choice, one place only).
 - `Brief.tsx`: stop rendering `MustShow`, "What it is", `SplitLine`, `Risks`, `Faults`, `Guidance`; add `ScoredBy`,
-  requirements by buyer heading, `Checked`, `Checklist`. `Points.tsx` and the removed pieces stay, unused, with a note.
+  requirements by buyer heading, `Checked`, `Checklist`. `Points.tsx` and the removed pieces stayed, unused, until they were deleted on 2026-12-16.
 - `Tree.tsx`, `AllItems.tsx`: no subsection rows or columns.
 - `RunParts.tsx`, `RunTrack.tsx`: no `writing` stage; the run screen is replaced by the Plan view during the run (3.5).
   The Plan table draws from the live state the run screen uses today (`liveFrom` in `web/src/lib/outlineLive.ts`, fed by

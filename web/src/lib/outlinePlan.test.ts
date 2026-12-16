@@ -11,7 +11,7 @@ const item = (label: string, text: string, over: Partial<OutlineItem> = {}): Out
 });
 const part = (key: string, over: Partial<LivePart> = {}): LivePart => ({
   key, title: `Section ${key}.`, kind: 'section', proposed: false, limit: '', group: '', purpose: '', buyer_words: '', returned_as: [], tables: [], items: [], also: [], criteria: [],
-  plan: null, plan_faults: [], guidance: [], budget: '', due: '', owner: '', owner_is_reviewer: false, reviewer: '', status: 'Not started', state: 'ready', ...over,
+  budget: '', due: '', owner: '', owner_is_reviewer: false, reviewer: '', status: 'Not started', state: 'ready', ...over,
 });
 const outline = (parts: LivePart[], over: Partial<LiveState> = {}): LiveState => ({ ...liveFromStored({ ...emptyPage(), id: 'o_1' }), parts, ...over });
 

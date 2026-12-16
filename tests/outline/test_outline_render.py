@@ -37,8 +37,6 @@ def a_run() -> Run:
     run.totals = {"requirement": {"total": 2, "in_parts": 1, "group": 0, "whole": 0, "left_out": 1, "no_response": 0, "sending": 0, "not_criteria": 0, "not_placed": 0},
                   "criterion": {"total": 2, "in_parts": 1, "group": 0, "whole": 1, "left_out": 0, "no_response": 0, "sending": 0, "not_criteria": 0, "not_placed": 0},
                   "gate": {"total": 1, "in_parts": 1, "group": 0, "whole": 0, "left_out": 0, "no_response": 0, "sending": 0, "not_criteria": 0, "not_placed": 0}}
-    run.plans = {"S1": {"plan": {"what_it_is": "A stored plan the text ignores", "must_show": [{"text": "It works", "labels": ["R1"]}], "risks": ["Late"]},
-                        "check": ["a fault"]}}  # the proposal outline writes no plan, even where one was made
     return run
 
 
@@ -67,7 +65,7 @@ def test_a_part_shows_where_it_comes_from_what_scores_it_and_the_items_answered_
     assert f"### S2 Price form (form, proposed)\nLimit: none. Scored under: none.{WHOLE_TOO}\nWhat it is for: the prices of every line item.\n" \
            "Comes from: nothing cited.\nAdded (proposed).\nReturned as: Prices.xlsx.\n\nAnswered here:\n- nothing\n" in md
     assert not any(x in md for x in ("Must show", "What it is:", "Risks:", "No split", "Subsections", "Items and what to say", "Checks failed", "No plan",
-                                     "Nothing to write", "A stored plan", "Your instructions for it"))
+                                     "Nothing to write", "Your instructions for it"))
 
 
 def test_an_item_only_mentioned_in_a_part_is_listed_apart_with_where_it_is_answered_in_full():
@@ -200,7 +198,6 @@ def test_the_customers_instructions_are_listed_with_their_state_and_what_they_di
                   "findings": [{"id": "I2", "check": "I", "state": "left", "what": "an instruction", "reason": "no"},
                                {"id": "K2-b", "check": "K2", "state": "left", "what": "empty part", "reason": "it is a template"}]}
     run.instructions = INSTRUCTIONS
-    run.guidance = {"S1": [INSTRUCTIONS[1], {"id": "I5", "words": "keep it short"}]}
     md = render_outline(run)
     assert ("### Answered questions" not in md and "### Your instructions\n\n"
             '- I1: "answer R1 in the price form": applied\n  - Moved 1 item(s) (R1) from S1 to S2\n'
