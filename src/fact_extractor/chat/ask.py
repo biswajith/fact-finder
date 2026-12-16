@@ -14,11 +14,12 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from ..domain.records import Rec, recs, strs, text
+from ..domain.records import Rec, recs, strs, sub, text
 from ..domain.types import Json
 from ..ledger import BadRequest, Ledger, State, entries
 from ..ledger.brief import brief, stored_suggestions
 from ..ledger.clash import checked_picks, clash_sentence
+from ..text.templates import fill, load_sections
 from .tools_read import section_of
 
 DETAIL_CHARS = 120  # characters of a fact's text a label or detail keeps
@@ -138,6 +139,39 @@ def safety_card(state: State, keys: Sequence[str]) -> Rec | None:
     still exist. None when fewer than two are left (nothing to choose between)."""
     known = [k for k in dict.fromkeys(keys) if state.value(k) is not None]
     return build(state, question=SAFETY_QUESTION, kind="value", ids=known) if len(known) >= 2 else None
+
+
+RULE_PREFIX = "rule:"  # the id of the option that is a company rule; no value key or fact ID starts so
+_RULE_ASK = load_sections("fact_extractor.chat", "prompts/rule-ask.md",
+                          names=("value", "fact", "rule_option", "rule_detail", "own_value", "own_fact", "picked_rule"),
+                          slots={"rule_option": ("rule",), "own_value": ("label",), "own_fact": ("label",), "picked_rule": ("label",)})
+
+
+def rule_card(state: State, target: str, conflict: Rec) -> Rec | None:
+    """The card code asks with when a change to a value (a key) or a fact was refused because it is the subject of an open company-rule
+    conflict: two buttons, our company rule (changed only on the Company rules page) and the bid's own value or fact. None when the
+    target is gone."""
+    rule = sub(conflict, "rule")
+    value = state.value(target)
+    fact = None if value is not None else state.get(target)
+    if value is None and fact is None:
+        return None
+    kind = "value" if value is not None else "fact"
+    own = value_option(state, value) if value is not None else fact_option(state, fact or {})
+    own = {**own, "label": fill(_RULE_ASK["own_value" if kind == "value" else "own_fact"], label=text(own, "label"))}
+    mine = {"id": RULE_PREFIX + (text(rule, "id") or text(conflict, "id")), "label": fill(_RULE_ASK["rule_option"], rule=text(rule, "name") or text(rule, "id")),
+            "detail": _RULE_ASK["rule_detail"]}
+    return {"ask_id": entries.new_id("a_"), "question": _RULE_ASK[kind], "kind": kind, "options": [dict(mine), dict(own)]}
+
+
+def is_rule_card(ask: Rec) -> bool:
+    """Whether a stored card is the one `rule_card` asks with."""
+    return any(text(o, "id").startswith(RULE_PREFIX) for o in recs(ask, "options"))
+
+
+def picked_rule_prompt(option: Rec) -> str:
+    """What the answer is sent when the customer picked our company rule on that card."""
+    return fill(_RULE_ASK["picked_rule"], label=text(option, "label"))
 
 
 def find_choice(stored: Sequence[Rec], choice: Choice) -> tuple[Rec, Rec]:

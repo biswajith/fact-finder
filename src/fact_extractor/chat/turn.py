@@ -98,6 +98,19 @@ TRANSITIONS: dict[Stage, frozenset[Stage]] = {
 }
 
 
+def _picked_note(ctx: Ctx, ask: Rec, option: Rec) -> ChatMessage:
+    """What the model is told of a click on the chat's own card, and what the click allows this turn: a value key named by it is not refused
+    as ambiguous; on the card of "our company rule or the bid's own", the bid's own lets a change to it run, our rule changes nothing."""
+    picked = text(option, "id")
+    if card.is_rule_card(ask) and picked.startswith(card.RULE_PREFIX):
+        return system_msg(card.picked_rule_prompt(option))
+    if card.is_rule_card(ask):
+        ctx.own_picked.add(picked)
+    elif text(ask, "kind") == "value":
+        ctx.chosen.add(picked)
+    return system_msg(picked_prompt(picked, text(option, "label")))
+
+
 def message(role: str, text: str, *, tools: list[Rec] | None = None, conflict_ids: list[str] | None = None) -> Rec:
     """A message as the chat stores it."""
     steps: list[Json] = [*(tools or [])]
@@ -181,9 +194,7 @@ class Turn:
         if picked is not None:
             ask, option = picked
             tlog.log("choice", ask_id=text(ask, "ask_id"), option=text(option, "id"))
-            if text(ask, "kind") == "value":
-                ctx.chosen.add(text(option, "id"))  # named by the click: set_value on it is not refused as ambiguous
-            messages.append(system_msg(picked_prompt(text(option, "id"), text(option, "label"))))
+            messages.append(_picked_note(ctx, ask, option))
         messages.extend(outline_note)  # last: the note about a card's click is the last word, after what is on screen
         if isinstance(self.choice, card.ConflictTalk):
             ctx.named_conflict = self.choice.conflict_id
@@ -438,6 +449,14 @@ class Turn:
         by = "by tool"
         if s.ctx.asked is None and s.ctx.ambiguous_keys and not s.error:
             s.ctx.asked = card.safety_card(s.agent.ledger.state(), s.ctx.ambiguous_keys)
+            by = "by code"
+            if s.ctx.asked is not None:
+                s.text_parts[:] = [text(s.ctx.asked, "question")]
+        if s.ctx.asked is None and s.ctx.rule_asks and not s.error:
+            target, conflict_id = next(iter(s.ctx.rule_asks.items()))
+            state = s.agent.ledger.state()
+            conflict = state.conflict(conflict_id)
+            s.ctx.asked = card.rule_card(state, target, conflict) if conflict is not None else None
             by = "by code"
             if s.ctx.asked is not None:
                 s.text_parts[:] = [text(s.ctx.asked, "question")]

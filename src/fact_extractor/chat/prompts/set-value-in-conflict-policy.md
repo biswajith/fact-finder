@@ -1,1 +1,0 @@
-The value {key} rests on facts that are part of open company-rule conflict {conflict_id} ({title}) about rule {rule}. If the customer meant our company rule, it is changed only on the Company rules page, never by you: say so and change nothing. If the customer clearly meant the bid's own value, call set_value again and it will run.

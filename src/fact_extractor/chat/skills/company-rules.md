@@ -1,6 +1,6 @@
 ---
 name: company-rules
-when: a question about what we allow, may agree to, accept or promise, whether a buyer's term breaks our rules, who must approve an exception, which approvals are still needed, or a request to change a rule, approve an exception or check the bid against the rules again
+when: a question about what we allow, may agree to, accept or promise, whether a buyer's term breaks our rules, who must approve an exception, who must sign off or approve before we submit, which approvals or sign-offs are still needed, or a request to change a rule, approve an exception or check the bid against the rules again
 ---
 Company rules are the company's own rules: what we allow and may agree to, and who must approve an exception. get_company_rules reads them; check_company_rules asks the check again.
 

@@ -141,19 +141,18 @@ async def test_a_company_rule_conflict_cannot_be_resolved_from_the_chat(tmp_path
     assert len(c.ledger.log()) == before and next(x for x in c.ledger.state().conflicts if x["id"] == card["id"])["status"] == "open"
 
 
-async def test_an_edit_to_a_fact_in_a_company_rule_conflict_is_sent_back_once_without_pointing_to_resolve(tmp_path):
-    layout = Layout(tmp_path / "runs")
-    add_rules(layout)
-    c = ctx_of(Ledger(bid_with_cards(layout)), ModelHolder(Scripted()))
-    card = next(x for x in c.ledger.state().conflicts if x.get("origin") == "policy" and x.get("fact_ids"))
+async def test_an_edit_to_a_fact_in_a_company_rule_conflict_is_refused_every_time_until_the_bid_s_own_is_picked(tmp_path):
+    c, card = rule_conflict_ctx(tmp_path)
     fact_id = card["fact_ids"][0]
     c.plan, c.plan_changes = [], {fact_id}  # the guard runs while a plan that lists the fact runs
     text = c.ledger.state().get(fact_id)["text"] + " (reworded)"
-    run = await run_tool(c, call("edit_fact", fact_id=fact_id, text=text, reason="customer asked"))
-    said = run.result["error"]
-    assert "company-rule conflict" in said and card["id"] in said and "click on its card" in said and "resolve_conflict" not in said
-    again = await run_tool(c, call("edit_fact", fact_id=fact_id, text=text, reason="customer asked"))
-    assert "error" not in again.result or "company-rule conflict" not in again.result["error"]  # once per fact
+    for _ in range(3):
+        said = (await run_tool(c, call("edit_fact", fact_id=fact_id, text=text, reason="customer asked"))).result["error"]
+        assert "company-rule conflict" in said and card["id"] in said and "Company rules page" in said and "ask_customer" in said
+    assert c.rule_asks == {fact_id: card["id"]} and c.ledger.state().get(fact_id)["text"] != text
+    c.own_picked.add(fact_id)
+    ran = await run_tool(c, call("edit_fact", fact_id=fact_id, text=text, reason="customer asked"))
+    assert "error" not in ran.result and c.ledger.state().get(fact_id)["text"] == text
 
 
 def test_a_headless_turn_gets_the_system_prompt_without_the_skills_rule():
@@ -195,14 +194,65 @@ def test_the_plan_refusal_and_the_resolve_refusal_share_one_text(tmp_path):
     assert POLICY_CLICK in str(e.value)
 
 
-async def test_a_set_value_on_a_value_in_a_company_rule_conflict_is_sent_back_once(tmp_path):
+async def test_a_set_value_on_a_value_in_a_company_rule_conflict_is_refused_every_time_until_the_bid_s_own_is_picked(tmp_path):
     c, card = rule_conflict_ctx(tmp_path, keyed=True)
     assert "f_r1" in card["fact_ids"] and c.ledger.state().value("offer.term")["fact_ids"] == ["f_r1"]
-    args = {"key": "offer.term", "value": "60", "kind": "correction", "reason": "customer asked"}
-    first = await run_tool(c, call("set_value", **args))
-    assert "Company rules page" in first.result["error"] and card["id"] in first.result["error"]
-    again = await run_tool(c, call("set_value", **args))
-    assert "error" not in again.result and c.ledger.state().value("offer.term")["value"] == "60"
+    args = {"key": "offer.term", "value": "60", "kind": "correction"}
+    for reason in ("customer asked", "change the bid's offer term value"):  # a reworded reason is no way round it
+        said = (await run_tool(c, call("set_value", reason=reason, **args))).result["error"]
+        assert "Company rules page" in said and card["id"] in said and "ask_customer" in said
+    assert c.rule_asks == {"offer.term": card["id"]} and c.ledger.state().value("offer.term")["value"] == "120"
+    c.own_picked.add("offer.term")
+    assert "error" not in (await run_tool(c, call("set_value", reason="x", **args))).result
+    assert c.ledger.state().value("offer.term")["value"] == "60"
+
+
+def set_term():
+    from chatkit import call as c_
+
+    return c_("set_value", "c1", key="offer.term", value="60", kind="correction", reason="customer asked")
+
+
+async def rule_card_turn(tmp_path):
+    from chatkit import ScriptedChat, run_chat, summaries
+
+    c, _ = rule_conflict_ctx(tmp_path, keyed=True)
+    events = await run_chat(c.ledger, summaries(), ScriptedChat([set_term()], [set_term()], ["I need to know which."]), "Change the rule to 60")
+    return c.ledger, events[-1]["message"]
+
+
+async def test_the_turn_ends_with_a_card_of_our_rule_and_the_bid_s_own(tmp_path):
+    ledger, message = await rule_card_turn(tmp_path)
+    ask = message["ask"]
+    assert [o["id"] for o in ask["options"]] == ["rule:r1", "offer.term"] and ask["kind"] == "value"
+    assert ask["options"][0]["label"] == "Our company rule: Price validity" and ask["options"][1]["label"].startswith("The bid's own value: ")
+    assert message["text"] == ask["question"] and not [t for t in message["tools"] if t["ok"]]
+    assert ledger.state().value("offer.term")["value"] == "120"
+
+
+async def test_picking_our_rule_keeps_the_change_refused_and_tells_the_model_why(tmp_path):
+    from chatkit import NO_COMPOSE, ScriptedChat, summaries
+
+    from fact_extractor.chat import Agent, chat
+    from fact_extractor.chat.ask import Choice
+
+    ledger, message = await rule_card_turn(tmp_path)
+    model = ScriptedChat([set_term()], ["It is a rule."])
+    got = [e async for e in chat(Agent(ledger, summaries(), model, None, None, NO_COMPOSE), "the rule", Choice(message["ask"]["ask_id"], "rule:r1"))]
+    assert "Company rules page" in model.seen[0][-1]["content"] and got[-1]["message"]["tools"][0]["ok"] is False
+    assert ledger.state().value("offer.term")["value"] == "120"
+
+
+async def test_picking_the_bid_s_own_value_lets_the_change_run(tmp_path):
+    from chatkit import NO_COMPOSE, ScriptedChat, summaries
+
+    from fact_extractor.chat import Agent, chat
+    from fact_extractor.chat.ask import Choice
+
+    ledger, message = await rule_card_turn(tmp_path)
+    model = ScriptedChat([set_term()], ["Done."])
+    got = [e async for e in chat(Agent(ledger, summaries(), model, None, None, NO_COMPOSE), "the bid's value", Choice(message["ask"]["ask_id"], "offer.term"))]
+    assert got[-1]["message"]["tools"][0]["ok"] is True and ledger.state().value("offer.term")["value"] == "60"
 
 
 async def test_a_set_value_on_a_value_in_no_company_rule_conflict_is_not_held_back(tmp_path):

@@ -22,7 +22,7 @@ from .check import check_fact
 from .ctx import Ctx
 from .errors import ToolError
 from .planprompts import POLICY_CLICK
-from .guards import check_figures_kept, warn_once_in_conflict
+from .guards import check_figures_kept, refuse_policy_subject
 
 STALE_NOTE = ("These facts may still state what you just changed. If one says the same thing, update it too in this turn with "
               "edit_fact, keeping the rest of its text; if it is unclear whether it should change, raise_conflict. Tell the "
@@ -205,7 +205,7 @@ async def set_value_tool(ctx: Ctx, a: SetValueArgs) -> Rec:
     before = state.value(key)
     refuse_if_ambiguous(ctx, state, key)
     _known_key(state, a)
-    warn_once_in_conflict(ctx, "", value_key=key, source_ids=strs(before or {}, "fact_ids"))
+    refuse_policy_subject(ctx, key, strs(before or {}, "fact_ids"), kind="value")
     v = ctx.ledger.set_value(a.key, a.value, a.kind, reason=a.reason, source="chat", new=a.new is True)
     if v.get("unchanged"):
         return {"ok": True, "unchanged": True, "note": "The key already holds that value; nothing was written."}

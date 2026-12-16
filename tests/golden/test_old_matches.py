@@ -1128,6 +1128,10 @@ def as_chatted_now(stored: dict) -> dict:
                         "The shape of a table answer (")
     # the stored plan no longer has a mode, and a search with no embedder says it was by words only
     text = text.replace('"mode": "heavy", ', "")
+    text = text.replace("for new information that is one value.",
+                        "for new information that is one value. Never record a limit, cap, threshold, allowance or approval level the "
+                        "customer calls ours (\\\"our limit\\\", \\\"we allow\\\") as a value or a fact: those are company rules, changed only "
+                        "on the Company rules page; say so and change nothing.")  # company rules, 2026-12-16
     note = 'This run has no labelled text, so only facts were searched.\\"}'
     assert note in text
     text = text.replace(note, note[:-3] + ' Searched by words only: the search by meaning is not available.\\"}')

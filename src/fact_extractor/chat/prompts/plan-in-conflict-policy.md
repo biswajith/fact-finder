@@ -1,1 +1,0 @@
-[{fact_id}] is part of open company-rule conflict {conflict_id} ({title}), which is answered only by a person's click on its card, never by you. Edit this fact only if the customer asked for that fact itself to change; then call edit_fact again and it will run.

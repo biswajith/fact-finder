@@ -23,7 +23,7 @@ from ..text.templates import fill
 from .ctx import Ctx
 from .errors import ToolError
 from .plan import MAX_REPLANS, RULES_CHECK_ID
-from .planprompts import EXPLORE_REFUSED, IN_CONFLICT, IN_CONFLICT_PLANNING, IN_CONFLICT_POLICY, LAST_ROUND, NOT_IN_PLAN, NOT_IN_PLAN_FINAL, SET_VALUE_IN_CONFLICT_POLICY
+from .planprompts import ASK_RULE_OR_OWN, EXPLORE_REFUSED, IN_CONFLICT, IN_CONFLICT_PLANNING, LAST_ROUND, NOT_IN_PLAN, NOT_IN_PLAN_FINAL
 from .points import doc_no
 from .search import documents_of
 
@@ -54,27 +54,33 @@ def open_conflict(ctx: Ctx, fact_id: str, *, origin: str | None = None) -> Rec |
                  and (origin is None or c.get("origin") == origin)), None)
 
 
-def warn_once_in_conflict(ctx: Ctx, fact_id: str, *, planning: bool = False, value_key: str | None = None,
-                          source_ids: Sequence[str] = ()) -> None:
+def refuse_policy_subject(ctx: Ctx, target: str, fact_ids: Sequence[str], *, kind: str) -> None:
+    """Refuse every change to a value (`kind` "value", `target` its key, `fact_ids` the facts that state it) or a fact (`kind` "fact")
+    that is the subject of an open company-rule conflict, until the customer has picked the bid's own on the card the app asks with.
+    "Change the rule to X" may mean our company rule, which only the Company rules page changes, or the bid's own value or fact; a wrong
+    guess rewrites the bid, and a refusal the model can answer by rewording its reason is no guard. The target is kept in `ctx.rule_asks`
+    for the card (`turn._ask_card`); the pick is kept in `ctx.own_picked`."""
+    if target in ctx.own_picked:
+        return
+    conflict = next((c for f in fact_ids if (c := open_conflict(ctx, f, origin="policy")) is not None), None)
+    if conflict is None:
+        return
+    ctx.rule_asks.setdefault(target, str(conflict["id"]))
+    rule = sub(conflict, "rule")
+    raise ToolError(fill(ASK_RULE_OR_OWN, thing=f"The {kind} {target}", conflict_id=str(conflict["id"]), title=text(conflict, "title")[:120],
+                         rule=text(rule, "name") or text(rule, "id"), own=kind))
+
+
+def warn_once_in_conflict(ctx: Ctx, fact_id: str, *, planning: bool = False) -> None:
     """Refuse, once per fact and turn, to edit a fact that sits in an open conflict: a customer who chose a side means
     resolve_conflict, and a model that edits the fact instead leaves the conflict open (seen live 2026-11-25). While planning
-    nothing can be changed, so the plan is told to list the resolve as a change instead (live 2026-12-05).
-
-    With `value_key` (a set_value of that key, whose source facts are `source_ids`) only an open company-rule conflict counts, and the
-    refusal is once per key: the customer's "change the rule" may mean our company rule, which only the Company rules page changes,
-    not the bid's own value."""
-    if value_key is not None:
-        conflict = next((c for f in source_ids if (c := open_conflict(ctx, f, origin="policy")) is not None), None)
-        if conflict is not None and f"value:{value_key}" not in ctx.conflict_warned:
-            ctx.conflict_warned.add(f"value:{value_key}")
-            rule = sub(conflict, "rule")
-            raise ToolError(fill(SET_VALUE_IN_CONFLICT_POLICY, key=value_key, conflict_id=str(conflict["id"]),
-                                 title=text(conflict, "title")[:120], rule=text(rule, "name") or text(rule, "id")))
-        return
+    nothing can be changed, so the plan is told to list the resolve as a change instead (live 2026-12-05). A company-rule conflict
+    is not once: it is `refuse_policy_subject`, every time."""
+    refuse_policy_subject(ctx, fact_id, [fact_id], kind="fact")
     conflict = open_conflict(ctx, fact_id)
-    if conflict is not None and fact_id not in ctx.conflict_warned:
+    if conflict is not None and conflict.get("origin") != "policy" and fact_id not in ctx.conflict_warned:
         ctx.conflict_warned.add(fact_id)
-        said = IN_CONFLICT_POLICY if conflict.get("origin") == "policy" else IN_CONFLICT_PLANNING if planning else IN_CONFLICT
+        said = IN_CONFLICT_PLANNING if planning else IN_CONFLICT
         raise ToolError(fill(said, fact_id=fact_id, conflict_id=str(conflict["id"]), title=text(conflict, "title")[:120]))
 
 
