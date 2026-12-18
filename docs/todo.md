@@ -377,9 +377,16 @@ The history of these two is in DECISIONS (8, sub-bullet x-6; 7.34; 8.11). Only w
 
 ### C6. A statement that takes a figure from another line (built 2026-12-04, pipeline x-6)
 
-- **Left:** one STATE run per Durham and Caldera document (costs model tokens, ask first). Count how many of the 42 facts
-  that showed the source's words now keep their statement, and check that no statement keeps a figure from no cited or
-  named unit.
+- **Measured offline 2026-12-18, no model run** (the stored readings were re-read after x-6, latest x-10/x-8): over 903
+  facts of the six Durham and Caldera documents, 804 keep a statement, 130 of them with named units; every kept statement
+  passes the figure check against its own and named units (0 offenders). "Figure not in its units" refusals: 7 (13 before
+  x-6, other readings, not the same facts). The 42 pre-x-6 facts can't be compared one by one: no pre-x-6 reading or list
+  of their IDs survives.
+- **Found, not fixed (owner to decide):** the model sometimes writes `-` in the named-units field for "none", and
+  `_fields` in `extract/state.py` takes it as a unit ID, so the statement is refused ("names a unit the document does not
+  have: -"). Durham x-10: 56 of its 73 source-words facts; it comes and goes between runs (x-7 51, x-8 0, x-9 22), so it,
+  not the code version, drives the raw-words count. Choices: a clearer prompt/refusal, or read `-` as none (a silent
+  repair, against the tool-contract rule unless decided).
 - **Also open, not decided:** `uses` is stored but shown nowhere (API, page, `get_fact`); in a reissue a fact whose used
   line changed falls back to the source's words; a date written another way ("6/30/27") refuses a statement.
 
