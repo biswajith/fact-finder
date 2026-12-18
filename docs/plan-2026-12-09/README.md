@@ -32,7 +32,7 @@ Done and pushed (`5d2721a` to the commit of step 2.14; 4,643 tests green):
 
 - Stage 3: all of it (3.1 to 3.10; `9808678` to the commit of step 3.10).
 
-- Stage 4: 4.1 to 4.9 and 4.12 to 4.15, on the branch `worktree-plan-stage-4` (see "Still to do").
+- Stage 4: 4.1 to 4.9 and 4.12 to 4.15, built on a worktree branch and merged into main (the branch was deleted 2026-12-18).
 
 - Stage 5: all of it (5.1 to 5.4).
 
@@ -103,8 +103,7 @@ Owed to the owner:
 
 The "Done" column in the build order marks each finished step: 61 done, 10 left.
 
-Stage 4 was built on the branch `worktree-plan-stage-4` (a worktree), so the chat work on main was not disturbed. The
-branch has main merged in and is green (3,316 tests, mypy, ruff on src and tests). It is not on main until it is merged.
+Stage 4 was built on a worktree branch, so the chat work on main was not disturbed, and is now merged into main.
 
 - Stage 4, 3 steps left: 4.10 and 4.11 edit chat files another session is changing (`chat/guards.py`, `chat/turn.py`,
   `chat/headless.py`, `outline/gather.py`): build them when that work has landed. 4.16 waits for the owner (D4).

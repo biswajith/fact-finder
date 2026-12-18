@@ -403,9 +403,8 @@ The history of these two is in DECISIONS (8, sub-bullet x-6; 7.34; 8.11). Only w
 ## Parked: end-to-end tests
 
 No e2e tests for this work (the owner, 2026-12-09); the e2e lines in F4 and F10 are not built here. The drafts of
-2026-12-08 stay uncommitted in the working tree, untouched (`web/e2e/home.spec.ts`, `home-chat.spec.ts`,
-`overview-agent.spec.ts`, `overview-chat.spec.ts`, edits to `server.py`, `helpers.ts`, `outline-live.spec.ts`). F6, F7
-and F10 change the pages they test, so they need rewriting before they are of use.
+2026-12-08 were committed on 2026-12-10 (a6e4f90: `web/e2e/home.spec.ts`, `home-chat.spec.ts`, `overview-agent.spec.ts`,
+`overview-chat.spec.ts`).
 
 ## Open: from the design review of 2026-11-30 (was `TODO.md`)
 
