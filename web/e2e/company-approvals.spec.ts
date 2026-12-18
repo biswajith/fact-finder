@@ -80,3 +80,18 @@ test('switching the role shows the other role\'s list, and a role with nothing w
   await expect(fromApp(page)).toContainText('Nothing is waiting for the CFO.');
   await expect(fromApp(page).getByRole('article')).toHaveCount(0);
 });
+
+test('the Bids table has a "For you" column only while a role is picked, with that role\'s count in each row', async ({ page }) => {
+  await page.goto('/bids');
+  const table = page.getByRole('table', { name: 'Bids' });
+  await expect(table.getByRole('row', { name: ONE.name })).toBeVisible();
+  await expect(table.getByRole('columnheader', { name: 'For you' })).toHaveCount(0);
+  await actAs(page, 'VP of Sales');
+  await expect(table.getByRole('columnheader', { name: 'For you' })).toBeVisible();
+  for (const bid of [ONE, TWO]) await expect(table.getByRole('row', { name: bid.name }).getByRole('cell', { name: '2 to approve' })).toBeVisible();
+  await actAs(page, 'CFO');
+  for (const bid of [ONE, TWO]) await expect(table.getByRole('row', { name: bid.name }).getByRole('cell', { name: '1 to approve' })).toBeVisible();
+  await page.getByRole('button', { name: /Acting as/ }).click();
+  await page.getByRole('option', { name: 'No role' }).click();
+  await expect(table.getByRole('columnheader', { name: 'For you' })).toHaveCount(0);
+});

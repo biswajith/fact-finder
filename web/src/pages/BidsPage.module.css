@@ -30,6 +30,7 @@
 
 .table { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sh-1); overflow: hidden; }
 .row { display: grid; grid-template-columns: 30px 28px minmax(0, 1fr) 112px 96px 84px 54px 76px 190px; align-items: center; column-gap: 10px; padding: 9px 14px 9px 10px; border-top: 1px solid var(--line); position: relative; transition: background 100ms; }
+.row[data-for-you='true'] { grid-template-columns: 30px 28px minmax(0, 1fr) 112px 96px 84px 54px 76px 110px 190px; }
 .row:hover, .row:focus-within { background: #faf9ff; }
 .row[data-picked='true'] { background: #f5f2ff; }
 .head { border-top: 0; padding-top: 8px; padding-bottom: 8px; font: 600 11.5px var(--font-ui); color: var(--ink-3); background: #fafaf8; }
@@ -93,18 +94,20 @@
 /* With the assistant docked the page is narrower: drop the documents column first, then the counts, and let the row's actions float over the row on hover. */
 @container (max-width: 1000px) {
   .row { grid-template-columns: 30px 28px minmax(0, 1fr) 104px 90px 70px 70px 150px; }
+  .row[data-for-you='true'] { grid-template-columns: 30px 28px minmax(0, 1fr) 104px 90px 70px 70px 110px 150px; }
   .row > :nth-child(6) { display: none; }
   .wrap { padding-left: 20px; padding-right: 20px; }
   .search { width: 220px; }
 }
 @container (max-width: 760px) {
-  .row { grid-template-columns: 30px 28px minmax(0, 1fr) 104px 90px; }
+  .row, .row[data-for-you='true'] { grid-template-columns: 30px 28px minmax(0, 1fr) 104px 90px; }
   .row > :nth-child(7), .row > :nth-child(8) { display: none; }
-  .head > :nth-child(9) { display: none; }
+  .row[data-for-you='true'] > :nth-child(9) { display: none; }
+  .head > :nth-child(9), .head[data-for-you='true'] > :nth-child(10) { display: none; }
   .row > .actions { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: var(--card); padding: 4px; border-radius: 999px; box-shadow: var(--sh-2); }
   .titleRow { flex-wrap: wrap; }
 }
 @container (max-width: 520px) {
-  .row { grid-template-columns: 30px 28px minmax(0, 1fr) 90px; }
+  .row, .row[data-for-you='true'] { grid-template-columns: 30px 28px minmax(0, 1fr) 90px; }
   .row > :nth-child(5) { display: none; }
 }

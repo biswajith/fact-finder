@@ -39,6 +39,11 @@ function Counts({ bid }: { bid: BidSummary }) {
   );
 }
 
+/** The exceptions this bid has for the role in "Acting as": a number, or nothing while it is not known or when there are none. */
+function ForYou({ count }: { count: number | null }) {
+  return <div role="cell" className={styles.num}>{count ? <span className={styles.conf}>{count} to approve</span> : <span className={styles.dash} aria-hidden>{count === 0 ? '-' : ''}</span>}</div>;
+}
+
 function Actions({ bid, onAsk, onDelete }: { bid: BidSummary } & Pick<RowHandlers, 'onAsk' | 'onDelete'>) {
   const reading = bid.state === 'reading';
   return (
@@ -51,16 +56,17 @@ function Actions({ bid, onAsk, onDelete }: { bid: BidSummary } & Pick<RowHandler
 }
 
 /** One bid of the list. Memoised: a list of 50 or more is not drawn again for a change that is not this row's. */
-export const BidRow = memo(function BidRow({ bid, picked, today, onPick, onPin, onAsk, onDelete }: { bid: BidSummary; picked: boolean; today: Date } & RowHandlers) {
+export const BidRow = memo(function BidRow({ bid, picked, today, forYou, onPick, onPin, onAsk, onDelete }: { bid: BidSummary; picked: boolean; today: Date; forYou?: number | null } & RowHandlers) {
   const due = dueText(bid.due, today);
   return (
-    <div className={styles.row} role="row" data-picked={picked} aria-label={bid.name}>
+    <div className={styles.row} role="row" data-picked={picked} aria-label={bid.name} data-for-you={forYou !== undefined}>
       <div role="cell" className={styles.check}><input type="checkbox" checked={picked} onChange={() => onPick(bid.bid_id)} aria-label={`Select ${bid.name}`} /></div>
       <div role="cell"><button type="button" className={styles.star} data-on={bid.pinned} aria-pressed={bid.pinned} aria-label={bid.pinned ? `Unpin ${bid.name}` : `Pin ${bid.name}`} onClick={() => onPin(bid.bid_id, !bid.pinned)}><Star on={bid.pinned} /></button></div>
       <Name bid={bid} />
       <div role="cell" className={styles.due} data-tone={due.tone}>{due.text}{bid.due && <small>{dayText(bid.due)}</small>}</div>
       <div role="cell"><span className={styles.status} data-s={bid.state}>{bid.state === 'reading' && <i aria-hidden />}{stateLabel(bid.state)}</span></div>
       <Counts bid={bid} />
+      {forYou !== undefined && <ForYou count={forYou} />}
       <Actions bid={bid} onAsk={onAsk} onDelete={onDelete} />
     </div>
   );

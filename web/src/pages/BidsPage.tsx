@@ -3,8 +3,11 @@ import { AlertDialog, DialogContainer, ProgressCircle } from '@adobe/react-spect
 import { useSearchParams } from 'react-router';
 import type { BidSummary } from '../api/types';
 import { useBids, useDeleteBid, usePinBids } from '../api/queries';
+import { useApprovals } from '../api/companyQueries';
+import { useActingAs } from '../shell/useActingAs';
 import { useHomeChat } from '../homechat/HomeChatContext';
 import { askAbout, filterBids, filtersQuery, groupByDue, isFiltered, parseFilters, sortBids, type Filters } from '../lib/bidsView';
+import { approvalsByBid } from '../lib/approvalsView';
 import { MAX_CONTEXT } from '../lib/homeChatView';
 import { InlineError } from '../ui/InlineError';
 import { BidsTable } from './BidsTable';
@@ -61,6 +64,9 @@ export function BidsPage() {
   const [sel, setSel] = useState<ReadonlySet<string>>(new Set());
   const [notice, setNotice] = useState<string | null>(null);
   const today = useMemo(() => new Date(), []);
+  const [role] = useActingAs();
+  const approvals = useApprovals(role).data;
+  const forYou = useMemo(() => (role === null ? null : approvals ? approvalsByBid(approvals) : 'waiting'), [role, approvals]);
   const all = useMemo(() => bids.data ?? [], [bids.data]);
   const rows = useMemo(() => sortBids(filterBids(all, filters, today), filters.sort), [all, filters, today]);
   const groups = useMemo(() => (filters.sort === 'due' ? groupByDue(rows, today) : [{ label: null, rows }]), [rows, filters.sort, today]);
@@ -83,7 +89,7 @@ export function BidsPage() {
       {bids.data && (
         <>
           <BidsTable
-            groups={groups} picked={sel} today={today} allOn={allOn} some={picked.length > 0}
+            groups={groups} forYou={forYou} picked={sel} today={today} allOn={allOn} some={picked.length > 0}
             empty={<EmptyList none={all.length === 0} q={filters.q.trim()} onClear={clear} />}
             onPickAll={() => { setNotice(null); setSel(allOn ? new Set() : new Set(rows.map((b) => b.bid_id))); }}
             onPick={toggle} onPin={onPin} onAsk={onAsk} onDelete={setDeleting}
