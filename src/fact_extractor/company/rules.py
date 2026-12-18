@@ -92,6 +92,9 @@ class RuleBook:
         rules, changed_at, _ = self._read()
         return RulesView(rules, _approvers(rules), changed_at)
 
+    def get(self, rule_id: str) -> Rule:
+        return self._find(self._read()[0], rule_id)
+
     def add(self, *, name: str, words: str, approver: str, no_exceptions: bool, on: bool = True) -> Rule:
         with locked(self._layout.company_lock):
             rules, _, nxt = self._read()

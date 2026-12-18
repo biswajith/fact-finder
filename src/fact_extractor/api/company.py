@@ -1,5 +1,5 @@
-"""The company's rules: the list, and adding, changing and deleting one. One list for every bid (`company/rules.py`). And the exceptions
-waiting for a role to approve, across every bid."""
+"""The company's rules: the list, and adding, changing and deleting one. One list for every bid (`company/rules.py`). The exceptions
+waiting for a role to approve, and the cards of one rule, across every bid."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from ..bid.manifest import Bid, list_bids
-from ..chat.rulesread import approver_is, waits_for_approver
+from ..chat.rulesread import approver_is, for_rule, waits_for_approver
 from ..company import Rule, RuleBook, RuleNotFound
 from ..domain.records import text
 from ..ledger import NotFound
@@ -67,4 +67,24 @@ async def approvals(svc: Svc, role: Annotated[str, Query()] = "") -> list[Approv
         latest = latest_runs(ledger)
         found += [ApprovalView(bid_id=bid.bid_id, bid_name=text(row, "name"), conflict=conflict_view(svc, ledger, c, latest_run=latest))
                   for c in ledger.state().conflicts if waits_for_approver(c) and approver_is(c, role)]
+    return found
+
+
+@router.get("/api/company/rules/{rule_id}/cards")
+async def rule_cards(svc: Svc, rule_id: str) -> list[ApprovalView]:
+    """Every conflict card of this company rule, across every bid, in the bids' order, whatever its state (open, asked the buyer, answered);
+    a bid being read is left out (its conflicts are not final). An unknown rule is a 404."""
+    try:
+        RuleBook(svc.layout).get(rule_id)
+    except RuleNotFound as e:
+        raise NotFound(str(e)) from e
+    found: list[ApprovalView] = []
+    for row in list_bids(svc.layout):
+        bid = Bid(svc.layout, str(row["bid_id"]))
+        if being_read(svc, bid):
+            continue
+        ledger = svc.ledgers.of(bid)
+        latest = latest_runs(ledger)
+        found += [ApprovalView(bid_id=bid.bid_id, bid_name=text(row, "name"), conflict=conflict_view(svc, ledger, c, latest_run=latest))
+                  for c in for_rule(ledger.state().conflicts, rule_id)]
     return found

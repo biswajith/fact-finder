@@ -1351,6 +1351,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/company/rules/{rule_id}/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rule Cards
+         * @description Every conflict card of this company rule, across every bid, in the bids' order, whatever its state (open, asked the buyer, answered);
+         *     a bid being read is left out (its conflicts are not final). An unknown rule is a 404.
+         */
+        get: operations["rule_cards_api_company_rules__rule_id__cards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{job}": {
         parameters: {
             query?: never;
@@ -7447,6 +7468,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    rule_cards_api_company_rules__rule_id__cards_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalView"][];
                 };
             };
             /** @description Refused: the reason is in `detail` */

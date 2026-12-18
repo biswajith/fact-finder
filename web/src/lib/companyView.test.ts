@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { CompanyRule } from '../api/types';
-import { approverLine, approverOption, bodyOf, countLine, pickRule } from './companyView';
+import type { Approval, CompanyRule } from '../api/types';
+import { approverLine, approverOption, bodyOf, cardLine, cardState, countLine, pickRule } from './companyView';
 
 const rule = (id: string, over: Partial<CompanyRule> = {}): CompanyRule =>
   ({ id, name: id, words: 'w', approver: 'CFO', no_exceptions: false, on: true, edited_at: '', ...over });
@@ -35,5 +35,31 @@ describe('company rules view', () => {
     expect(pickRule(rules, '')?.id).toBe('r1');
     expect(pickRule(rules, 'new')).toBeNull();
     expect(pickRule([], '')).toBeNull();
+  });
+});
+
+const card = (bid: string, over: Record<string, unknown>): Approval =>
+  ({ bid_id: bid, bid_name: bid, conflict: { id: 'c1', status: 'open', asked: null, resolution: null, ...over } }) as unknown as Approval;
+
+describe('the cards of a rule on bids', () => {
+  const answer = (label: string, extra: Record<string, unknown> = {}) => ({ status: 'resolved', resolution: { label, text: '', dismissed: false, ...extra } });
+
+  it('says open, or asked the buyer while it is still open', () => {
+    expect(cardState(card('x', {}).conflict)).toBe('open');
+    expect(cardState(card('x', { asked: { label: 'Ask the buyer' } }).conflict)).toBe('asked the buyer');
+  });
+
+  it('names who approved or declined, from the answer up to its colon', () => {
+    expect(cardState(card('x', answer('Approved by VP of Sales: go ahead with 120 days')).conflict)).toBe('approved by VP of Sales');
+    expect(cardState(card('x', answer('Declined by CFO: hold to 90 days')).conflict)).toBe('declined by CFO');
+  });
+
+  it('says not a real conflict, and settled for an answer with no label', () => {
+    expect(cardState(card('x', answer('', { dismissed: true })).conflict)).toBe('not a real conflict');
+    expect(cardState(card('x', answer('')).conflict)).toBe('settled');
+  });
+
+  it('puts the bid first: "Harbour tender: open"', () => {
+    expect(cardLine({ ...card('x', {}), bid_name: 'Harbour tender' })).toBe('Harbour tender: open');
   });
 });

@@ -12023,6 +12023,50 @@
         "summary": "Change Rule"
       }
     },
+    "/api/company/rules/{rule_id}/cards": {
+      "get": {
+        "description": "Every conflict card of this company rule, across every bid, in the bids' order, whatever its state (open, asked the buyer, answered);\na bid being read is left out (its conflicts are not final). An unknown rule is a 404.",
+        "operationId": "rule_cards_api_company_rules__rule_id__cards_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ApprovalView"
+                  },
+                  "title": "Response Rule Cards Api Company Rules  Rule Id  Cards Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Refused: the reason is in `detail`"
+          }
+        },
+        "summary": "Rule Cards"
+      }
+    },
     "/api/jobs/{job}": {
       "get": {
         "operationId": "job_route_api_jobs__job__get",

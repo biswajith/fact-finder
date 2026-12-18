@@ -1,5 +1,6 @@
 // What the Company rules page says about the rules it lists. Pure: no React, no fetching.
-import type { CompanyRule, CompanyRuleBody } from '../api/types';
+import type { Approval, CompanyRule, CompanyRuleBody } from '../api/types';
+import { isOpen } from './conflictsView';
 
 /** "9 rules · 8 on". */
 export function countLine(rules: CompanyRule[]): string {
@@ -28,3 +29,16 @@ export function pickRule(rules: CompanyRule[], param: string): CompanyRule | nul
   if (param === 'new') return null;
   return rules.find((r) => r.id === param) ?? rules[0] ?? null;
 }
+
+/** Where a card of a rule stands, in a few words: "open", "asked the buyer", "approved by VP of Sales" (an answer's label up to its colon),
+ *  "not a real conflict", or "settled" for the customer's own words. */
+export function cardState(c: Approval['conflict']): string {
+  if (isOpen(c)) return c.asked ? 'asked the buyer' : 'open';
+  const r = c.resolution;
+  if (r?.dismissed) return 'not a real conflict';
+  const head = (r?.label ?? '').split(':')[0].trim();
+  return head ? head.charAt(0).toLowerCase() + head.slice(1) : 'settled';
+}
+
+/** One line of "Cards on bids": "Harbour tender: open". */
+export const cardLine = (a: Approval): string => `${a.bid_name}: ${cardState(a.conflict)}`;

@@ -95,3 +95,37 @@ test('the Bids table has a "For you" column only while a role is picked, with th
   await page.getByRole('option', { name: 'No role' }).click();
   await expect(table.getByRole('columnheader', { name: 'For you' })).toHaveCount(0);
 });
+
+// "Cards on bids" in a rule's detail on the Company rules page: every bid where the rule has a card, with the card's state.
+
+async function ruleId(request: APIRequestContext, name: string): Promise<string> {
+  const stored = (await (await request.get('/api/company/rules')).json()) as { rules: { id: string; name: string }[] };
+  const found = stored.rules.find((r) => r.name === name);
+  expect(found, `the rule ${name}`).toBeDefined();
+  return found?.id ?? '';
+}
+
+const cardsOnBids = (page: Page) => page.getByRole('region', { name: 'Rule' }).getByRole('region', { name: 'Cards on bids' });
+
+test('a rule\'s detail lists the bids where it has a card, with the state; answering a card changes it', async ({ page, request }) => {
+  await page.goto(`/company-rules?rule=${await ruleId(request, 'References count')}`);
+  await expect(cardsOnBids(page).getByRole('link', { name: `${ONE.name}: open` })).toBeVisible();
+  await expect(cardsOnBids(page).getByRole('link', { name: `${TWO.name}: open` })).toBeVisible();
+  await expect(cardsOnBids(page).getByRole('link', { name: `${ONE.name}: open` })).toHaveAttribute('href', new RegExp(`^/bids/${ONE.id}/conflicts\\?id=`));
+
+  const cards = (await (await request.get(`/api/bids/${ONE.id}/conflicts`)).json()) as { id: string; title: string }[];
+  const mine = cards.find((c) => c.title === REFERENCES);
+  expect(mine, 'the references card of the first bid').toBeDefined();
+  const answered = await request.post(`/api/bids/${ONE.id}/conflicts/${mine?.id}/answer`, { data: { options: [0], acting_as: 'CFO' } });
+  expect(answered.ok()).toBeTruthy();
+  await page.reload();
+  await expect(cardsOnBids(page).getByRole('link', { name: `${ONE.name}: approved by CFO` })).toBeVisible();
+  await expect(cardsOnBids(page).getByRole('link', { name: `${TWO.name}: open` })).toBeVisible();
+});
+
+test('a rule with no card on any bid says "None yet."', async ({ page, request }) => {
+  const id = await addRule(request, { name: 'Travel costs', words: 'Travel is charged at cost.', approver: 'CFO' });
+  await page.goto(`/company-rules?rule=${id}`);
+  await expect(cardsOnBids(page)).toContainText('None yet.');
+  await expect(cardsOnBids(page).getByRole('link')).toHaveCount(0);
+});

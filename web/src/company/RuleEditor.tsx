@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { ActionButton, AlertDialog, Button, Checkbox, ComboBox, DialogContainer, Item, Switch, TextArea, TextField } from '@adobe/react-spectrum';
 import type { CompanyRule } from '../api/types';
-import { useDeleteRule, useRules, useSaveRule } from '../api/companyQueries';
-import { approverOption, bodyOf } from '../lib/companyView';
+import { useDeleteRule, useRuleCards, useRules, useSaveRule } from '../api/companyQueries';
+import { approverOption, bodyOf, cardLine } from '../lib/companyView';
+import { conflictLink } from '../lib/outlineView';
 import { InlineError } from '../ui/InlineError';
 import styles from './CompanyRules.module.css';
 
@@ -51,6 +53,21 @@ function ApproverField({ d, set }: { d: Draft; set: (patch: Partial<Draft>) => v
   );
 }
 
+/** The bids where this rule has a conflict card, each with the card's state, linking to that card on the bid's Conflicts page. */
+function CardsOnBids({ ruleId }: { ruleId: string }) {
+  const found = useRuleCards(ruleId);
+  const cards = found.data ?? [];
+  return (
+    <section className={styles.cards} aria-label="Cards on bids">
+      <h2>Cards on bids</h2>
+      {found.isError ? <InlineError title="The cards could not be loaded" error={found.error} />
+        : found.isPending ? <p className={styles.hint}>Looking for the cards.</p>
+        : cards.length === 0 ? <p className={styles.hint}>None yet.</p>
+        : <ul>{cards.map((a) => <li key={`${a.bid_id}/${a.conflict.id}`}><Link to={conflictLink(a.bid_id, a.conflict.id)}>{cardLine(a)}</Link></li>)}</ul>}
+    </section>
+  );
+}
+
 const editedOn = (iso: string) => `Edited ${new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`;
 
 /** One rule's fields: name, words, who approves an exception (or nobody), whether it is checked. Saved with Save; the server's refusals show here.
@@ -82,6 +99,7 @@ export function RuleEditor({ rule, onDone }: { rule: CompanyRule | null; onDone:
         {rule && <ActionButton onPress={() => setConfirming(true)}>Delete</ActionButton>}
         {rule?.edited_at && <span className={styles.edited}>{editedOn(rule.edited_at)}</span>}
       </div>
+      {rule && <CardsOnBids ruleId={rule.id} />}
       <ConfirmDelete rule={confirming ? rule : null} onClose={() => setConfirming(false)} onDelete={(id) => remove.mutate(id, { onSuccess: () => onDone(null) })} />
     </div>
   );

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getJson, writeJson } from './http';
 import type { Approval, CompanyRule, CompanyRuleBody, CompanyRules } from './types';
 
-export const companyKeys = { rules: ['company', 'rules'] as const, approvals: ['company', 'approvals'] as const };
+export const companyKeys = { rules: ['company', 'rules'] as const, approvals: ['company', 'approvals'] as const, cards: ['company', 'cards'] as const };
 
 export const useRules = () => useQuery({ queryKey: companyKeys.rules, queryFn: () => getJson<CompanyRules>('/company/rules') });
 
@@ -31,3 +31,7 @@ export const useApprovals = (role: string | null) =>
     queryKey: [...companyKeys.approvals, role] as const, enabled: role !== null,
     queryFn: () => getJson<Approval[]>(`/company/approvals?role=${encodeURIComponent(role ?? '')}`),
   });
+
+/** Every conflict card of one company rule, across every bid, whatever its state. */
+export const useRuleCards = (ruleId: string) =>
+  useQuery({ queryKey: [...companyKeys.cards, ruleId] as const, queryFn: () => getJson<Approval[]>(`/company/rules/${encodeURIComponent(ruleId)}/cards`) });

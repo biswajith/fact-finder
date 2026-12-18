@@ -373,7 +373,7 @@ The history of these two is in DECISIONS (8, sub-bullet x-6; 7.34; 8.11). Only w
 - **Left:** repeats of one term in different wording are sometimes left off the card instead of joined (`eval policy` grouping 1/3); a project-description line still gets a card now and then.
 - **Left:** a few `eval chat` cases for `get_company_rules` (can we agree to X, who approves Y, what needs my approval,
   add a rule, approve them all); the tool wording is unmeasured.
-- **Not built, from the mocks:** a "for you" count on the Bids table, and the rules page's "Cards on bids" list.
+- **Built 2026-12-18, from the mocks:** a "For you" column on the Bids table (only while a role is picked; the mock's "Exceptions" column for no role was left out) and the rules page's "Cards on bids" list.
 
 ### C6. A statement that takes a figure from another line (built 2026-12-04, pipeline x-6)
 

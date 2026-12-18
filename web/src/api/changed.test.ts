@@ -51,7 +51,7 @@ describe('changed', () => {
     const spy = vi.spyOn(qc, 'invalidateQueries');
     await changed(qc, 'b', ['outline', 'overview']);
     const keys = spy.mock.calls.map((c) => c[0]?.queryKey);
-    expect(keys).toEqual([['bid', 'b', 'outline'], ['bid', 'b', 'overview'], ['bid', 'b', 'overview-layout'], ['bids'], ['company', 'approvals']]);
+    expect(keys).toEqual([['bid', 'b', 'outline'], ['bid', 'b', 'overview'], ['bid', 'b', 'overview-layout'], ['bids'], ['company', 'approvals'], ['company', 'cards']]);
     expect(keys).not.toContainEqual(['bid', 'b', 'facts']);
   });
 });
